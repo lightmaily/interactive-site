@@ -13,7 +13,7 @@ Each phase is intentionally small (1–3 files), independently deployable to Ver
   - `npm test` runs `node --test` and passes.
   - Tests cover score comparison, speed tie-breaker (`durationSec`), and rerun update logic.
 
-### [ ] Phase 2: Mobile Touch Targets & Creator Modal Ergonomics
+### [x] Phase 2: Mobile Touch Targets & Creator Modal Ergonomics
 - **Goal:** Make `#creator-modal` and interactive controls comfortable on mobile phones (≥44px tap targets, smooth touch scrolling, readable inputs, and clean option editing), and clean up dead `#admin-modal` / `unlockAdmin()` code in the touched files.
 - **Target Files:** `index.html`, `style.css`, `js/app-creator.js`.
 - **Acceptance Criteria:**

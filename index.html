@@ -120,19 +120,19 @@
           maxlength="24"
           required
           placeholder="Например: Аня или Гость"
-          class="w-full px-4 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 placeholder-amber-200/40 text-sm focus:outline-none focus:border-amber-400"
+          class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 placeholder-amber-200/40 text-base sm:text-sm focus:outline-none focus:border-amber-400"
         />
         <div class="flex justify-end gap-2">
           <button
             type="button"
-            onclick="document.getElementById('name-modal').classList.add('hidden')"
-            class="px-4 py-2 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/20 text-amber-200/80 text-xs sm:text-sm transition cursor-pointer"
+            onclick="document.getElementById('name-modal').classList.add('hidden'); app.syncBodyScrollLock?.();"
+            class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/20 text-amber-200/80 text-sm transition cursor-pointer"
           >
             Отмена
           </button>
           <button
             type="submit"
-            class="cozy-btn text-stone-950 font-bold px-5 py-2 rounded-xl text-xs sm:text-sm cursor-pointer"
+            class="cozy-btn min-h-[44px] text-stone-950 font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer"
           >
             Продолжить
           </button>
@@ -151,7 +151,7 @@
         <button
           type="button"
           onclick="app.closeInviteModal()"
-          class="text-amber-200/70 hover:text-amber-200 text-lg cursor-pointer"
+          class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl text-amber-200/75 hover:text-amber-200 hover:bg-amber-500/10 text-lg cursor-pointer transition"
         >
           ✕
         </button>
@@ -166,20 +166,20 @@
           maxlength="24"
           required
           placeholder="COZY-XXXX-XXXX"
-          class="w-full px-4 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 placeholder-amber-200/40 text-sm uppercase tracking-wider font-mono focus:outline-none focus:border-amber-400"
+          class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 placeholder-amber-200/40 text-base sm:text-sm uppercase tracking-wider font-mono focus:outline-none focus:border-amber-400"
         />
         <div class="flex justify-end gap-2">
           <button
             type="button"
             onclick="app.closeInviteModal()"
-            class="px-4 py-2 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/20 text-amber-200/80 text-xs sm:text-sm transition cursor-pointer"
+            class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/20 text-amber-200/80 text-sm transition cursor-pointer"
           >
             Отмена
           </button>
           <button
             id="invite-submit-btn"
             type="submit"
-            class="cozy-btn text-stone-950 font-bold px-5 py-2 rounded-xl text-xs sm:text-sm cursor-pointer"
+            class="cozy-btn min-h-[44px] text-stone-950 font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer"
           >
             Активировать код
           </button>
@@ -190,12 +190,11 @@
 
   <div
     id="creator-modal"
-    class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-4"
-    style="-webkit-overflow-scrolling: touch;"
+    class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-stretch sm:items-center justify-center p-0 sm:p-4"
   >
-    <div class="cozy-card rounded-3xl p-4 sm:p-7 w-full max-w-3xl mx-auto my-4 sm:my-6 space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/20 pb-4">
-        <div>
+    <div class="cozy-card flex flex-col w-full h-[100dvh] sm:h-auto sm:max-h-[90vh] sm:max-w-3xl rounded-none sm:rounded-3xl overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between gap-3 px-4 py-3 sm:px-7 sm:py-5 border-b border-amber-500/20 bg-[#1b120e]/95">
+        <div class="min-w-0">
           <span id="creator-mode-badge" class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold">
             🎟️ Инвайт-режим
           </span>
@@ -206,123 +205,90 @@
         <button
           type="button"
           onclick="app.closeCreatorModal()"
-          class="px-3 py-1.5 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/25 text-amber-200/80 text-xs cursor-pointer"
+          class="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/25 text-amber-200/85 text-sm sm:text-xs font-medium inline-flex items-center justify-center shrink-0 cursor-pointer"
         >
           Закрыть ✕
         </button>
       </div>
 
-      <form id="owner-quiz-form" class="space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-amber-200/80 mb-1">Название интерактива</label>
-            <input id="owner-quiz-title" type="text" required maxlength="120" placeholder="Например: Зимний вечер в Ташкенте" class="w-full px-3.5 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs text-amber-200/80 mb-1">Бейдж / Тема</label>
-            <select id="owner-quiz-badge" class="w-full px-3.5 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm">
-              <option value="🍂 Осенний вечер">🍂 Осенний вечер</option>
-              <option value="❄️ Зимняя сказка">❄️ Зимняя сказка</option>
-              <option value="☕ Уютные посиделки">☕ Уютные посиделки</option>
-              <option value="🎄 Новогодний квиз">🎄 Новогодний квиз</option>
-              <option value="🧭 Приключение">🧭 Приключение</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-amber-200/80 mb-1">Имя автора</label>
-            <input id="owner-quiz-author" type="text" maxlength="40" placeholder="Ваше имя" class="w-full px-3.5 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs text-amber-200/80 mb-1">Количество вопросов (макс. 30)</label>
-            <div class="flex items-center gap-2">
-              <select
-                id="owner-quiz-count-preset"
-                onchange="app.syncOwnerQuestionCount(this.value)"
-                class="px-3 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-xs sm:text-sm"
-              >
-                <option value="5">5</option>
-                <option value="8">8</option>
-                <option value="10" selected>10</option>
-                <option value="15">15</option>
-                <option value="20">20</option>
-                <option value="30">30</option>
+      <form id="owner-quiz-form" class="flex-1 min-h-0 flex flex-col">
+        <div id="creator-modal-body" class="modal-sheet-body flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 py-4 sm:px-7 sm:py-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">Название интерактива</label>
+              <input id="owner-quiz-title" type="text" required maxlength="120" placeholder="Например: Зимний вечер в Ташкенте" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-base sm:text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">Бейдж / Тема</label>
+              <select id="owner-quiz-badge" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-base sm:text-sm">
+                <option value="🍂 Осенний вечер">🍂 Осенний вечер</option>
+                <option value="❄️ Зимняя сказка">❄️ Зимняя сказка</option>
+                <option value="☕ Уютные посиделки">☕ Уютные посиделки</option>
+                <option value="🎄 Новогодний квиз">🎄 Новогодний квиз</option>
+                <option value="🧭 Приключение">🧭 Приключение</option>
               </select>
-              <input
-                id="owner-quiz-count"
-                type="number"
-                min="3"
-                max="30"
-                value="10"
-                required
-                oninput="app.handleOwnerQuestionCountInput()"
-                class="w-24 px-3 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm text-center"
-              />
             </div>
           </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">Имя автора</label>
+              <input id="owner-quiz-author" type="text" maxlength="40" placeholder="Ваше имя" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-base sm:text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">Количество вопросов (макс. 30)</label>
+              <div class="flex items-center gap-2">
+                <select
+                  id="owner-quiz-count-preset"
+                  onchange="app.syncOwnerQuestionCount(this.value)"
+                  class="min-h-[44px] px-3 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-base sm:text-sm"
+                >
+                  <option value="5">5</option>
+                  <option value="8">8</option>
+                  <option value="10" selected>10</option>
+                  <option value="15">15</option>
+                  <option value="20">20</option>
+                  <option value="30">30</option>
+                </select>
+                <input
+                  id="owner-quiz-count"
+                  type="number"
+                  min="3"
+                  max="30"
+                  value="10"
+                  required
+                  oninput="app.handleOwnerQuestionCountInput()"
+                  class="w-24 min-h-[44px] px-3 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-base sm:text-sm text-center"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-amber-200/80 mb-1">Краткое описание</label>
+            <textarea id="owner-quiz-desc" rows="2" required maxlength="400" placeholder="О чём этот интерактив..." class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-base sm:text-sm"></textarea>
+          </div>
+
+          <div id="owner-questions-list" class="space-y-3"></div>
         </div>
 
-        <div>
-          <label class="block text-xs text-amber-200/80 mb-1">Краткое описание</label>
-          <textarea id="owner-quiz-desc" rows="2" required maxlength="400" placeholder="О чём этот интерактив..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm"></textarea>
-        </div>
-
-        <div id="owner-questions-list" class="space-y-3 overscroll-contain touch-pan-y pr-1"></div>
-
-        <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-amber-500/20">
+        <div class="creator-modal-footer shrink-0 flex items-center justify-end gap-2.5 px-4 pt-3 sm:px-7 sm:py-4 border-t border-amber-500/20 bg-[#1b120e]/95">
           <button
             type="button"
             onclick="app.closeCreatorModal()"
-            class="px-4 py-2.5 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/20 text-amber-200/80 text-xs sm:text-sm cursor-pointer"
+            class="min-h-[44px] flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/20 text-amber-200/80 text-sm cursor-pointer"
           >
             Отмена
           </button>
           <button
             id="owner-quiz-save-btn"
             type="submit"
-            class="cozy-btn text-stone-950 font-bold px-6 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer"
+            class="cozy-btn min-h-[44px] flex-1 sm:flex-none text-stone-950 font-bold px-6 py-2.5 rounded-xl text-sm cursor-pointer"
           >
             Сохранить интерактив ✨
           </button>
         </div>
       </form>
-    </div>
-  </div>
-
-  <div
-    id="admin-modal"
-    class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-  >
-    <div class="cozy-card rounded-3xl p-6 w-full max-w-md space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="font-serif text-xl font-bold text-amber-200">Вход в админ-панель</h2>
-        <button
-          type="button"
-          onclick="app.toggleAdminModal()"
-          class="text-amber-200/70 hover:text-amber-200 text-lg cursor-pointer"
-        >
-          ✕
-        </button>
-      </div>
-      <p class="text-xs text-amber-200/75">Введите пароль создателя для перехода в конструктор интерактивов.</p>
-      <div class="flex gap-2">
-        <input
-          id="admin-pass-input"
-          type="password"
-          placeholder="Код доступа"
-          class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 placeholder-amber-200/40 text-sm focus:outline-none focus:border-amber-400"
-        />
-        <button
-          id="admin-unlock-btn"
-          type="button"
-          onclick="app.unlockAdmin()"
-          class="cozy-btn text-stone-950 font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer"
-        >
-          Войти
-        </button>
-      </div>
     </div>
   </div>
 
@@ -436,7 +402,7 @@
         <button
           type="button"
           onclick="app.goToQuizzes()"
-          class="px-3 py-1.5 rounded-xl bg-[#1b120e] hover:bg-[#261914] border border-amber-500/25 text-xs text-amber-200/85 transition cursor-pointer"
+          class="min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-[#1b120e] hover:bg-[#261914] border border-amber-500/25 text-xs text-amber-200/85 transition cursor-pointer"
         >
           Обновить список ↻
         </button>
@@ -449,12 +415,12 @@
             type="text"
             placeholder="Поиск по названию, описанию или автору..."
             oninput="app.setHomeSearch(this.value)"
-            class="flex-1 px-3.5 py-2 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 placeholder-amber-200/40 text-xs sm:text-sm focus:outline-none focus:border-amber-400"
+            class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 placeholder-amber-200/40 text-base sm:text-sm focus:outline-none focus:border-amber-400"
           />
           <button
             type="button"
             onclick="app.resetHomeFilters()"
-            class="px-3.5 py-2 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/20 text-xs text-amber-200/80 transition cursor-pointer shrink-0"
+            class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/20 text-sm sm:text-xs text-amber-200/80 transition cursor-pointer shrink-0"
           >
             Сбросить
           </button>
@@ -470,7 +436,7 @@
         <button
           type="button"
           onclick="app.showHome()"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1b120e] hover:bg-[#261914] border border-amber-500/25 text-xs sm:text-sm text-amber-200 transition cursor-pointer"
+          class="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#1b120e] hover:bg-[#261914] border border-amber-500/25 text-xs sm:text-sm text-amber-200 transition cursor-pointer"
         >
           <span>← Вернуться ко всем интерактивам</span>
         </button>
@@ -480,7 +446,7 @@
             id="lobby-edit-owner-btn"
             type="button"
             onclick="app.openEditOwnedQuiz()"
-            class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs sm:text-sm text-emerald-300 font-semibold transition cursor-pointer"
+            class="hidden inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs sm:text-sm text-emerald-300 font-semibold transition cursor-pointer"
           >
             <span>✏️ Редактировать свой интерактив</span>
           </button>
@@ -488,7 +454,7 @@
           <button
             type="button"
             onclick="app.shareQuizTelegram()"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs sm:text-sm text-sky-300 transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs sm:text-sm text-sky-300 transition cursor-pointer"
           >
             <span>Поделиться в Telegram</span>
             <span>✈️</span>
@@ -497,7 +463,7 @@
           <button
             type="button"
             onclick="app.copyQuizLink()"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-xs sm:text-sm text-amber-300 transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-xs sm:text-sm text-amber-300 transition cursor-pointer"
           >
             <span>Скопировать ссылку</span>
             <span>🔗</span>
@@ -520,7 +486,7 @@
               id="mode-btn-relaxed"
               type="button"
               onclick="app.setPlayMode('relaxed')"
-              class="p-3 rounded-2xl bg-amber-500/25 border-2 border-amber-400 text-left transition cursor-pointer"
+              class="min-h-[44px] p-3 rounded-2xl bg-amber-500/25 border-2 border-amber-400 text-left transition cursor-pointer"
             >
               <div class="text-sm font-bold text-amber-200">☕ Без спешки</div>
               <div class="text-[11px] text-amber-200/70 mt-0.5">Уютный темп без таймера</div>
@@ -529,7 +495,7 @@
               id="mode-btn-speed"
               type="button"
               onclick="app.setPlayMode('speed')"
-              class="p-3 rounded-2xl bg-stone-900/80 border border-amber-500/20 hover:border-amber-400/50 text-left transition cursor-pointer"
+              class="min-h-[44px] p-3 rounded-2xl bg-stone-900/80 border border-amber-500/20 hover:border-amber-400/50 text-left transition cursor-pointer"
             >
               <div class="text-sm font-bold text-sky-300">⚡ На скорость</div>
               <div class="text-[11px] text-amber-200/70 mt-0.5">Учёт времени прохождения в рейтинге</div>
@@ -541,14 +507,14 @@
           <button
             type="button"
             onclick="app.startQuiz()"
-            class="cozy-btn text-stone-950 font-bold px-6 py-3 rounded-2xl text-sm cursor-pointer"
+            class="cozy-btn min-h-[44px] text-stone-950 font-bold px-6 py-3 rounded-2xl text-sm cursor-pointer"
           >
             Начать путешествие →
           </button>
           <button
             type="button"
             onclick="app.showHome()"
-            class="px-5 py-3 rounded-2xl bg-stone-900/80 hover:bg-stone-800 border border-amber-500/25 text-amber-200/90 text-sm transition cursor-pointer"
+            class="min-h-[44px] px-5 py-3 rounded-2xl bg-stone-900/80 hover:bg-stone-800 border border-amber-500/25 text-amber-200/90 text-sm transition cursor-pointer"
           >
             На главную
           </button>

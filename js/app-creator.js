@@ -86,11 +86,22 @@ Object.assign(window.app, {
     if (!modal || !input) return;
     input.value = '';
     modal.classList.remove('hidden');
+    this.syncBodyScrollLock();
     setTimeout(() => input.focus(), 80);
   },
 
   closeInviteModal() {
     document.getElementById('invite-modal')?.classList.add('hidden');
+    this.syncBodyScrollLock();
+  },
+
+  syncBodyScrollLock() {
+    const modalIds = ['creator-modal', 'invite-modal', 'name-modal'];
+    const hasOpenModal = modalIds.some(id => {
+      const el = document.getElementById(id);
+      return Boolean(el && !el.classList.contains('hidden'));
+    });
+    document.body.classList.toggle('modal-open', hasOpenModal);
   },
 
   async redeemInviteCode(codeInput) {
@@ -154,14 +165,17 @@ Object.assign(window.app, {
   _preserveQuestionsScroll(containerId, fn) {
     const container = document.getElementById(containerId);
     const modal = document.getElementById('creator-modal');
+    const sheetBody = document.getElementById('creator-modal-body');
     const prevListScroll = container ? container.scrollTop : 0;
     const prevModalScroll = modal ? modal.scrollTop : 0;
+    const prevSheetScroll = sheetBody ? sheetBody.scrollTop : 0;
 
     fn();
 
     requestAnimationFrame(() => {
       if (container) container.scrollTop = prevListScroll;
       if (modal && prevModalScroll > 0) modal.scrollTop = prevModalScroll;
+      if (sheetBody) sheetBody.scrollTop = prevSheetScroll;
     });
   },
 
@@ -237,14 +251,9 @@ Object.assign(window.app, {
       return;
     }
     draft.splice(qIndex, 1);
-    const listId = idPrefix === 'owner-q' ? 'owner-questions-list' : 'admin-questions-list';
-    this._preserveQuestionsScroll(listId, () => {
-      if (idPrefix === 'owner-q') {
-        this.setOwnerCountControls(draft.length);
-        this.renderOwnerQuestionInputs(draft);
-      } else {
-        this.renderAdminQuestionInputs(draft);
-      }
+    this._preserveQuestionsScroll('owner-questions-list', () => {
+      this.setOwnerCountControls(draft.length);
+      this.renderOwnerQuestionInputs(draft);
     });
   },
 
@@ -275,12 +284,12 @@ Object.assign(window.app, {
       if (!row || !badgeBtn) break;
 
       const isSelected = oIdx === optIndex;
-      row.className = `flex items-center gap-1.5 p-1.5 rounded-xl border transition ${
+      row.className = `flex items-center gap-2 sm:gap-1.5 p-1.5 rounded-xl border transition ${
         isSelected
           ? 'bg-emerald-950/55 border-emerald-400/70'
           : 'bg-stone-950/90 border-amber-500/15 hover:border-amber-500/35'
       }`;
-      badgeBtn.className = `min-w-[2rem] h-8 px-1.5 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 transition cursor-pointer ${
+      badgeBtn.className = `min-w-[44px] min-h-[44px] sm:min-w-[2.25rem] sm:min-h-[2rem] sm:h-8 px-2 sm:px-1.5 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 transition cursor-pointer ${
         isSelected
           ? 'bg-emerald-500 text-stone-950 shadow-sm'
           : 'bg-stone-800 hover:bg-amber-500/25 text-amber-300 border border-amber-500/25'
@@ -302,10 +311,8 @@ Object.assign(window.app, {
       if (target.correct >= clamped) target.correct = clamped - 1;
     }
 
-    const listId = idPrefix === 'owner-q' ? 'owner-questions-list' : 'admin-questions-list';
-    this._preserveQuestionsScroll(listId, () => {
-      if (idPrefix === 'owner-q') this.renderOwnerQuestionInputs(draft);
-      else this.renderAdminQuestionInputs(draft);
+    this._preserveQuestionsScroll('owner-questions-list', () => {
+      this.renderOwnerQuestionInputs(draft);
     });
   },
 
@@ -326,10 +333,8 @@ Object.assign(window.app, {
       target.correct -= 1;
     }
 
-    const listId = idPrefix === 'owner-q' ? 'owner-questions-list' : 'admin-questions-list';
-    this._preserveQuestionsScroll(listId, () => {
-      if (idPrefix === 'owner-q') this.renderOwnerQuestionInputs(draft);
-      else this.renderAdminQuestionInputs(draft);
+    this._preserveQuestionsScroll('owner-questions-list', () => {
+      this.renderOwnerQuestionInputs(draft);
     });
   },
 
@@ -360,7 +365,7 @@ Object.assign(window.app, {
 
     const countChipsHtml = [2, 3, 4, 5, 6].map(num => {
       const isCurrent = rawOpts.length === num;
-      return `<button type="button" onclick="app.setQuestionOptionCount('${idPrefix}', ${index}, ${num})" class="w-6 h-6 rounded-md text-[11px] font-bold transition cursor-pointer ${
+      return `<button type="button" onclick="app.setQuestionOptionCount('${idPrefix}', ${index}, ${num})" class="w-7 h-7 rounded-md text-xs font-bold transition cursor-pointer ${
         isCurrent
           ? 'bg-amber-400 text-stone-950'
           : 'bg-stone-800 hover:bg-stone-700 text-amber-200/80'
@@ -375,23 +380,24 @@ Object.assign(window.app, {
             <span class="text-[11px] text-emerald-300/80 hidden sm:inline">• Нажми на букву слева, чтобы отметить верный</span>
           </div>
           <div class="flex items-center gap-1.5 sm:gap-2">
-            <div class="inline-flex items-center gap-1 bg-stone-950/90 border border-amber-500/20 rounded-lg p-0.5">
+            <span class="sm:hidden text-xs text-amber-200/65">${rawOpts.length} вар.</span>
+            <div class="hidden sm:inline-flex items-center gap-1 bg-stone-950/90 border border-amber-500/20 rounded-lg p-1">
               <span class="text-[10px] text-amber-200/60 px-1">Ответов:</span>
               ${countChipsHtml}
             </div>
-            ${totalCount > 3 ? `<button type="button" onclick="app.removeQuestionAt('${idPrefix}', ${index})" title="Удалить этот вопрос" class="w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-500/25 text-rose-200 text-xs flex items-center justify-center cursor-pointer shrink-0">🗑️</button>` : ''}
+            ${totalCount > 3 ? `<button type="button" onclick="app.removeQuestionAt('${idPrefix}', ${index})" title="Удалить этот вопрос" class="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:px-2.5 sm:py-1.5 rounded-xl sm:rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-500/25 text-rose-200 text-sm sm:text-xs flex items-center justify-center cursor-pointer shrink-0">🗑️</button>` : ''}
           </div>
         </div>
 
         <input type="hidden" id="${idPrefix}-correct-${index}" value="${correct}">
-        <input type="text" id="${idPrefix}-text-${index}" value="${qVal}" required maxlength="${maxQ}" placeholder="Текст вопроса ${index + 1}..." class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-amber-500/25 text-amber-100 text-sm">
+        <input type="text" id="${idPrefix}-text-${index}" value="${qVal}" required maxlength="${maxQ}" placeholder="Текст вопроса ${index + 1}..." class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-stone-950 border border-amber-500/25 text-amber-100 text-base sm:text-sm focus:outline-none focus:border-amber-400">
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${rawOpts.map((optVal, oIdx) => {
             const isSelected = correct === oIdx;
             const letter = OPTION_LETTERS[oIdx];
             return `
-              <div id="${idPrefix}-${index}-row-${oIdx}" class="flex items-center gap-1.5 p-1.5 rounded-xl border transition ${
+              <div id="${idPrefix}-${index}-row-${oIdx}" class="flex items-center gap-2 sm:gap-1.5 p-1.5 rounded-xl border transition ${
                 isSelected
                   ? 'bg-emerald-950/55 border-emerald-400/70'
                   : 'bg-stone-950/90 border-amber-500/15 hover:border-amber-500/35'
@@ -401,7 +407,7 @@ Object.assign(window.app, {
                   id="${idPrefix}-${index}-pick-${oIdx}"
                   onclick="app.selectQuestionCorrect('${idPrefix}', ${index}, ${oIdx})"
                   title="${isSelected ? 'Верный ответ' : 'Сделать верным ответом'}"
-                  class="min-w-[2rem] h-8 px-1.5 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 transition cursor-pointer ${
+                  class="min-w-[44px] min-h-[44px] sm:min-w-[2.25rem] sm:min-h-[2rem] sm:h-8 px-2 sm:px-1.5 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 transition cursor-pointer ${
                     isSelected
                       ? 'bg-emerald-500 text-stone-950 shadow-sm'
                       : 'bg-stone-800 hover:bg-amber-500/25 text-amber-300 border border-amber-500/25'
@@ -414,16 +420,16 @@ Object.assign(window.app, {
                   required
                   maxlength="${maxOpt}"
                   placeholder="Вариант ${letter}"
-                  class="w-full min-w-0 bg-transparent px-1.5 py-1.5 text-amber-100 text-sm sm:text-xs focus:outline-none"
+                  class="w-full min-w-0 min-h-[44px] sm:min-h-0 bg-transparent px-1.5 py-2 sm:py-1.5 text-amber-100 text-base sm:text-xs focus:outline-none"
                 >
-                ${rawOpts.length > 2 ? `<button type="button" onclick="app.removeQuestionOptionAt('${idPrefix}', ${index}, ${oIdx})" title="Удалить этот вариант" class="w-7 h-7 sm:w-6 sm:h-6 rounded-md text-amber-200/55 hover:text-rose-300 hover:bg-rose-950/60 text-xs flex items-center justify-center shrink-0 cursor-pointer">×</button>` : ''}
+                ${rawOpts.length > 2 ? `<button type="button" onclick="app.removeQuestionOptionAt('${idPrefix}', ${index}, ${oIdx})" title="Удалить этот вариант" class="min-w-[44px] min-h-[44px] sm:min-w-[28px] sm:min-h-[28px] sm:w-7 sm:h-7 rounded-lg sm:rounded-md text-amber-200/60 hover:text-rose-300 hover:bg-rose-950/60 text-base sm:text-xs flex items-center justify-center shrink-0 cursor-pointer">×</button>` : ''}
               </div>
             `;
           }).join('')}
         </div>
 
         ${rawOpts.length < OPTION_LETTERS.length ? `
-          <button type="button" onclick="app.changeQuestionOptionCount('${idPrefix}', ${index}, 1)" class="w-full py-2 sm:py-1.5 rounded-xl border border-dashed border-amber-500/30 hover:border-amber-400/60 hover:bg-amber-500/10 text-amber-200/80 text-xs transition cursor-pointer">
+          <button type="button" onclick="app.changeQuestionOptionCount('${idPrefix}', ${index}, 1)" class="w-full min-h-[44px] sm:min-h-0 py-2.5 sm:py-1.5 rounded-xl border border-dashed border-amber-500/30 hover:border-amber-400/60 hover:bg-amber-500/10 text-amber-200/85 text-sm sm:text-xs font-medium transition cursor-pointer">
             + Добавить вариант ${OPTION_LETTERS[rawOpts.length]}
           </button>
         ` : ''}
@@ -466,6 +472,9 @@ Object.assign(window.app, {
     this.setOwnerCountControls(10);
     this.renderOwnerQuestionInputs([]);
     document.getElementById('creator-modal').classList.remove('hidden');
+    const sheetBody = document.getElementById('creator-modal-body');
+    if (sheetBody) sheetBody.scrollTop = 0;
+    this.syncBodyScrollLock();
   },
 
   openEditOwnedQuiz() {
@@ -489,11 +498,15 @@ Object.assign(window.app, {
     this.setOwnerCountControls(qLen);
     this.renderOwnerQuestionInputs(quiz.questions || []);
     document.getElementById('creator-modal').classList.remove('hidden');
+    const sheetBody = document.getElementById('creator-modal-body');
+    if (sheetBody) sheetBody.scrollTop = 0;
+    this.syncBodyScrollLock();
   },
 
   closeCreatorModal() {
     document.getElementById('creator-modal')?.classList.add('hidden');
     this.state.editingQuizId = null;
+    this.syncBodyScrollLock();
   },
 
   renderOwnerQuestionInputs(prefillQuestions = null) {
@@ -516,7 +529,7 @@ Object.assign(window.app, {
     ).join('');
 
     const addQuestionFooter = count < 30
-      ? `<button type="button" onclick="app.stepOwnerQuestionCount(1)" class="w-full py-3 rounded-2xl border-2 border-dashed border-amber-500/35 hover:border-amber-400 bg-amber-500/5 hover:bg-amber-500/15 text-amber-200 font-semibold text-xs sm:text-sm transition cursor-pointer">+ Добавить ещё вопрос (${count} / 30)</button>`
+      ? `<button type="button" onclick="app.stepOwnerQuestionCount(1)" class="w-full min-h-[48px] py-3 rounded-2xl border-2 border-dashed border-amber-500/35 hover:border-amber-400 bg-amber-500/5 hover:bg-amber-500/15 text-amber-200 font-semibold text-sm transition cursor-pointer">+ Добавить ещё вопрос (${count} / 30)</button>`
       : '';
 
     container.innerHTML = cardsHtml + addQuestionFooter;
@@ -582,117 +595,14 @@ Object.assign(window.app, {
     } finally {
       saveBtn.disabled = false;
     }
-  },
-
-  async publishQuizToGlobal(newQuiz) {
-    if (!this.state.adminPasscode) {
-      return { ok: false, error: 'Введите пароль админа заново для публикации на сервере' };
-    }
-    try {
-      const res = await fetch('/api/quizzes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode: this.state.adminPasscode, quiz: newQuiz })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) return { ok: false, error: data.error || 'Не удалось сохранить квиз на сервере' };
-      if (Array.isArray(data.quizzes)) {
-        this.state.quizzes = data.quizzes;
-        this.saveQuizzes();
-      }
-      return { ok: true };
-    } catch {
-      return { ok: false, error: 'Сеть недоступна: квиз сохранён только локально' };
-    }
-  },
-
-  grantAdminAccess(adminHtml) {
-    this.state.isAdminUnlocked = true;
-    document.getElementById('admin-auth-box').classList.add('hidden');
-
-    const container = document.getElementById('admin-panel-container');
-    if (adminHtml) {
-      container.innerHTML = adminHtml;
-      this.renderAdminQuestionInputs([]);
-      document.getElementById('create-quiz-form')?.addEventListener('submit', e => {
-        e.preventDefault();
-        this.handleCreateQuiz();
-      });
-    }
-    this.showToast('Панель создателя разблокирована', '⚙️');
-  },
-
-  async unlockAdmin() {
-    const passInput = document.getElementById('admin-pass-input');
-    const unlockBtn = document.getElementById('admin-unlock-btn');
-    const passcode = passInput.value.trim();
-    if (!passcode) return;
-
-    unlockBtn.disabled = true;
-    unlockBtn.textContent = '...';
-
-    try {
-      const res = await fetch('/api/admin-auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.authorized && data.adminHtml) {
-        this.state.adminPasscode = passcode;
-        this.grantAdminAccess(data.adminHtml);
-      } else {
-        this.showToast(data.error || 'Неверный код доступа', '🔒');
-      }
-    } catch {
-      this.showToast('Сервер недоступен. Для локального теста запустите npx vercel dev', '⚠️');
-    } finally {
-      unlockBtn.disabled = false;
-      unlockBtn.textContent = 'Войти';
-    }
-  },
-
-  renderAdminQuestionInputs(prefillQuestions = null) {
-    const container = document.getElementById('admin-questions-list');
-    if (!container) return;
-    const draft = Array.isArray(prefillQuestions)
-      ? prefillQuestions
-      : this.collectQuestionDraftFromDom('q');
-
-    container.innerHTML = Array.from({ length: 10 }, (_, i) =>
-      this.buildQuestionCardHtml({
-        idPrefix: 'q',
-        index: i,
-        totalCount: 10,
-        question: draft[i] || null,
-        maxQ: 200,
-        maxOpt: 100
-      })
-    ).join('');
-  },
-
-  async handleCreateQuiz() {
-    const newQuiz = {
-      id: `quiz-${Date.now()}`,
-      title: document.getElementById('new-quiz-title').value.trim(),
-      badge: document.getElementById('new-quiz-badge').value,
-      description: document.getElementById('new-quiz-desc').value.trim(),
-      author: (this.state.username || 'Iakov').trim() || 'Iakov',
-      createdAt: new Date().toISOString(),
-      questions: this.readQuestionInputs('q', 10)
-    };
-
-    this.state.quizzes.unshift(newQuiz);
-    this.saveQuizzes();
-    this.renderHome();
-    this.toggleAdminModal();
-    document.getElementById('create-quiz-form').reset();
-
-    const syncRes = await this.publishQuizToGlobal(newQuiz);
-    this.openLobby(newQuiz.id);
-    this.showToast(
-      syncRes.ok ? 'Новый интерактив опубликован! Открыта его личная страница' : syncRes.error,
-      syncRes.ok ? '🎄' : '⚠️'
-    );
   }
 });
+
+if (typeof MutationObserver !== 'undefined') {
+  const lockObserver = new MutationObserver(() => window.app.syncBodyScrollLock());
+  ['creator-modal', 'invite-modal', 'name-modal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) lockObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+  window.app.syncBodyScrollLock();
+}

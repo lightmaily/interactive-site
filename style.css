@@ -82,9 +82,24 @@ body {
   }
 
   #creator-modal,
+  #creator-modal-body,
   #owner-questions-list {
     -webkit-overflow-scrolling: touch;
   }
+}
+
+body.modal-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.modal-sheet-body {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.creator-modal-footer {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 @media (prefers-reduced-motion: reduce) {
