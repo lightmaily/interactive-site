@@ -186,6 +186,11 @@ function verifyTelegramInitData(initData, options = {}) {
   };
 }
 
+function getConfiguredBotUsername() {
+  const raw = String(process.env.TELEGRAM_BOT_USERNAME || '').trim().replace(/^@+/, '');
+  return raw || null;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -214,6 +219,7 @@ export default async function handler(req, res) {
 
   return res.status(200).json({
     ok: true,
+    botUsername: getConfiguredBotUsername(),
     user: {
       telegramId: result.user.telegramId,
       telegramUsername: result.user.telegramUsername,

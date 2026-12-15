@@ -135,7 +135,76 @@
     return false;
   }
 
+  function normalizeBotUsername(raw) {
+    if (typeof raw !== 'string') return null;
+    const name = raw.trim().replace(/^@+/, '');
+    return /^[A-Za-z][A-Za-z0-9_]{2,63}$/.test(name) ? name : null;
+  }
+
+  function parseStartParamQuizId(rawParam) {
+    if (typeof rawParam !== 'string') return null;
+    let value = rawParam.trim();
+    if (!value) return null;
+    try {
+      value = decodeURIComponent(value);
+    } catch {
+      // keep raw value when decoding fails
+    }
+    value = value.trim();
+    if (value.startsWith('quiz_')) value = value.slice(5).trim();
+    return value || null;
+  }
+
+  function extractStartParam(webApp, search) {
+    const fromWebApp = parseStartParamQuizId(webApp?.initDataUnsafe?.start_param);
+    if (fromWebApp) return fromWebApp;
+    try {
+      const query = new URLSearchParams(typeof search === 'string' ? search : '');
+      return parseStartParamQuizId(query.get('tgWebAppStartParam'));
+    } catch {
+      return null;
+    }
+  }
+
+  function buildTelegramDeepLink(botUsername, quizId) {
+    const bot = normalizeBotUsername(botUsername);
+    const id = typeof quizId === 'string' ? quizId.trim() : '';
+    if (!bot || !id) return null;
+    return `https://t.me/${bot}?startapp=${encodeURIComponent(id)}`;
+  }
+
+  function buildTelegramShareUrl({ url, text } = {}) {
+    return `https://t.me/share/url?url=${encodeURIComponent(url || '')}&text=${encodeURIComponent(text || '')}`;
+  }
+
+  function openTelegramShare(webApp, shareUrl, win) {
+    if (isTelegramWebApp(webApp) && typeof webApp.openTelegramLink === 'function') {
+      if (safeCall(webApp.openTelegramLink, webApp, shareUrl)) return 'telegram';
+    }
+    const target = win === undefined ? root : win;
+    if (target && typeof target.open === 'function') {
+      let opened = null;
+      try {
+        opened = target.open(shareUrl, '_blank', 'noopener,noreferrer');
+      } catch {
+        opened = null;
+      }
+      if (opened) return 'window';
+    }
+    if (target && target.location) {
+      target.location.href = shareUrl;
+      return 'location';
+    }
+    return null;
+  }
+
   const api = Object.freeze({
+    normalizeBotUsername,
+    parseStartParamQuizId,
+    extractStartParam,
+    buildTelegramDeepLink,
+    buildTelegramShareUrl,
+    openTelegramShare,
     DEFAULT_HEADER_COLOR,
     DEFAULT_BACKGROUND_COLOR,
     MODAL_PRIORITY,

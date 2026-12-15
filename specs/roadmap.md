@@ -80,7 +80,7 @@ Each phase is intentionally small (1–3 files), independently deployable to Ver
   - Legacy web entries remain readable, rankable, and updatable.
   - `npm test` passes.
 
-### [ ] Phase 9: Telegram Deep Links (`startapp`) & Native Sharing
+### [x] Phase 9: Telegram Deep Links (`startapp`) & Native Sharing
 - **Goal:** Support opening a specific quiz inside the Mini App via Telegram `startapp` parameter and enhance `shareQuizTelegram()` for both Mini App and web contexts.
 - **Target Files:** `js/app-core.js`, `api/quiz-page.js`.
 - **Acceptance Criteria:**

@@ -27,7 +27,8 @@ window.app = {
     isTelegramMiniApp: false,
     telegramBackUnsubscribe: null,
     telegramUser: null,
-    telegramInitData: ''
+    telegramInitData: '',
+    telegramBotUsername: null
   },
 
   escapeHtml(str) {
@@ -72,6 +73,13 @@ window.app = {
     }
   },
 
+  getInitialQuizId() {
+    const routeQuizId = this.getQuizIdFromUrl();
+    if (routeQuizId) return routeQuizId;
+    if (!window.TelegramShell) return null;
+    return window.TelegramShell.extractStartParam(this.getTelegramWebApp(), window.location.search);
+  },
+
   getQuizUrl(quizId) {
     return `${window.location.origin}/quiz/${encodeURIComponent(quizId)}`;
   },
@@ -105,14 +113,23 @@ window.app = {
   shareQuizTelegram(quizId = null) {
     const targetId = quizId || this.state.activeQuiz?.id;
     const quiz = (targetId && this.state.quizzes.find(q => q.id === targetId)) || this.state.activeQuiz || null;
-    const url = quiz ? this.getQuizUrl(quiz.id) : window.location.href;
+    const shell = window.TelegramShell;
+    const webApp = this.getTelegramWebApp();
+    const webUrl = quiz ? this.getQuizUrl(quiz.id) : window.location.href;
+    const deepLink = shell && this.state.isTelegramMiniApp && quiz?.id && this.state.telegramBotUsername
+      ? shell.buildTelegramDeepLink(this.state.telegramBotUsername, quiz.id)
+      : null;
+    const url = deepLink || webUrl;
     const title = quiz?.title || document.title || 'Уютные интерактивы';
-    const text = `🍂 Пройди интерактив «${title}» и построй свой маршрут!`;
-    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+    const text = `🍂 Пройди интерактив «${title}» и зажги свою гирлянду!`;
 
-    const opened = window.open(shareUrl, '_blank', 'noopener,noreferrer');
-    if (!opened) {
-      window.location.href = shareUrl;
+    if (shell) {
+      const shareUrl = shell.buildTelegramShareUrl({ url, text });
+      shell.openTelegramShare(webApp, shareUrl, window);
+    } else {
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+      const opened = window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      if (!opened) window.location.href = shareUrl;
     }
     this.showToast('Открываем Telegram для отправки ссылки...', '✈️');
   },
@@ -283,6 +300,9 @@ window.app = {
         displayName
       };
       this.state.telegramInitData = initData;
+      if (typeof data.botUsername === 'string' && data.botUsername.trim()) {
+        this.state.telegramBotUsername = data.botUsername.trim();
+      }
 
       if (!this.state.username) {
         this.state.username = displayName;
@@ -499,6 +519,7 @@ window.app = {
 
   init() {
     this.initTelegramWebApp();
+    this.state.telegramBotUsername = document.querySelector('meta[name="telegram-bot-username"]')?.content?.trim() || null;
     this.state.username = (localStorage.getItem('cozy_username') || '').trim().slice(0, 24);
     this.updateUserDisplay();
     this.createParticles();
@@ -511,7 +532,7 @@ window.app = {
       return;
     }
 
-    const routeQuizId = this.getQuizIdFromUrl();
+    const routeQuizId = this.getInitialQuizId();
     this.state.initialRouteQuizId = routeQuizId;
     this.renderHome();
 
