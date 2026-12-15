@@ -129,15 +129,39 @@ Object.assign(window.app, {
     return 0;
   },
 
+  isCurrentPlayerEntry(entry) {
+    if (!entry) return false;
+    const myTgId = this.state.telegramUser?.telegramId || this.state.telegramUser?.id;
+    const entryTgId = entry.telegramId !== undefined && entry.telegramId !== null
+      ? String(entry.telegramId).trim()
+      : '';
+    if (myTgId) {
+      return entryTgId === String(myTgId);
+    }
+    if (entryTgId) {
+      return false;
+    }
+    return Boolean(this.state.username && String(entry.name || '').toLowerCase() === this.state.username.toLowerCase());
+  },
+
   getRankedLeaderboard(quizId) {
     const rawList = [...(this.state.leaderboards[quizId] || [])];
     if (this.state.activeQuiz?.id === quizId && this.state.username && this.isViewVisible('view-quiz')) {
       const playerName = String(this.state.username);
       const liveScore = Number(this.state.currentScore) || 0;
       const liveTotal = this.state.activeQuiz.questions.length;
-      const idx = rawList.findIndex(item => String(item?.name || '').toLowerCase() === playerName.toLowerCase());
+      const idx = rawList.findIndex(item => this.isCurrentPlayerEntry(item));
       const nowStr = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
       const liveDuration = this.state.playMode === 'speed' ? this.state.quizElapsedSec : null;
+      const tgUser = this.state.telegramUser;
+      const myTgId = tgUser?.telegramId || tgUser?.id || null;
+      const tgFields = myTgId
+        ? {
+            telegramId: String(myTgId),
+            telegramUsername: tgUser.telegramUsername || tgUser.username || null,
+            source: 'telegram'
+          }
+        : null;
 
       if (idx !== -1) {
         const prev = rawList[idx];
@@ -148,7 +172,8 @@ Object.assign(window.app, {
           name: playerName,
           score: Math.max(prevScore, liveScore),
           total: liveTotal,
-          durationSec: keepPrev ? prev.durationSec : liveDuration
+          durationSec: keepPrev ? prev.durationSec : liveDuration,
+          ...(tgFields || {})
         };
       } else {
         rawList.push({
@@ -157,7 +182,8 @@ Object.assign(window.app, {
           total: liveTotal,
           date: nowStr,
           mode: this.state.playMode,
-          durationSec: liveDuration
+          durationSec: liveDuration,
+          ...(tgFields || {})
         });
       }
     }
@@ -336,7 +362,7 @@ Object.assign(window.app, {
     }
 
     container.innerHTML = list.map(entry => {
-      const isMe = this.state.username && entry.name.toLowerCase() === this.state.username.toLowerCase();
+      const isMe = this.isCurrentPlayerEntry(entry);
       const hasTimer = typeof entry.durationSec === 'number' && Number.isFinite(entry.durationSec);
       return `
         <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3.5 sm:px-4 py-3 rounded-2xl ${isMe ? 'bg-amber-500/20 border border-amber-400/50' : 'bg-stone-900/65 border border-amber-500/15'}">
@@ -452,7 +478,16 @@ Object.assign(window.app, {
     const board = this.state.leaderboards[quiz.id];
     const playerName = this.state.username || 'Гость';
     const nowStr = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
-    const existingIdx = board.findIndex(item => item.name.toLowerCase() === playerName.toLowerCase());
+    const tgUser = this.state.telegramUser;
+    const myTgId = tgUser?.telegramId || tgUser?.id || null;
+    const tgFields = myTgId
+      ? {
+          telegramId: String(myTgId),
+          telegramUsername: tgUser.telegramUsername || tgUser.username || null,
+          source: 'telegram'
+        }
+      : null;
+    const existingIdx = board.findIndex(item => this.isCurrentPlayerEntry(item));
 
     if (existingIdx !== -1) {
       const prev = board[existingIdx];
@@ -466,13 +501,28 @@ Object.assign(window.app, {
           total,
           date: nowStr,
           mode: durationSec !== null ? mode : (prev.mode || mode),
-          durationSec: durationSec !== null ? durationSec : prevDur
+          durationSec: durationSec !== null ? durationSec : prevDur,
+          ...(tgFields || {})
         };
       } else if (score === prevScore && durationSec !== null && (prevDur === null || durationSec < prevDur)) {
-        board[existingIdx] = { name: playerName, score, total, date: nowStr, mode: 'speed', durationSec };
+        board[existingIdx] = {
+          name: playerName,
+          score,
+          total,
+          date: nowStr,
+          mode: 'speed',
+          durationSec,
+          ...(tgFields || {})
+        };
+      } else if (tgFields) {
+        board[existingIdx] = {
+          ...prev,
+          name: playerName,
+          ...tgFields
+        };
       }
     } else {
-      board.push({ name: playerName, score, total, date: nowStr, mode, durationSec });
+      board.push({ name: playerName, score, total, date: nowStr, mode, durationSec, ...(tgFields || {}) });
     }
 
     this.saveLeaderboards();

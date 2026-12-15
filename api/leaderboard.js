@@ -1,4 +1,9 @@
 import { getData, setData, verifyAdminPasscode } from './_storage.js';
+import { verifyTelegramInitData } from './telegram-auth.js';
+
+function hasTelegramId(entry) {
+  return entry?.telegramId !== undefined && entry?.telegramId !== null && String(entry.telegramId).trim().length > 0;
+}
 
 function sortEntries(list) {
   return [...list].sort((a, b) => {
@@ -45,7 +50,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST') {
     const quizId = String(body.quizId || '').trim();
-    const name = String(body.name || 'Гость').trim().slice(0, 24);
+    const submittedName = String(body.name || '').trim().slice(0, 24);
     const score = Math.max(0, Number(body.score) || 0);
     const total = Math.max(1, Number(body.total) || 10);
     const date = String(body.date || '').trim() || new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
@@ -58,40 +63,100 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'quizId обязателен' });
     }
 
+    let verifiedTelegramUser = null;
+    if (typeof body.initData === 'string' && body.initData.trim().length > 0) {
+      const tgResult = verifyTelegramInitData(body.initData);
+      if (tgResult.ok) {
+        verifiedTelegramUser = tgResult.user;
+      }
+    }
+
     const boards = await getData('leaderboards', {});
     if (!Array.isArray(boards[quizId])) {
       boards[quizId] = [];
     }
 
     const list = boards[quizId];
-    const idx = list.findIndex(item => String(item.name || '').toLowerCase() === name.toLowerCase());
 
-    if (idx !== -1) {
-      const prev = list[idx];
-      const prevScore = Number(prev.score) || 0;
-      const prevDur = typeof prev.durationSec === 'number' && Number.isFinite(prev.durationSec) ? prev.durationSec : null;
+    if (verifiedTelegramUser) {
+      const name = submittedName || verifiedTelegramUser.displayName || 'Гость';
+      const tgFields = {
+        telegramId: verifiedTelegramUser.telegramId,
+        telegramUsername: verifiedTelegramUser.telegramUsername,
+        source: 'telegram'
+      };
+      const idx = list.findIndex(
+        item => hasTelegramId(item) && String(item.telegramId).trim() === verifiedTelegramUser.telegramId
+      );
 
-      if (score > prevScore) {
-        list[idx] = {
-          name,
-          score,
-          total,
-          date,
-          mode: durationSec !== null ? mode : (prev.mode || mode),
-          durationSec: durationSec !== null ? durationSec : prevDur
-        };
-      } else if (score === prevScore && durationSec !== null && (prevDur === null || durationSec < prevDur)) {
-        list[idx] = {
-          name,
-          score,
-          total,
-          date,
-          mode: 'speed',
-          durationSec
-        };
+      if (idx !== -1) {
+        const prev = list[idx];
+        const prevScore = Number(prev.score) || 0;
+        const prevDur = typeof prev.durationSec === 'number' && Number.isFinite(prev.durationSec) ? prev.durationSec : null;
+
+        if (score > prevScore) {
+          list[idx] = {
+            name,
+            score,
+            total,
+            date,
+            mode: durationSec !== null ? mode : (prev.mode || mode),
+            durationSec: durationSec !== null ? durationSec : prevDur,
+            ...tgFields
+          };
+        } else if (score === prevScore && durationSec !== null && (prevDur === null || durationSec < prevDur)) {
+          list[idx] = {
+            name,
+            score,
+            total,
+            date,
+            mode: 'speed',
+            durationSec,
+            ...tgFields
+          };
+        } else {
+          list[idx] = {
+            ...prev,
+            name,
+            ...tgFields
+          };
+        }
+      } else {
+        list.push({ name, score, total, date, mode, durationSec, ...tgFields });
       }
     } else {
-      list.push({ name, score, total, date, mode, durationSec });
+      const name = submittedName || 'Гость';
+      const idx = list.findIndex(
+        item => !hasTelegramId(item) && String(item?.name || '').toLowerCase() === name.toLowerCase()
+      );
+
+      if (idx !== -1) {
+        const prev = list[idx];
+        const prevScore = Number(prev.score) || 0;
+        const prevDur = typeof prev.durationSec === 'number' && Number.isFinite(prev.durationSec) ? prev.durationSec : null;
+
+        if (score > prevScore) {
+          list[idx] = {
+            name,
+            score,
+            total,
+            date,
+            mode: durationSec !== null ? mode : (prev.mode || mode),
+            durationSec: durationSec !== null ? durationSec : prevDur
+          };
+        } else if (score === prevScore && durationSec !== null && (prevDur === null || durationSec < prevDur)) {
+          list[idx] = {
+            name,
+            score,
+            total,
+            date,
+            mode: 'speed',
+            durationSec
+          };
+        }
+      } else {
+        list.push({ name, score, total, date, mode, durationSec });
+      }
     }
 
     boards[quizId] = sortEntries(list).slice(0, 100);

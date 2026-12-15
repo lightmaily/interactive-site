@@ -46,12 +46,16 @@ async function kvCommand(args) {
   }
 }
 
+function getTmpDir() {
+  return process.env.COZY_TMP_DIR || TMP_DIR;
+}
+
 function readLocalFile(key, defaultValue) {
   if (Object.prototype.hasOwnProperty.call(MEMORY_STORE, key)) {
     return JSON.parse(JSON.stringify(MEMORY_STORE[key]));
   }
   try {
-    const filePath = path.join(TMP_DIR, `${key}.json`);
+    const filePath = path.join(getTmpDir(), `${key}.json`);
     if (fs.existsSync(filePath)) {
       const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
       MEMORY_STORE[key] = parsed;
@@ -66,10 +70,11 @@ function readLocalFile(key, defaultValue) {
 function writeLocalFile(key, value) {
   MEMORY_STORE[key] = JSON.parse(JSON.stringify(value));
   try {
-    if (!fs.existsSync(TMP_DIR)) {
-      fs.mkdirSync(TMP_DIR, { recursive: true });
+    const tmpDir = getTmpDir();
+    if (!fs.existsSync(tmpDir)) {
+      fs.mkdirSync(tmpDir, { recursive: true });
     }
-    const filePath = path.join(TMP_DIR, `${key}.json`);
+    const filePath = path.join(tmpDir, `${key}.json`);
     fs.writeFileSync(filePath, JSON.stringify(value, null, 2), 'utf8');
   } catch {
     // ignore fs write errors on read-only environments
@@ -98,27 +103,40 @@ function normalizeQuizzesPayload(parsed) {
   return [];
 }
 
+function getLeaderboardFieldKey(entry, fallbackIdx = 0) {
+  const tgId = entry?.telegramId !== undefined && entry?.telegramId !== null
+    ? String(entry.telegramId).trim()
+    : '';
+  if (tgId) {
+    return `tg:${tgId}`;
+  }
+  return String(entry?.name || `player_${fallbackIdx}`).trim().toLowerCase() || `player_${fallbackIdx}`;
+}
+
 function hgetallResultToEntries(result) {
   if (!result) return [];
   const entries = [];
 
+  const pushEntry = (field, rawVal) => {
+    const val = parseJsonSafe(rawVal, null);
+    if (!val || typeof val !== 'object') return;
+    const fieldStr = String(field);
+    const inferredTgId = !val.telegramId && fieldStr.startsWith('tg:') ? fieldStr.slice(3).trim() : '';
+    const entry = { name: val.name || fieldStr, ...val };
+    if (inferredTgId) entry.telegramId = inferredTgId;
+    entries.push(entry);
+  };
+
   if (Array.isArray(result)) {
     for (let i = 0; i < result.length; i += 2) {
-      const field = result[i];
-      const val = parseJsonSafe(result[i + 1], null);
-      if (val && typeof val === 'object') {
-        entries.push({ name: val.name || String(field), ...val });
-      }
+      pushEntry(result[i], result[i + 1]);
     }
     return entries;
   }
 
   if (typeof result === 'object') {
     for (const [field, rawVal] of Object.entries(result)) {
-      const val = parseJsonSafe(rawVal, null);
-      if (val && typeof val === 'object') {
-        entries.push({ name: val.name || field, ...val });
-      }
+      pushEntry(field, rawVal);
     }
   }
 
@@ -154,7 +172,7 @@ async function writeLeaderboardsToRedis(boardsObj) {
     if (Array.isArray(entries) && entries.length > 0) {
       const hsetArgs = ['HSET', key];
       entries.forEach((entry, idx) => {
-        const fieldKey = String(entry?.name || `player_${idx}`).trim().toLowerCase() || `player_${idx}`;
+        const fieldKey = getLeaderboardFieldKey(entry, idx);
         hsetArgs.push(fieldKey, JSON.stringify(entry));
       });
       const res = await kvCommand(hsetArgs);
@@ -270,5 +288,6 @@ export {
   getData,
   setData,
   getStorageStatus,
-  verifyAdminPasscode
+  verifyAdminPasscode,
+  getLeaderboardFieldKey
 };
