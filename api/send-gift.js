@@ -138,7 +138,7 @@ function classifyTelegramGiftError(description, botToken = '') {
 
 function formatTelegramTestGiftText(payload) {
   const fields = normalizeGiftFields(payload);
-  const base = `🎁 Подарок от ${fields.senderName} (${fields.quizTitle}): ${fields.message}`;
+  const base = `🎁 Подарок от ${fields.senderName}: ${fields.message}`;
   return base.replace(/[\r\n]+/g, ' ').trim().slice(0, 128);
 }
 

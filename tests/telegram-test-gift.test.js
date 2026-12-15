@@ -60,7 +60,7 @@ describe('api/send-gift.js real Telegram test gift helpers', () => {
     assert.ok(!redacted.message.includes(TEST_BOT_TOKEN));
   });
 
-  test('formatTelegramTestGiftText caps gift caption at 128 characters', () => {
+  test('formatTelegramTestGiftText caps gift caption at 128 characters and omits quizTitle', () => {
     const text = formatTelegramTestGiftText({
       senderName: 'Аня',
       quizTitle: 'Очень длинное название интерактива',
@@ -68,6 +68,7 @@ describe('api/send-gift.js real Telegram test gift helpers', () => {
     });
     assert.ok(text.length <= 128);
     assert.ok(text.includes('Аня'));
+    assert.ok(!text.includes('Очень длинное название интерактива'));
   });
 });
 
