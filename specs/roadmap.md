@@ -92,7 +92,7 @@ Each phase is intentionally small (1–3 files), independently deployable to Ver
 
 ## Track 4: Telegram Bot Webhook & Notifications
 
-### [ ] Phase 10: Vercel Bot Webhook & Parallel Telegram Gift Delivery
+### [x] Phase 10: Vercel Bot Webhook & Parallel Telegram Gift Delivery
 - **Goal:** Add a lightweight Vercel webhook endpoint for `/start` (launching the Mini App / quiz deep links) and forward gift/feedback submissions to Telegram alongside Resend email.
 - **Target Files:** `api/telegram-webhook.js`, `api/send-gift.js`, `tests/telegram-webhook.test.js`.
 - **Acceptance Criteria:**
