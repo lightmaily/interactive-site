@@ -42,7 +42,7 @@ Each phase is intentionally small (1–3 files), independently deployable to Ver
   - Unit tests verify: 10 questions with 7 right / 3 wrong → 7 lit bulbs, 3 unlit bulbs, and staying on current bulb on each mistake.
   - `npm test` and `node --check js/garland-model.js` pass.
 
-### [ ] Phase 5: Interactive Garland Component in Quiz View
+### [x] Phase 5: Interactive Garland Component in Quiz View
 - **Goal:** Replace the mountain/road SVG in `view-quiz` with the responsive cozy garland UI driven by `garland-model.js`.
 - **Target Files:** `index.html`, `style.css`, `js/app-map.js`, `js/app-game.js`.
 - **Acceptance Criteria:**
