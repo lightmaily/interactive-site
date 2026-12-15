@@ -22,7 +22,7 @@ Each phase is intentionally small (1–3 files), independently deployable to Ver
   - Dead `#admin-modal` markup and unused `unlockAdmin()` / `grantAdminAccess()` / `handleCreateQuiz()` helpers removed without breaking `/admin.html` or 5-tap logo entry.
   - `node --check js/app-creator.js` passes.
 
-### [ ] Phase 3: Compact Mobile Header/Nav & Above-the-Fold Quiz Layout
+### [x] Phase 3: Compact Mobile Header/Nav & Above-the-Fold Quiz Layout
 - **Goal:** Streamline the top navigation bar on narrow screens and tighten spacing in `view-quiz` so the progress area, question, and answer options fit comfortably above the fold on mobile.
 - **Target Files:** `index.html`, `style.css`, `js/app-game.js`.
 - **Acceptance Criteria:**

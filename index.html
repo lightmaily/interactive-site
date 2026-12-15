@@ -292,20 +292,20 @@
     </div>
   </div>
 
-  <div id="main-wrapper" class="relative z-10 max-w-4xl mx-auto px-4 py-6">
-    <nav aria-label="Навигация" class="mb-5 px-4 py-2.5 rounded-2xl bg-[#1b120e]/85 border border-amber-500/20 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-      <div class="flex flex-wrap items-center gap-2">
+  <div id="main-wrapper" class="relative z-10 max-w-4xl mx-auto px-3 py-3 sm:px-4 sm:py-6">
+    <nav aria-label="Навигация" class="site-nav mb-3 sm:mb-5 px-2.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-[#1b120e]/85 border border-amber-500/20 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-xs sm:text-sm">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onclick="app.showHome()"
-          class="px-3 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 font-semibold transition cursor-pointer"
+          class="min-h-[36px] sm:min-h-0 px-2.5 py-1.5 sm:px-3 sm:py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 font-semibold transition cursor-pointer whitespace-nowrap"
         >
           Главная
         </button>
         <button
           type="button"
           onclick="app.goToQuizzes()"
-          class="px-3 py-1 rounded-xl text-amber-200/80 hover:text-amber-200 hover:bg-amber-500/10 transition cursor-pointer"
+          class="min-h-[36px] sm:min-h-0 px-2.5 py-1.5 sm:px-3 sm:py-1 rounded-xl text-amber-200/80 hover:text-amber-200 hover:bg-amber-500/10 transition cursor-pointer whitespace-nowrap"
         >
           Интерактивы
         </button>
@@ -313,24 +313,24 @@
           id="nav-invite-action-btn"
           type="button"
           onclick="app.handleInviteNavClick()"
-          class="px-3 py-1 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 font-semibold transition cursor-pointer"
+          class="min-h-[36px] sm:min-h-0 px-2.5 py-1.5 sm:px-3 sm:py-1 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 font-semibold transition cursor-pointer whitespace-nowrap"
         >
           🎟️ Ввести код
         </button>
       </div>
-      <div class="flex flex-wrap items-center gap-2 text-xs">
+      <div class="site-nav-social flex items-center gap-1.5 sm:gap-2 text-xs">
         <a
           href="https://t.me/im_iakovan"
           target="_blank"
           rel="noopener noreferrer"
           title="Telegram @im_iakovan"
           aria-label="Telegram @im_iakovan"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#140e0b] hover:bg-[#241812] border border-amber-500/20 text-amber-100 transition"
+          class="inline-flex items-center justify-center gap-1.5 min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-xl bg-[#140e0b] hover:bg-[#241812] border border-amber-500/20 text-amber-100 transition"
         >
-          <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
           </svg>
-          <span class="text-amber-300 font-semibold">@im_iakovan</span>
+          <span class="hidden sm:inline text-amber-300 font-semibold">@im_iakovan</span>
         </a>
         <a
           href="https://instagram.com/im_iakovan"
@@ -338,14 +338,14 @@
           rel="noopener noreferrer"
           title="Instagram @im_iakovan"
           aria-label="Instagram @im_iakovan"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#140e0b] hover:bg-[#241812] border border-amber-500/20 text-amber-100 transition"
+          class="inline-flex items-center justify-center gap-1.5 min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-xl bg-[#140e0b] hover:bg-[#241812] border border-amber-500/20 text-amber-100 transition"
         >
-          <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
             <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
             <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
           </svg>
-          <span class="text-amber-300 font-semibold">@im_iakovan</span>
+          <span class="hidden sm:inline text-amber-300 font-semibold">@im_iakovan</span>
         </a>
         <a
           href="https://t.me/iakov_ann"
@@ -353,44 +353,44 @@
           rel="noopener noreferrer"
           title="Telegram-канал t.me/iakov_ann"
           aria-label="Telegram-канал t.me/iakov_ann"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold transition"
+          class="inline-flex items-center justify-center gap-1.5 min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold transition"
         >
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 11a9 9 0 0 1 9 9"></path>
             <path d="M4 4a16 16 0 0 1 16 16"></path>
             <circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"></circle>
           </svg>
-          <span>t.me/iakov_ann</span>
+          <span class="hidden sm:inline">t.me/iakov_ann</span>
         </a>
       </div>
     </nav>
 
-    <header class="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-amber-500/20">
-      <div class="flex items-center gap-3">
+    <header class="site-header flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 pb-3.5 sm:pb-6 mb-4 sm:mb-8 border-b border-amber-500/20">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <button
           type="button"
           onclick="app.handleLogoSecretTap()"
           title="Листочек"
-          class="w-11 h-11 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 flex items-center justify-center text-2xl transition cursor-pointer select-none shrink-0"
+          class="site-header-logo w-11 h-11 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 flex items-center justify-center text-2xl transition cursor-pointer select-none shrink-0"
         >
           🍂
         </button>
-        <div>
+        <div class="min-w-0">
           <button
             type="button"
             onclick="app.showHome()"
-            class="text-left font-serif text-2xl sm:text-3xl font-bold text-amber-200 hover:text-amber-300 transition cursor-pointer"
+            class="site-header-title text-left font-serif text-xl sm:text-3xl leading-tight font-bold text-amber-200 hover:text-amber-300 transition cursor-pointer"
           >
             Уютные интерактивы
           </button>
-          <p class="text-xs text-amber-200/65">Осенне-зимние квизы, маршруты и таблица лидеров</p>
+          <p class="hidden sm:block text-xs text-amber-200/65 mt-0.5">Осенне-зимние квизы, маршруты и таблица лидеров</p>
         </div>
       </div>
 
       <button
         type="button"
         onclick="app.openNameModal()"
-        class="px-3.5 py-2 rounded-xl bg-[#1b120e] hover:bg-[#261914] border border-amber-500/25 text-xs sm:text-sm text-amber-200 transition cursor-pointer"
+        class="site-header-player min-h-[40px] sm:min-h-0 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-[#1b120e] hover:bg-[#261914] border border-amber-500/25 text-xs sm:text-sm text-amber-200 transition cursor-pointer shrink-0 max-w-full truncate"
       >
         Игрок: <strong id="current-user-display" class="text-amber-300">Гость</strong> ✏️
       </button>
@@ -527,27 +527,27 @@
       </div>
     </section>
 
-    <section id="view-quiz" class="hidden space-y-6">
-      <div class="cozy-card rounded-3xl p-5 sm:p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-200/80">
+    <section id="view-quiz" class="hidden space-y-4 sm:space-y-6">
+      <div class="cozy-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 space-y-3 sm:space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-xs sm:text-sm text-amber-200/80">
           <span id="quiz-progress-text" class="font-semibold text-amber-300"></span>
-          <div class="flex items-center gap-2">
-            <span id="quiz-timer-live" class="hidden px-3 py-1 rounded-xl bg-sky-950/85 border border-sky-400/35 text-sky-300 font-mono font-bold">⏱️ 0.0с</span>
-            <span id="quiz-score-live" class="px-3 py-1 rounded-xl bg-emerald-950/80 border border-emerald-500/30 text-emerald-300 font-bold"></span>
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <span id="quiz-timer-live" class="hidden px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-xl bg-sky-950/85 border border-sky-400/35 text-sky-300 font-mono font-bold">⏱️ 0.0с</span>
+            <span id="quiz-score-live" class="px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-xl bg-emerald-950/80 border border-emerald-500/30 text-emerald-300 font-bold"></span>
           </div>
         </div>
 
-        <h2 id="question-text" class="font-serif text-xl sm:text-2xl font-bold text-amber-100"></h2>
-        <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1"></div>
+        <h2 id="question-text" class="font-serif text-lg sm:text-2xl leading-snug font-bold text-amber-100"></h2>
+        <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 pt-0.5 sm:pt-1"></div>
       </div>
 
-      <div class="cozy-card rounded-3xl p-4 sm:p-6 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="font-serif text-lg font-bold text-amber-200">🗺️ Карта пути</h3>
+      <div class="cozy-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 space-y-2.5 sm:space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-serif text-base sm:text-lg font-bold text-amber-200">🗺️ Карта пути</h3>
           <button
             type="button"
             onclick="app.showHome()"
-            class="text-xs text-amber-200/70 hover:text-amber-200 transition cursor-pointer"
+            class="min-h-[36px] sm:min-h-0 px-2 py-1 rounded-lg text-xs text-amber-200/70 hover:text-amber-200 transition cursor-pointer"
           >
             Выйти на главную
           </button>
@@ -689,8 +689,8 @@
         </div>
       </div>
 
-      <div class="cozy-card rounded-3xl p-5 space-y-3">
-        <h3 class="font-serif text-lg font-bold text-amber-200">🏆 Лидеры в реальном времени</h3>
+      <div class="cozy-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 space-y-2.5 sm:space-y-3">
+        <h3 class="font-serif text-base sm:text-lg font-bold text-amber-200">🏆 Лидеры в реальном времени</h3>
         <div id="quiz-live-leaderboard" class="space-y-2"></div>
       </div>
     </section>
