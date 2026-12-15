@@ -352,7 +352,6 @@ Object.assign(window.app, {
 
     this.state.currentQuestionIndex = 0;
     this.state.currentScore = 0;
-    this.state.routeHistory = [{ step: 0, lane: 'main' }];
     this.state.garlandState = window.GarlandModel
       ? window.GarlandModel.createGarlandState(this.state.activeQuiz.questions.length)
       : null;
@@ -395,15 +394,12 @@ Object.assign(window.app, {
     allBtns.forEach(b => (b.disabled = true));
 
     const isCorrect = selectedIdx === qData.correct;
-    const nextStep = this.state.currentQuestionIndex + 1;
 
     if (isCorrect) {
       this.state.currentScore++;
-      this.state.routeHistory.push({ step: nextStep, lane: 'main' });
       clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.correct;
       document.getElementById('quiz-score-live').textContent = `Верно: ${this.state.currentScore}`;
     } else {
-      this.state.routeHistory.push({ step: nextStep, lane: 'detour' });
       clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.wrong;
       if (allBtns[qData.correct]) {
         allBtns[qData.correct].className = QUIZ_OPTION_STATE_CLASSES.revealCorrect;
@@ -464,16 +460,22 @@ Object.assign(window.app, {
     this.saveLeaderboards();
     this.submitScoreToGlobal(quiz.id, playerName, score, total, nowStr, mode, durationSec);
 
-    const stats = this.getRouteStats();
+    const summary = window.GarlandModel.getGarlandResultSummary(
+      this.state.garlandState || {
+        totalBulbs: total,
+        litCount: score,
+        mistakesCount: Math.max(0, total - score)
+      }
+    );
     document.getElementById('result-username').textContent = playerName;
     document.getElementById('result-score').textContent = score;
     document.getElementById('result-total').textContent = total;
-    document.getElementById('result-emoji').textContent = stats.emoji;
-    document.getElementById('summary-yellow-count').textContent = this.formatStepsCount(stats.yellowSteps);
-    document.getElementById('summary-blue-count').textContent = this.formatStepsCount(stats.blueSteps);
-    document.getElementById('route-conclusion-text').textContent = stats.conclusion;
+    document.getElementById('result-emoji').textContent = summary.emoji;
+    document.getElementById('summary-lit-count').textContent = summary.litLabel;
+    document.getElementById('summary-mistakes-count').textContent = summary.mistakesLabel;
+    document.getElementById('garland-conclusion-text').textContent = summary.conclusion;
 
-    this.renderFinalMapPreview();
+    this.renderGarlandResultPreview();
     this.renderLeaderboard(quiz.id, 'results-leaderboard');
     this.switchView('view-results');
   },
@@ -484,11 +486,19 @@ Object.assign(window.app, {
     btn.disabled = true;
     btn.innerHTML = '<span>Отправляем подарок...</span> ❄️';
 
-    const stats = this.getRouteStats();
+    const total = this.state.activeQuiz?.questions?.length || 10;
+    const score = this.state.currentScore || 0;
+    const summary = window.GarlandModel.getGarlandResultSummary(
+      this.state.garlandState || {
+        totalBulbs: total,
+        litCount: score,
+        mistakesCount: Math.max(0, total - score)
+      }
+    );
     const payload = {
       senderName: (this.state.username || 'Гость').slice(0, 30),
       quizTitle: (this.state.activeQuiz?.title || 'Интерактив').slice(0, 100),
-      score: `${this.state.currentScore} из ${this.state.activeQuiz?.questions?.length || 10} (жёлтый путь: ${stats.yellowSteps}, синий путь: ${stats.blueSteps})`,
+      score: `${summary.litCount} из ${summary.totalBulbs} (зажжено: ${summary.litCount}/${summary.totalBulbs}, ошибок: ${summary.mistakesCount})`,
       rating: document.getElementById('selected-rating').value,
       gift: document.getElementById('selected-gift').value,
       message: (document.getElementById('gift-message').value.trim() || 'Без дополнительного текста, но с теплом!').slice(0, 500)

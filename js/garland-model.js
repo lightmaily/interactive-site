@@ -193,6 +193,74 @@
     return state;
   }
 
+  function pluralizeRu(count, one, few, many) {
+    const numeric = Number(count);
+    const safeCount = Number.isFinite(numeric) ? Math.max(0, Math.floor(numeric)) : 0;
+    const m10 = safeCount % 10;
+    const m100 = safeCount % 100;
+
+    if (m10 === 1 && m100 !== 11) {
+      return `${safeCount} ${one}`;
+    }
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) {
+      return `${safeCount} ${few}`;
+    }
+    return `${safeCount} ${many}`;
+  }
+
+  function formatBulbsCount(count) {
+    return pluralizeRu(count, 'лампочка', 'лампочки', 'лампочек');
+  }
+
+  function formatMistakesCount(count) {
+    return pluralizeRu(count, 'ошибка', 'ошибки', 'ошибок');
+  }
+
+  function getGarlandResultSummary(state) {
+    const progress = getGarlandProgress(state);
+    const { litCount, unlitCount, mistakesCount, totalBulbs, percent } = progress;
+    const litLabel = formatBulbsCount(litCount);
+    const mistakesLabel = formatMistakesCount(mistakesCount);
+
+    let emoji = '🍂';
+    let conclusion = '';
+
+    if (litCount === 0) {
+      emoji = '❄️';
+      conclusion = `Ни одна из ${totalBulbs} лампочек пока не загорелась (${mistakesLabel}) — зато гирлянда готова к реваншу за чашкой горячего какао! ☕❄️`;
+    } else if (mistakesCount === 0 && litCount === totalBulbs) {
+      emoji = '🎄';
+      conclusion = `Абсолютная точность: зажжены все ${litLabel} из ${totalBulbs} и ни одной ошибки (${mistakesLabel}). Гирлянда сияет во всю мощь — браво! 🎄✨`;
+    } else if (litCount > mistakesCount && mistakesCount <= 2) {
+      emoji = '🕯️';
+      conclusion = `Почти безупречное сияние: ${litLabel} из ${totalBulbs} и всего ${mistakesLabel}. Тёплый огонёк почти не дрогнул! 🕯️✨`;
+    } else if (litCount > mistakesCount) {
+      emoji = '🍂';
+      conclusion = `Уверенный тёплый свет: зажжено ${litLabel} из ${totalBulbs}, при этом ${mistakesLabel}. Гирлянда сияет ярко и уютно! 🍂🕯️`;
+    } else if (litCount === mistakesCount) {
+      emoji = '⚖️';
+      conclusion = `Идеальное равновесие: ровно ${litLabel} и ${mistakesLabel}. Половина гирлянды уже светится тёплым светом! ⚖️🧣`;
+    } else if (litCount >= 2 && litCount < mistakesCount) {
+      emoji = '🧣';
+      conclusion = `Непростой вечер, но огоньки не сдаются: зажжено ${litLabel} из ${totalBulbs} (${mistakesLabel}). Каждый верный ответ добавил тепла! 🧣✨`;
+    } else {
+      emoji = '🌨️';
+      conclusion = `Редкий тёплый огонёк среди метели: горит ${litLabel} из ${totalBulbs} (${mistakesLabel}). Отличный повод перевести дух и сыграть ещё раз! 🌨️☕`;
+    }
+
+    return Object.freeze({
+      litCount,
+      unlitCount,
+      mistakesCount,
+      totalBulbs,
+      percent,
+      emoji,
+      conclusion,
+      litLabel,
+      mistakesLabel
+    });
+  }
+
   const GarlandModel = Object.freeze({
     MIN_BULBS,
     MAX_BULBS,
@@ -202,7 +270,10 @@
     getGarlandProgress,
     createGarlandState,
     applyGarlandAnswer,
-    deriveGarlandState
+    deriveGarlandState,
+    formatBulbsCount,
+    formatMistakesCount,
+    getGarlandResultSummary
   });
 
   if (root && typeof root === 'object') {

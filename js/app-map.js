@@ -6,6 +6,97 @@ const GARLAND_BULB_PALETTE = [
   { color: '#fb923c', core: '#ffedd5', glow: 'rgba(251, 146, 60, 0.70)' }
 ];
 
+function drawRoundedRect(ctx, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + width - r, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+  ctx.lineTo(x + width, y + height - r);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+  ctx.lineTo(x + r, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function truncateText(ctx, text, maxWidth) {
+  const str = String(text ?? '');
+  if (ctx.measureText(str).width <= maxWidth) return str;
+  const ellipsis = '…';
+  let end = str.length;
+  while (end > 1 && ctx.measureText(`${str.slice(0, end).trimEnd()}${ellipsis}`).width > maxWidth) {
+    end -= 1;
+  }
+  return `${str.slice(0, end).trimEnd()}${ellipsis}`;
+}
+
+function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
+  const words = String(text ?? '').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return;
+
+  const lines = [];
+  let current = words[0];
+
+  for (let i = 1; i < words.length; i += 1) {
+    const candidate = `${current} ${words[i]}`;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = words[i];
+      if (lines.length === maxLines - 1) {
+        const remaining = [current, ...words.slice(i + 1)].join(' ');
+        lines.push(truncateText(ctx, remaining, maxWidth));
+        current = '';
+        break;
+      }
+    }
+  }
+
+  if (current) {
+    lines.push(truncateText(ctx, current, maxWidth));
+  }
+
+  lines.slice(0, maxLines).forEach((line, idx) => {
+    ctx.fillText(line, x, y + idx * lineHeight);
+  });
+}
+
+function drawPillBadge(ctx, text, x, y, options = {}) {
+  const {
+    font = '600 17px system-ui, -apple-system, sans-serif',
+    padX = 16,
+    height = 36,
+    bg = 'rgba(245, 158, 11, 0.16)',
+    border = 'rgba(251, 191, 36, 0.42)',
+    color = '#fde68a',
+    alignRight = false
+  } = options;
+
+  ctx.save();
+  ctx.font = font;
+  const textWidth = ctx.measureText(text).width;
+  const width = Math.ceil(textWidth + padX * 2);
+  const drawX = alignRight ? x - width : x;
+
+  drawRoundedRect(ctx, drawX, y, width, height, height / 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = border;
+  ctx.stroke();
+
+  ctx.fillStyle = color;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, drawX + padX, y + height / 2 + 0.5);
+  ctx.restore();
+
+  return width;
+}
+
 Object.assign(window.app, {
   getGarlandRows(bulbs, isMobile = false) {
     const list = Array.isArray(bulbs) ? bulbs : [];
@@ -122,90 +213,8 @@ Object.assign(window.app, {
     stage.innerHTML = this.buildGarlandMarkup(this.state.garlandState, options);
   },
 
-  getMapWaypoints(total, isMobile) {
-    const pts = [];
-    for (let s = 0; s <= total; s++) {
-      const t = total > 0 ? s / total : 0;
-      if (isMobile) {
-        if (s === 0 || s === total) {
-          const y = s === 0 ? 505 : 75;
-          pts.push({ main: { x: 210, y }, detour: { x: 210, y } });
-        } else {
-          const y = Math.round(505 - t * 430);
-          const zig = s % 2 === 1 ? -55 : 50;
-          pts.push({
-            main: { x: 210 + zig, y },
-            detour: { x: s % 2 === 1 ? 318 : 102, y: y + 5 }
-          });
-        }
-      } else if (s === 0) {
-        pts.push({ main: { x: 85, y: 360 }, detour: { x: 85, y: 360 } });
-      } else if (s === total) {
-        pts.push({ main: { x: 1130, y: 105 }, detour: { x: 1130, y: 105 } });
-      } else {
-        const x = Math.round(85 + t * 1045);
-        const wave = Math.sin(t * Math.PI * 3.2) * 42;
-        const mainY = Math.round(335 - t * 215 - wave);
-        pts.push({
-          main: { x, y: mainY },
-          detour: { x: x - 10, y: Math.min(415, mainY + 145) }
-        });
-      }
-    }
-    return pts;
-  },
-
-  renderJourneyMap(options = {}) {
-    this.renderGarland({ animate: false, ...options });
-  },
-
-  formatStepsCount(count) {
-    const m10 = count % 10;
-    const m100 = count % 100;
-    if (m10 === 1 && m100 !== 11) return `${count} шаг`;
-    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${count} шага`;
-    return `${count} шагов`;
-  },
-
-  getRouteStats() {
-    const steps = this.state.routeHistory.slice(1);
-    const yellowSteps = steps.filter(s => s.lane === 'main').length;
-    const blueSteps = steps.filter(s => s.lane === 'detour').length;
-    const total = steps.length || 10;
-    const yStr = this.formatStepsCount(yellowSteps);
-    const bStr = this.formatStepsCount(blueSteps);
-
-    let emoji = '🍂';
-    let conclusion = '';
-
-    if (yellowSteps === 0) {
-      emoji = '❄️';
-      conclusion = `Все ${bStr} ушли на синие обходы, а жёлтая тропа (${yStr}) осталась нетронутой — зато маршрут получился самым непредсказуемым! Отличный повод поболтать по душам за какао! ☕❄️`;
-    } else if (blueSteps === 0) {
-      emoji = '🎄';
-      conclusion = `Абсолютная точность: ${yStr} по жёлтому пути и ни одного синего поворота (${bStr}). Ты прошёл всю карту с первой попытки — браво! 🎄✨`;
-    } else if (yellowSteps > blueSteps && blueSteps <= 2) {
-      emoji = '🕯️';
-      conclusion = `Почти идеальный маршрут: ${yStr} по жёлтой тропе против всего ${bStr} по синей. Небольшой морозный занос только добавил азарта! 🕯️✨`;
-    } else if (yellowSteps > blueSteps) {
-      emoji = '🍂';
-      conclusion = `Уверенный перевес в пользу верного пути: ${yStr} по жёлтой тропе и ${bStr} по синей. Большинство развилок разгадано чётко, а парочка синих крюков лишь украсила карту! 🍂🕯️`;
-    } else if (yellowSteps === blueSteps) {
-      emoji = '⚖️';
-      conclusion = `Идеальный баланс на развилках: ровно ${yStr} по жёлтому пути и ${bStr} по синему. Половина — точные попадания, половина — смелые обходные манёвры! ⚖️🧣`;
-    } else if (yellowSteps >= 2) {
-      emoji = '🧭';
-      conclusion = `Извилистая экспедиция: ${yStr} по жёлтой тропе и ${bStr} по синей. Синие тропы оказались длиннее, но каждый жёлтый шаг был на вес золота — до ёлки всё равно дошли! 🧭🎄`;
-    } else {
-      emoji = '🌨️';
-      conclusion = `Редкий золотой след среди метели: всего ${yStr} по жёлтой тропе и целых ${bStr} по синей. Зато теперь точно есть что обсудить у тёплого очага! 🌨️☕`;
-    }
-
-    return { yellowSteps, blueSteps, total, conclusion, emoji };
-  },
-
-  renderFinalMapPreview() {
-    const preview = document.getElementById('final-map-preview');
+  renderGarlandResultPreview() {
+    const preview = document.getElementById('final-garland-preview');
     const model = window.GarlandModel;
     if (!preview || !model) return;
 
@@ -215,122 +224,302 @@ Object.assign(window.app, {
     preview.innerHTML = `<div class="garland-stage garland-stage--preview">${markup}</div>`;
   },
 
-  downloadRouteMap() {
+  downloadGarlandCard() {
+    const model = window.GarlandModel;
+    if (!model) return;
+
     const quiz = this.state.activeQuiz;
-    const stats = this.getRouteStats();
-    const total = quiz ? quiz.questions.length : 10;
+    const total = quiz?.questions?.length || 10;
+    const garlandState = this.state.garlandState || model.createGarlandState(total);
+    const summary = model.getGarlandResultSummary(garlandState);
+    const bulbs = model.getGarlandBulbs(garlandState);
+    const playerName = (this.state.username || 'Гость').trim() || 'Гость';
+    const quizTitle = quiz?.title || 'Уютный интерактив';
+    const showSpeedBadge =
+      this.state.playMode === 'speed' &&
+      typeof this.state.quizElapsedSec === 'number' &&
+      Number.isFinite(this.state.quizElapsedSec);
+
     const canvas = document.createElement('canvas');
     canvas.width = 1200;
     canvas.height = 680;
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
+    // 1. Cozy autumn/winter dark gradient backdrop
     const bgGrad = ctx.createLinearGradient(0, 0, 0, 680);
     bgGrad.addColorStop(0, '#111827');
     bgGrad.addColorStop(0.55, '#221814');
-    bgGrad.addColorStop(1, '#11261d');
+    bgGrad.addColorStop(1, '#11241b');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, 1200, 680);
 
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(16, 16, 1168, 648);
+    // Warm ambient radial glow
+    const ambientGlow = ctx.createRadialGradient(600, 190, 40, 600, 260, 560);
+    ambientGlow.addColorStop(0, 'rgba(245, 158, 11, 0.14)');
+    ambientGlow.addColorStop(0.55, 'rgba(217, 119, 6, 0.05)');
+    ambientGlow.addColorStop(1, 'rgba(17, 24, 39, 0)');
+    ctx.fillStyle = ambientGlow;
+    ctx.fillRect(0, 0, 1200, 680);
 
-    ctx.fillStyle = 'rgba(41, 29, 24, 0.9)';
-    ctx.beginPath();
-    ctx.moveTo(0, 420);
-    ctx.quadraticCurveTo(300, 290, 620, 390);
-    ctx.quadraticCurveTo(920, 480, 1200, 320);
-    ctx.lineTo(1200, 680);
-    ctx.lineTo(0, 680);
-    ctx.fill();
+    // Subtle decorative corner sparkles
+    const sparkles = [
+      { x: 1120, y: 46, r: 2.2, a: 0.45 },
+      { x: 1142, y: 66, r: 1.6, a: 0.35 },
+      { x: 1094, y: 58, r: 1.4, a: 0.3 },
+      { x: 74, y: 626, r: 2, a: 0.35 },
+      { x: 96, y: 638, r: 1.4, a: 0.28 },
+      { x: 1138, y: 612, r: 1.8, a: 0.32 }
+    ];
+    sparkles.forEach(star => {
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(253, 224, 71, ${star.a})`;
+      ctx.fill();
+    });
 
-    ctx.fillStyle = 'rgba(25, 51, 38, 0.88)';
-    ctx.beginPath();
-    ctx.moveTo(0, 510);
-    ctx.quadraticCurveTo(400, 410, 780, 495);
-    ctx.quadraticCurveTo(1020, 540, 1200, 440);
-    ctx.lineTo(1200, 680);
-    ctx.lineTo(0, 680);
-    ctx.fill();
+    // Golden outer frame & subtle inner frame
+    drawRoundedRect(ctx, 18, 18, 1164, 644, 26);
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.46)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
 
-    const playerName = this.state.username || 'Гость';
+    drawRoundedRect(ctx, 28, 28, 1144, 624, 20);
+    ctx.strokeStyle = 'rgba(254, 243, 199, 0.12)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 2. Header: score pill (+ optional speed badge) on right, player name & quiz title on left
+    const scorePillWidth = drawPillBadge(
+      ctx,
+      `Зажжено: ${summary.litCount} из ${summary.totalBulbs}`,
+      1144,
+      54,
+      {
+        font: '700 19px system-ui, -apple-system, sans-serif',
+        padX: 18,
+        height: 40,
+        bg: 'rgba(245, 158, 11, 0.18)',
+        border: 'rgba(251, 191, 36, 0.48)',
+        color: '#fde68a',
+        alignRight: true
+      }
+    );
+
+    let rightReservedWidth = scorePillWidth + 24;
+    if (showSpeedBadge) {
+      const speedText = `⚡ ${this.state.quizElapsedSec.toFixed(1)}с`;
+      const speedPillWidth = drawPillBadge(ctx, speedText, 1144, 102, {
+        font: '700 17px ui-monospace, SFMono-Regular, Menlo, monospace',
+        padX: 15,
+        height: 34,
+        bg: 'rgba(14, 165, 233, 0.18)',
+        border: 'rgba(56, 189, 248, 0.46)',
+        color: '#7dd3fc',
+        alignRight: true
+      });
+      rightReservedWidth = Math.max(rightReservedWidth, speedPillWidth + 24);
+    }
+
+    const headerMaxWidth = Math.max(460, 1144 - 56 - rightReservedWidth);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+
     ctx.fillStyle = '#fef3c7';
     ctx.font = 'bold 34px Georgia, serif';
-    ctx.fillText(`Маршрут игрока: ${playerName}`, 48, 68);
+    ctx.fillText(truncateText(ctx, `${summary.emoji} Открытка игрока: ${playerName}`, headerMaxWidth), 56, 86);
 
     ctx.fillStyle = '#fbbf24';
-    ctx.font = '600 22px sans-serif';
-    ctx.fillText(`${quiz ? quiz.title : 'Интерактив'} — Итог: ${this.state.currentScore} из ${total}`, 48, 104);
+    ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText(truncateText(ctx, quizTitle, headerMaxWidth), 56, 124);
 
-    const rawPts = this.getMapWaypoints(total, false);
-    const waypoints = rawPts.map(pt => ({
-      main: { x: Math.round(70 + (pt.main.x / 1200) * 1050), y: Math.round(160 + (pt.main.y / 460) * 340) },
-      detour: { x: Math.round(70 + (pt.detour.x / 1200) * 1050), y: Math.min(545, Math.round(160 + (pt.detour.y / 460) * 340)) }
-    }));
+    // 3. Garland stage box
+    const stageX = 56;
+    const stageY = 160;
+    const stageW = 1088;
+    const stageH = 300;
 
-    const getPt = (step, lane) => {
-      const idx = Math.min(step, waypoints.length - 1);
-      return lane === 'detour' ? waypoints[idx].detour : waypoints[idx].main;
-    };
+    drawRoundedRect(ctx, stageX, stageY, stageW, stageH, 22);
+    const stageGrad = ctx.createLinearGradient(0, stageY, 0, stageY + stageH);
+    stageGrad.addColorStop(0, 'rgba(15, 23, 42, 0.88)');
+    stageGrad.addColorStop(1, 'rgba(29, 19, 15, 0.94)');
+    ctx.fillStyle = stageGrad;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
+    ctx.stroke();
 
-    for (let i = 1; i < this.state.routeHistory.length; i++) {
-      const prev = getPt(this.state.routeHistory[i - 1].step, this.state.routeHistory[i - 1].lane);
-      const curr = getPt(this.state.routeHistory[i].step, this.state.routeHistory[i].lane);
-      const isDetour = this.state.routeHistory[i].lane === 'detour';
-      const ctrlX = (prev.x + curr.x) / 2;
-      const ctrlY = isDetour ? Math.max(prev.y, curr.y) + 24 : Math.min(prev.y, curr.y) - 24;
+    const rows = this.getGarlandRows(bulbs, false);
+    const rowCount = Math.max(1, rows.length);
+    const maxRowLen = rows.reduce((max, row) => Math.max(max, row.length), 1);
 
+    const wireStartX = stageX + 34;
+    const wireEndX = stageX + stageW - 34;
+    const wireSpan = wireEndX - wireStartX;
+
+    const rx = rowCount === 1
+      ? Math.max(15, Math.min(24, Math.floor(220 / Math.max(maxRowLen, 6))))
+      : Math.max(13, Math.min(18, Math.floor(220 / Math.max(maxRowLen, 10))));
+    const ry = Math.round(rx * 1.28);
+    const socketW = Math.max(10, Math.round(rx * 0.68));
+    const socketH = Math.max(7, Math.round(rx * 0.42));
+    const sagMax = rowCount === 1 ? 32 : 22;
+
+    rows.forEach((row, rowIdx) => {
+      const wireY = rowCount === 1
+        ? stageY + 96
+        : stageY + 52 + rowIdx * 136;
+
+      // Hanging wire (quadratic Bezier with exact midpoint sag = sagMax)
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(prev.x, prev.y);
-      ctx.quadraticCurveTo(ctrlX, ctrlY, curr.x, curr.y);
-      ctx.strokeStyle = isDetour ? '#38bdf8' : '#fbbf24';
-      ctx.shadowColor = isDetour ? '#38bdf8' : '#fbbf24';
-      ctx.shadowBlur = 14;
-      ctx.lineWidth = 7;
+      ctx.moveTo(wireStartX, wireY);
+      ctx.quadraticCurveTo(wireStartX + wireSpan / 2, wireY + sagMax * 2, wireEndX, wireY);
+      ctx.strokeStyle = 'rgba(214, 175, 130, 0.48)';
+      ctx.lineWidth = 2.6;
       ctx.lineCap = 'round';
       ctx.stroke();
       ctx.restore();
-    }
 
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    this.state.routeHistory.forEach(item => {
-      if (item.step > total) return;
-      const pt = getPt(item.step, item.lane);
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 16, 0, Math.PI * 2);
-      ctx.fillStyle = item.lane === 'detour' ? '#38bdf8' : '#fbbf24';
-      ctx.fill();
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = '#1c120d';
-      ctx.stroke();
+      row.forEach((bulb, posIdx) => {
+        const u = (posIdx + 1) / (row.length + 1);
+        const bx = wireStartX + u * wireSpan;
+        const wireYAtU = wireY + 4 * u * (1 - u) * sagMax;
+        const socketTopY = wireYAtU - 1;
+        const bulbCenterY = socketTopY + socketH + ry * 0.88;
+        const isLit = bulb.state === model.BULB_STATES.LIT;
+        const palette = GARLAND_BULB_PALETTE[bulb.index % GARLAND_BULB_PALETTE.length];
 
-      ctx.fillStyle = '#1c120d';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.fillText(item.step === 0 ? '★' : String(item.step), pt.x, pt.y + 1);
+        // Outer ambient glow for lit bulbs
+        if (isLit) {
+          const glowRadius = ry * 2.55;
+          const glowGrad = ctx.createRadialGradient(bx, bulbCenterY, rx * 0.2, bx, bulbCenterY, glowRadius);
+          glowGrad.addColorStop(0, palette.glow);
+          glowGrad.addColorStop(0.45, palette.glow.replace(/[\d.]+\)\s*$/, '0.24)'));
+          glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = glowGrad;
+          ctx.beginPath();
+          ctx.arc(bx, bulbCenterY, glowRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Socket
+        drawRoundedRect(ctx, bx - socketW / 2, socketTopY, socketW, socketH, 3);
+        const socketGrad = ctx.createLinearGradient(0, socketTopY, 0, socketTopY + socketH);
+        socketGrad.addColorStop(0, '#8c837c');
+        socketGrad.addColorStop(1, '#292524');
+        ctx.fillStyle = socketGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Glass bulb body
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(bx, bulbCenterY, rx, ry, 0, 0, Math.PI * 2);
+
+        if (isLit) {
+          const glassGrad = ctx.createRadialGradient(
+            bx - rx * 0.12,
+            bulbCenterY - ry * 0.2,
+            rx * 0.12,
+            bx,
+            bulbCenterY,
+            ry * 1.15
+          );
+          glassGrad.addColorStop(0, palette.core);
+          glassGrad.addColorStop(0.58, palette.color);
+          glassGrad.addColorStop(1, 'rgba(120, 53, 15, 0.88)');
+          ctx.fillStyle = glassGrad;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 251, 235, 0.78)';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        } else {
+          const unlitGrad = ctx.createRadialGradient(
+            bx - rx * 0.18,
+            bulbCenterY - ry * 0.25,
+            rx * 0.1,
+            bx,
+            bulbCenterY,
+            ry * 1.15
+          );
+          unlitGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+          unlitGrad.addColorStop(0.55, 'rgba(41, 37, 36, 0.76)');
+          unlitGrad.addColorStop(1, 'rgba(18, 14, 13, 0.95)');
+          ctx.fillStyle = unlitGrad;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.24)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        // Glass specular highlight
+        ctx.beginPath();
+        ctx.ellipse(
+          bx - rx * 0.34,
+          bulbCenterY - ry * 0.26,
+          Math.max(2, rx * 0.18),
+          Math.max(3, ry * 0.28),
+          -0.3,
+          0,
+          Math.PI * 2
+        );
+        ctx.fillStyle = isLit ? 'rgba(255, 255, 255, 0.52)' : 'rgba(255, 255, 255, 0.14)';
+        ctx.fill();
+        ctx.restore();
+      });
     });
 
-    ctx.font = '44px sans-serif';
-    ctx.fillText('🌙', 1115, 78);
-    ctx.fillText('🏡', 65, 515);
-    ctx.font = '56px sans-serif';
-    ctx.fillText('🎄', 1125, 165);
+    // 4. Footer stats pills & wrapped conclusion
+    const litPillWidth = drawPillBadge(
+      ctx,
+      `✨ Зажжено: ${summary.litLabel}`,
+      56,
+      484,
+      {
+        font: '700 17px system-ui, -apple-system, sans-serif',
+        padX: 16,
+        height: 36,
+        bg: 'rgba(245, 158, 11, 0.16)',
+        border: 'rgba(251, 191, 36, 0.38)',
+        color: '#fcd34d'
+      }
+    );
+
+    drawPillBadge(
+      ctx,
+      `Ошибок: ${summary.mistakesLabel}`,
+      56 + litPillWidth + 14,
+      484,
+      {
+        font: '700 17px system-ui, -apple-system, sans-serif',
+        padX: 16,
+        height: 36,
+        bg: 'rgba(244, 63, 94, 0.15)',
+        border: 'rgba(251, 113, 133, 0.36)',
+        color: '#fda4af'
+      }
+    );
 
     ctx.textAlign = 'left';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillText(`● По жёлтому (верно): ${this.formatStepsCount(stats.yellowSteps)}`, 48, 600);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillText(`● По синему (неверно): ${this.formatStepsCount(stats.blueSteps)}`, 390, 600);
-    ctx.font = '15px sans-serif';
+    ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#fef3c7';
-    ctx.fillText(stats.conclusion, 48, 634);
+    ctx.font = '19px system-ui, -apple-system, sans-serif';
+    drawWrappedText(ctx, summary.conclusion, 56, 554, 1088, 28, 2);
 
+    // Subtle branding footer
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.56)';
+    ctx.font = '600 15px Georgia, serif';
+    ctx.fillText('🍂 Уютные интерактивы', 1144, 636);
+
+    const safeName = playerName.replace(/[^a-zA-Zа-яА-ЯёЁ0-9_-]/g, '_') || 'player';
     const link = document.createElement('a');
-    link.download = `route-map-${playerName.replace(/[^a-zA-Zа-яА-Я0-9_-]/g, '_')}.png`;
+    link.download = `garland-card-${safeName}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
-    this.showToast('Карта маршрута сохранена в PNG!', '📥');
+    this.showToast('Открытка с гирляндой сохранена в PNG!', '📥');
   }
 });

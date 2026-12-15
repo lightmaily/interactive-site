@@ -17,7 +17,10 @@ const {
   getGarlandProgress,
   createGarlandState,
   applyGarlandAnswer,
-  deriveGarlandState
+  deriveGarlandState,
+  formatBulbsCount,
+  formatMistakesCount,
+  getGarlandResultSummary
 } = GarlandModel;
 
 const __filename = fileURLToPath(import.meta.url);
@@ -326,7 +329,10 @@ describe('GarlandModel classic-script zero-build browser compatibility', () => {
       'getGarlandProgress',
       'createGarlandState',
       'applyGarlandAnswer',
-      'deriveGarlandState'
+      'deriveGarlandState',
+      'formatBulbsCount',
+      'formatMistakesCount',
+      'getGarlandResultSummary'
     ];
     for (const key of expectedKeys) {
       assert.ok(key in sandbox.GarlandModel, `missing ${key} on sandbox.GarlandModel`);
@@ -349,5 +355,127 @@ describe('GarlandModel classic-script zero-build browser compatibility', () => {
     assert.equal(result.mistakesCount, 3);
     assert.equal(result.activeIndex, null);
     assert.equal(result.isComplete, true);
+  });
+});
+
+describe('GarlandModel Russian pluralization helpers', () => {
+  test('formatBulbsCount handles Russian singular, paucal, teen exceptions, and plural cases', () => {
+    assert.equal(formatBulbsCount(0), '0 лампочек');
+    assert.equal(formatBulbsCount(1), '1 лампочка');
+    assert.equal(formatBulbsCount(2), '2 лампочки');
+    assert.equal(formatBulbsCount(4), '4 лампочки');
+    assert.equal(formatBulbsCount(5), '5 лампочек');
+    assert.equal(formatBulbsCount(11), '11 лампочек');
+    assert.equal(formatBulbsCount(12), '12 лампочек');
+    assert.equal(formatBulbsCount(13), '13 лампочек');
+    assert.equal(formatBulbsCount(14), '14 лампочек');
+    assert.equal(formatBulbsCount(21), '21 лампочка');
+    assert.equal(formatBulbsCount(22), '22 лампочки');
+    assert.equal(formatBulbsCount(25), '25 лампочек');
+    assert.equal(formatBulbsCount(30), '30 лампочек');
+    assert.equal(formatBulbsCount(-3), '0 лампочек');
+    assert.equal(formatBulbsCount(NaN), '0 лампочек');
+  });
+
+  test('formatMistakesCount handles Russian singular, paucal, teen exceptions, and plural cases', () => {
+    assert.equal(formatMistakesCount(0), '0 ошибок');
+    assert.equal(formatMistakesCount(1), '1 ошибка');
+    assert.equal(formatMistakesCount(2), '2 ошибки');
+    assert.equal(formatMistakesCount(4), '4 ошибки');
+    assert.equal(formatMistakesCount(5), '5 ошибок');
+    assert.equal(formatMistakesCount(11), '11 ошибок');
+    assert.equal(formatMistakesCount(12), '12 ошибок');
+    assert.equal(formatMistakesCount(13), '13 ошибок');
+    assert.equal(formatMistakesCount(14), '14 ошибок');
+    assert.equal(formatMistakesCount(21), '21 ошибка');
+    assert.equal(formatMistakesCount(22), '22 ошибки');
+    assert.equal(formatMistakesCount(25), '25 ошибок');
+    assert.equal(formatMistakesCount(30), '30 ошибок');
+    assert.equal(formatMistakesCount(undefined), '0 ошибок');
+  });
+});
+
+describe('GarlandModel getGarlandResultSummary', () => {
+  test('covers all 7 cozy result tiers with exact counts, labels, emoji, and Russian conclusion', () => {
+    const scenarios = [
+      {
+        name: '0 lit bulbs',
+        state: deriveGarlandState(10, Array(10).fill(false)),
+        expected: { litCount: 0, unlitCount: 10, mistakesCount: 10, totalBulbs: 10, percent: 0, emoji: '❄️', litLabel: '0 лампочек', mistakesLabel: '10 ошибок' }
+      },
+      {
+        name: '100% lit',
+        state: deriveGarlandState(10, Array(10).fill(true)),
+        expected: { litCount: 10, unlitCount: 0, mistakesCount: 0, totalBulbs: 10, percent: 100, emoji: '🎄', litLabel: '10 лампочек', mistakesLabel: '0 ошибок' }
+      },
+      {
+        name: 'almost perfect (<=2 mistakes, majority lit)',
+        state: deriveGarlandState(10, [...Array(8).fill(true), false, false]),
+        expected: { litCount: 8, unlitCount: 2, mistakesCount: 2, totalBulbs: 10, percent: 80, emoji: '🕯️', litLabel: '8 лампочек', mistakesLabel: '2 ошибки' }
+      },
+      {
+        name: 'confident majority (>2 mistakes, majority lit)',
+        state: deriveGarlandState(10, [...Array(7).fill(true), false, false, false]),
+        expected: { litCount: 7, unlitCount: 3, mistakesCount: 3, totalBulbs: 10, percent: 70, emoji: '🍂', litLabel: '7 лампочек', mistakesLabel: '3 ошибки' }
+      },
+      {
+        name: 'exact half',
+        state: deriveGarlandState(10, [...Array(5).fill(true), ...Array(5).fill(false)]),
+        expected: { litCount: 5, unlitCount: 5, mistakesCount: 5, totalBulbs: 10, percent: 50, emoji: '⚖️', litLabel: '5 лампочек', mistakesLabel: '5 ошибок' }
+      },
+      {
+        name: 'challenging run (lit >= 2 and lit < mistakes)',
+        state: deriveGarlandState(10, [true, true, true, ...Array(7).fill(false)]),
+        expected: { litCount: 3, unlitCount: 7, mistakesCount: 7, totalBulbs: 10, percent: 30, emoji: '🧣', litLabel: '3 лампочки', mistakesLabel: '7 ошибок' }
+      },
+      {
+        name: 'rare spark (lit === 1)',
+        state: deriveGarlandState(10, [true, ...Array(9).fill(false)]),
+        expected: { litCount: 1, unlitCount: 9, mistakesCount: 9, totalBulbs: 10, percent: 10, emoji: '🌨️', litLabel: '1 лампочка', mistakesLabel: '9 ошибок' }
+      }
+    ];
+
+    const seenConclusions = new Set();
+
+    for (const { name, state, expected } of scenarios) {
+      const summary = getGarlandResultSummary(state);
+      assert.equal(Object.isFrozen(summary), true, `${name}: summary should be frozen`);
+      assert.equal(summary.litCount, expected.litCount, `${name}: litCount`);
+      assert.equal(summary.unlitCount, expected.unlitCount, `${name}: unlitCount`);
+      assert.equal(summary.mistakesCount, expected.mistakesCount, `${name}: mistakesCount`);
+      assert.equal(summary.totalBulbs, expected.totalBulbs, `${name}: totalBulbs`);
+      assert.equal(summary.percent, expected.percent, `${name}: percent`);
+      assert.equal(summary.emoji, expected.emoji, `${name}: emoji`);
+      assert.equal(summary.litLabel, expected.litLabel, `${name}: litLabel`);
+      assert.equal(summary.mistakesLabel, expected.mistakesLabel, `${name}: mistakesLabel`);
+      assert.equal(typeof summary.conclusion, 'string', `${name}: conclusion string`);
+      assert.ok(summary.conclusion.trim().length > 10, `${name}: non-empty conclusion`);
+      assert.match(summary.conclusion, /[А-Яа-яЁё]/, `${name}: Russian conclusion`);
+      seenConclusions.add(summary.conclusion);
+    }
+
+    assert.equal(seenConclusions.size, scenarios.length, 'each tier should produce a distinct conclusion');
+  });
+
+  test('gracefully falls back for missing or partial state inputs', () => {
+    const emptySummary = getGarlandResultSummary(null);
+    assert.equal(emptySummary.totalBulbs, MIN_BULBS);
+    assert.equal(emptySummary.litCount, 0);
+    assert.equal(emptySummary.unlitCount, MIN_BULBS);
+    assert.equal(emptySummary.mistakesCount, 0);
+    assert.equal(emptySummary.percent, 0);
+    assert.equal(emptySummary.emoji, '❄️');
+    assert.equal(emptySummary.litLabel, '0 лампочек');
+    assert.equal(emptySummary.mistakesLabel, '0 ошибок');
+
+    const partialSummary = getGarlandResultSummary({ totalBulbs: 6, litCount: 4, mistakesCount: 2 });
+    assert.equal(partialSummary.totalBulbs, 6);
+    assert.equal(partialSummary.litCount, 4);
+    assert.equal(partialSummary.unlitCount, 2);
+    assert.equal(partialSummary.mistakesCount, 2);
+    assert.equal(partialSummary.percent, 67);
+    assert.equal(partialSummary.emoji, '🕯️');
+    assert.equal(partialSummary.litLabel, '4 лампочки');
+    assert.equal(partialSummary.mistakesLabel, '2 ошибки');
   });
 });
