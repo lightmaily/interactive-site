@@ -63,7 +63,7 @@ Each phase is intentionally small (1–3 files), independently deployable to Ver
 
 ## Track 3: Telegram Mini App Integration
 
-### [ ] Phase 7: Telegram WebApp Shell, Safe Areas, `BackButton` & Haptics
+### [x] Phase 7: Telegram WebApp Shell, Safe Areas, `BackButton` & Haptics
 - **Goal:** Integrate `telegram-web-app.js` with safe-area padding, `ready()`/`expand()`, `BackButton` for lobby/quiz/results navigation, and subtle `HapticFeedback` on answers — with zero impact on regular web browsers.
 - **Target Files:** `index.html`, `style.css`, `js/app-core.js`.
 - **Acceptance Criteria:**

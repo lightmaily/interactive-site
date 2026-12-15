@@ -102,6 +102,7 @@ Object.assign(window.app, {
       return Boolean(el && !el.classList.contains('hidden'));
     });
     document.body.classList.toggle('modal-open', hasOpenModal);
+    this.syncTelegramBackButton?.();
   },
 
   async redeemInviteCode(codeInput) {

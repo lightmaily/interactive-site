@@ -31,8 +31,13 @@ Object.assign(window.app, {
     this.renderHome();
   },
 
-  setPlayMode(mode) {
-    this.state.playMode = mode === 'speed' ? 'speed' : 'relaxed';
+  setPlayMode(mode, options = {}) {
+    const prevMode = this.state.playMode;
+    const nextMode = mode === 'speed' ? 'speed' : 'relaxed';
+    this.state.playMode = nextMode;
+    if (!options.silent && prevMode !== nextMode) {
+      this.triggerHaptic?.('selection');
+    }
     const relaxedBtn = document.getElementById('mode-btn-relaxed');
     const speedBtn = document.getElementById('mode-btn-speed');
     if (!relaxedBtn || !speedBtn) return;
@@ -74,6 +79,10 @@ Object.assign(window.app, {
   },
 
   stopQuizTimer() {
+    if (this.state.answerAdvanceTimerId) {
+      clearTimeout(this.state.answerAdvanceTimerId);
+      this.state.answerAdvanceTimerId = null;
+    }
     if (this.state.timerIntervalId) {
       clearInterval(this.state.timerIntervalId);
       this.state.timerIntervalId = null;
@@ -288,6 +297,7 @@ Object.assign(window.app, {
     const quiz = this.state.quizzes.find(q => q.id === quizId);
     if (!quiz) return;
 
+    this.stopQuizTimer();
     this.setQuizActiveChrome(false);
     this.state.activeQuiz = quiz;
     if (!options.skipHistory) this.syncUrlForQuiz(quiz.id, Boolean(options.replaceHistory));
@@ -309,7 +319,7 @@ Object.assign(window.app, {
       editBtn.classList.toggle('hidden', !(sess?.ownerToken && sess.ownedQuizId === quiz.id));
     }
 
-    this.setPlayMode(this.state.playMode || 'relaxed');
+    this.setPlayMode(this.state.playMode || 'relaxed', { silent: true });
     this.renderLeaderboard(quiz.id, 'lobby-leaderboard');
     this.fetchGlobalLeaderboards(quiz.id);
     this.switchView('view-lobby');
@@ -356,6 +366,7 @@ Object.assign(window.app, {
       ? window.GarlandModel.createGarlandState(this.state.activeQuiz.questions.length)
       : null;
     this.setQuizActiveChrome(true);
+    this.triggerHaptic?.('impact', 'light');
     this.switchView('view-quiz');
     this.startQuizTimer();
     this.renderLeaderboard(this.state.activeQuiz.id, 'quiz-live-leaderboard');
@@ -399,11 +410,13 @@ Object.assign(window.app, {
       this.state.currentScore++;
       clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.correct;
       document.getElementById('quiz-score-live').textContent = `Верно: ${this.state.currentScore}`;
+      this.triggerHaptic?.('notification', 'success');
     } else {
       clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.wrong;
       if (allBtns[qData.correct]) {
         allBtns[qData.correct].className = QUIZ_OPTION_STATE_CLASSES.revealCorrect;
       }
+      this.triggerHaptic?.('notification', 'error');
     }
 
     if (window.GarlandModel) {
@@ -414,7 +427,12 @@ Object.assign(window.app, {
     this.renderGarland({ animate: true, outcome: isCorrect ? 'correct' : 'wrong' });
     this.renderLeaderboard(quiz.id, 'quiz-live-leaderboard');
 
-    setTimeout(() => {
+    if (this.state.answerAdvanceTimerId) {
+      clearTimeout(this.state.answerAdvanceTimerId);
+    }
+    this.state.answerAdvanceTimerId = setTimeout(() => {
+      this.state.answerAdvanceTimerId = null;
+      if (!this.isViewVisible('view-quiz')) return;
       this.state.currentQuestionIndex++;
       if (this.state.currentQuestionIndex < quiz.questions.length) this.renderQuestion();
       else this.finishQuiz();
@@ -513,6 +531,7 @@ Object.assign(window.app, {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Ошибка отправки');
 
+      this.triggerHaptic?.('impact', 'light');
       this.showToast('Подарок и оценка успешно отправлены!', '🎁');
       document.getElementById('gift-message').value = '';
     } catch (err) {

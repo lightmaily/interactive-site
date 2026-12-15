@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Уютные интерактивы</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23291810'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E%F0%9F%8D%82%3C/text%3E%3C/svg%3E" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/style.css" />
   <style>
@@ -125,7 +126,7 @@
         <div class="flex justify-end gap-2">
           <button
             type="button"
-            onclick="document.getElementById('name-modal').classList.add('hidden'); app.syncBodyScrollLock?.();"
+            onclick="app.closeNameModal()"
             class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/20 text-amber-200/80 text-sm transition cursor-pointer"
           >
             Отмена
@@ -698,6 +699,7 @@
     </section>
   </div>
 
+  <script src="/js/telegram-shell.js"></script>
   <script src="/js/app-core.js"></script>
   <script src="/js/garland-model.js"></script>
   <script src="/js/app-map.js"></script>

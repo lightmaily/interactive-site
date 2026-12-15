@@ -15,6 +15,7 @@ window.app = {
     quizStartTimeMs: null,
     quizElapsedSec: 0,
     timerIntervalId: null,
+    answerAdvanceTimerId: null,
     homeSearch: '',
     homeTagFilter: 'ALL',
     ownerSession: null,
@@ -22,7 +23,9 @@ window.app = {
     isAdminUnlocked: false,
     adminPasscode: '',
     secretTapCount: 0,
-    secretTapTimer: null
+    secretTapTimer: null,
+    isTelegramMiniApp: false,
+    telegramBackUnsubscribe: null
   },
 
   escapeHtml(str) {
@@ -160,7 +163,97 @@ window.app = {
     this.state.startQuizAfterNameSubmit = Boolean(options.startQuiz);
     input.value = this.state.username;
     modal.classList.remove('hidden');
+    this.syncBodyScrollLock?.();
+    this.syncTelegramBackButton();
     setTimeout(() => input.focus(), 100);
+  },
+
+  closeNameModal() {
+    document.getElementById('name-modal')?.classList.add('hidden');
+    this.syncBodyScrollLock?.();
+    this.syncTelegramBackButton();
+  },
+
+  getTelegramWebApp() {
+    return window.TelegramShell ? window.TelegramShell.getTelegramWebApp(window) : null;
+  },
+
+  initTelegramWebApp() {
+    if (!window.TelegramShell) return;
+    const webApp = this.getTelegramWebApp();
+    const result = window.TelegramShell.initTelegramShell(webApp);
+    this.state.isTelegramMiniApp = Boolean(result.active);
+    document.body?.classList.toggle('tg-webapp', this.state.isTelegramMiniApp);
+
+    if (typeof this.state.telegramBackUnsubscribe === 'function') {
+      this.state.telegramBackUnsubscribe();
+      this.state.telegramBackUnsubscribe = null;
+    }
+
+    if (this.state.isTelegramMiniApp) {
+      this.state.telegramBackUnsubscribe = window.TelegramShell.bindBackButton(webApp, () => {
+        this.handleTelegramBack();
+      });
+      this.syncTelegramBackButton();
+    }
+  },
+
+  getActiveModalId() {
+    const modalIds = window.TelegramShell?.MODAL_PRIORITY || ['creator-modal', 'invite-modal', 'name-modal'];
+    return modalIds.find(id => {
+      const el = document.getElementById(id);
+      return Boolean(el && !el.classList.contains('hidden'));
+    }) || null;
+  },
+
+  getCurrentViewId() {
+    const views = ['view-home', 'view-lobby', 'view-quiz', 'view-results'];
+    return views.find(id => this.isViewVisible(id)) || 'view-home';
+  },
+
+  syncTelegramBackButton() {
+    if (!this.state.isTelegramMiniApp || !window.TelegramShell) return;
+    const webApp = this.getTelegramWebApp();
+    const shouldShow = window.TelegramShell.shouldShowBackButton({
+      activeModalId: this.getActiveModalId(),
+      currentView: this.getCurrentViewId(),
+      hasActiveQuiz: Boolean(this.state.activeQuiz)
+    });
+    window.TelegramShell.syncBackButton(webApp, shouldShow);
+  },
+
+  handleTelegramBack() {
+    if (!window.TelegramShell) return;
+    const action = window.TelegramShell.resolveBackAction({
+      activeModalId: this.getActiveModalId(),
+      currentView: this.getCurrentViewId(),
+      hasActiveQuiz: Boolean(this.state.activeQuiz)
+    });
+
+    if (action.type === 'close-modal') {
+      if (action.target === 'creator-modal') this.closeCreatorModal?.();
+      else if (action.target === 'invite-modal') this.closeInviteModal?.();
+      else if (action.target === 'name-modal') this.closeNameModal();
+      return;
+    }
+
+    if (action.type === 'view') {
+      if (action.stopQuiz) {
+        this.stopQuizTimer?.();
+        this.setQuizActiveChrome?.(false);
+      }
+
+      if (action.target === 'view-lobby' && this.state.activeQuiz?.id) {
+        this.openLobby(this.state.activeQuiz.id, { replaceHistory: true });
+      } else {
+        this.showHome();
+      }
+    }
+  },
+
+  triggerHaptic(kind, value) {
+    if (!this.state.isTelegramMiniApp || !window.TelegramShell) return false;
+    return window.TelegramShell.triggerHaptic(this.getTelegramWebApp(), kind, value);
   },
 
   showToast(message, icon = '✨') {
@@ -178,6 +271,7 @@ window.app = {
     const wrapper = document.getElementById('main-wrapper');
     wrapper.classList.toggle('max-w-7xl', viewId === 'view-quiz');
     wrapper.classList.toggle('max-w-4xl', viewId !== 'view-quiz');
+    this.syncTelegramBackButton();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 
@@ -276,7 +370,7 @@ window.app = {
       this.state.username = name;
       localStorage.setItem('cozy_username', name);
       this.updateUserDisplay();
-      document.getElementById('name-modal').classList.add('hidden');
+      this.closeNameModal();
       this.showToast(hadNameBefore ? `Приятно снова видеть, ${name}!` : `Добро пожаловать, ${name}!`, hadNameBefore ? '🧣' : '✨');
 
       const pendingQuizId = this.state.pendingQuizIdAfterName;
@@ -308,13 +402,6 @@ window.app = {
       else this.showHome({ skipHistory: true });
     });
 
-    document.getElementById('admin-pass-input')?.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        this.unlockAdmin();
-      }
-    });
-
     document.querySelectorAll('.rating-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.rating-btn').forEach(b => {
@@ -322,6 +409,7 @@ window.app = {
         });
         btn.className = 'rating-btn py-2 rounded-xl bg-amber-500/30 border-2 border-amber-400 text-sm sm:text-lg font-bold transition cursor-pointer';
         document.getElementById('selected-rating').value = btn.dataset.rating;
+        this.triggerHaptic('selection');
       });
     });
 
@@ -332,6 +420,7 @@ window.app = {
         });
         btn.className = 'gift-choice-btn p-2.5 rounded-xl bg-amber-500/25 border-2 border-amber-400 text-xs text-center transition cursor-pointer';
         document.getElementById('selected-gift').value = btn.dataset.gift;
+        this.triggerHaptic('selection');
       });
     });
 
@@ -357,6 +446,7 @@ window.app = {
   },
 
   init() {
+    this.initTelegramWebApp();
     this.state.username = (localStorage.getItem('cozy_username') || '').trim().slice(0, 24);
     this.updateUserDisplay();
     this.createParticles();
