@@ -34,7 +34,7 @@ Each phase is intentionally small (1–3 files), independently deployable to Ver
 
 ## Track 2: Garland Progress Visualization & Results
 
-### [ ] Phase 4: Garland State Model & Unit Tests
+### [x] Phase 4: Garland State Model & Unit Tests
 - **Goal:** Create a pure, testable garland state helper implementing the exact progress rule: advance and light the next bulb only on correct answers; stay on the current bulb on mistakes while advancing the question index.
 - **Target Files:** `js/garland-model.js`, `tests/garland.test.js`.
 - **Acceptance Criteria:**
