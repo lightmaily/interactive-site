@@ -6,7 +6,7 @@ Each phase is intentionally small (1–3 files), independently deployable to Ver
 
 ## Track 1: Baseline & Mobile UX Polish
 
-### [ ] Phase 1: Lightweight Verification Harness
+### [x] Phase 1: Lightweight Verification Harness
 - **Goal:** Add a zero-dependency `node --test` suite and syntax-check script to guard existing leaderboard rerun rules and storage helpers before refactoring.
 - **Target Files:** `package.json`, `tests/leaderboard.test.js`.
 - **Acceptance Criteria:**

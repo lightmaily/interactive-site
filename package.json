@@ -1,6 +1,11 @@
 {
-"name": "autumn-newyear-interactive",
-"version": "1.0.0",
-"private": true,
-"type": "module"
+  "name": "autumn-newyear-interactive",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "for f in api/*.js js/*.js admin.js; do node --check \"$f\" || exit 1; done",
+    "test": "node --test",
+    "verify": "npm run check && npm test"
+  }
 }
