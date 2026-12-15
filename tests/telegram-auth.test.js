@@ -23,6 +23,7 @@ const ENV_KEYS = [
   'UPSTASH_REDIS_REST_URL',
   'UPSTASH_REDIS_REST_TOKEN',
   'TELEGRAM_BOT_TOKEN',
+  'TELEGRAM_BOT_USERNAME',
   'COZY_TMP_DIR'
 ];
 
@@ -143,6 +144,7 @@ describe('verifyTelegramInitData & POST /api/telegram-auth', () => {
     assert.equal(res.headers['Cache-Control'], 'no-store');
     assert.deepEqual(res.body, {
       ok: true,
+      botUsername: null,
       user: {
         telegramId: '777123',
         telegramUsername: 'ivan_snow',

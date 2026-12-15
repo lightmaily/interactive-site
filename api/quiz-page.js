@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   let html = fs.readFileSync(htmlPath, 'utf8');
 
   let title = 'Уютные интерактивы';
-  let description = 'Осенне-зимние квизы, маршруты и таблица лидеров';
+  let description = 'Осенне-зимние квизы, гирлянды и таблица лидеров';
 
   if (quizId) {
     try {
@@ -33,6 +33,10 @@ export default async function handler(req, res) {
 
   const safeTitle = escapeAttr(title);
   const safeDesc = escapeAttr(description);
+  const botUsername = String(process.env.TELEGRAM_BOT_USERNAME || '').trim().replace(/^@+/, '');
+  const botMeta = botUsername
+    ? `\n  <meta name="telegram-bot-username" content="${escapeAttr(botUsername)}" />`
+    : '';
   const ogTags = `
   <title>${safeTitle}</title>
   <meta name="description" content="${safeDesc}" />
@@ -41,7 +45,7 @@ export default async function handler(req, res) {
   <meta property="og:description" content="${safeDesc}" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="${safeTitle}" />
-  <meta name="twitter:description" content="${safeDesc}" />`;
+  <meta name="twitter:description" content="${safeDesc}" />${botMeta}`;
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, ogTags);
 
