@@ -25,7 +25,9 @@ window.app = {
     secretTapCount: 0,
     secretTapTimer: null,
     isTelegramMiniApp: false,
-    telegramBackUnsubscribe: null
+    telegramBackUnsubscribe: null,
+    telegramUser: null,
+    telegramInitData: ''
   },
 
   escapeHtml(str) {
@@ -251,6 +253,52 @@ window.app = {
     }
   },
 
+  async authenticateTelegramUser() {
+    if (!this.state.isTelegramMiniApp) return false;
+    const webApp = this.getTelegramWebApp();
+    const initData = typeof webApp?.initData === 'string' ? webApp.initData.trim() : '';
+    if (!initData) return false;
+
+    try {
+      const res = await fetch('/api/telegram-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok || !data.user?.telegramId) {
+        return false;
+      }
+
+      const telegramId = String(data.user.telegramId);
+      const telegramUsername = data.user.telegramUsername || null;
+      const displayName = String(data.user.displayName || 'Гость').trim().slice(0, 24) || 'Гость';
+
+      this.state.telegramUser = {
+        id: telegramId,
+        telegramId,
+        username: telegramUsername,
+        telegramUsername,
+        defaultName: displayName,
+        displayName
+      };
+      this.state.telegramInitData = initData;
+
+      if (!this.state.username) {
+        this.state.username = displayName;
+        this.updateUserDisplay();
+      }
+
+      this.closeNameModal();
+      if (this.state.activeQuiz?.id) {
+        this.refreshActiveLeaderboardViews?.(this.state.activeQuiz.id);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
   triggerHaptic(kind, value) {
     if (!this.state.isTelegramMiniApp || !window.TelegramShell) return false;
     return window.TelegramShell.triggerHaptic(this.getTelegramWebApp(), kind, value);
@@ -345,10 +393,14 @@ window.app = {
 
   async submitScoreToGlobal(quizId, name, score, total, date, mode = 'relaxed', durationSec = null) {
     try {
+      const payload = { quizId, name, score, total, date, mode, durationSec };
+      if (this.state.telegramInitData) {
+        payload.initData = this.state.telegramInitData;
+      }
       const res = await fetch('/api/leaderboard', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ quizId, name, score, total, date, mode, durationSec })
+        body: JSON.stringify(payload)
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !Array.isArray(data.leaderboard)) return;
@@ -471,8 +523,22 @@ window.app = {
     this.verifyOwnerSession();
     this.fetchGlobalQuizzes();
     this.fetchGlobalLeaderboards();
-    if (!this.state.username) {
-        this.openNameModal();
+
+    const webApp = this.getTelegramWebApp();
+    const hasTelegramInitData = Boolean(
+      this.state.isTelegramMiniApp &&
+      typeof webApp?.initData === 'string' &&
+      webApp.initData.trim().length > 0
+    );
+
+    if (hasTelegramInitData) {
+      this.authenticateTelegramUser().then(authenticated => {
+        if (!authenticated && !this.state.username) {
+          this.openNameModal();
+        }
+      });
+    } else if (!this.state.username) {
+      this.openNameModal();
     }
   }
 };

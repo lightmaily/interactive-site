@@ -71,7 +71,7 @@ Each phase is intentionally small (1–3 files), independently deployable to Ver
   - Inside Telegram Mini App, `BackButton` navigates back cleanly and haptics fire on correct/wrong answers.
   - `node --check js/app-core.js` passes.
 
-### [ ] Phase 8: Server-Side `initData` Auth & `tg:<id>` Leaderboard Identity
+### [x] Phase 8: Server-Side `initData` Auth & `tg:<id>` Leaderboard Identity
 - **Goal:** Verify Telegram `initData` HMAC-SHA256 on the server, auto-identify Telegram players (skipping `#name-modal`), and key Telegram leaderboard entries by `tg:<telegramUserId>` while preserving legacy name-keyed entries.
 - **Target Files:** `api/telegram-auth.js`, `api/leaderboard.js`, `api/_storage.js`, `js/app-core.js`, `tests/telegram-auth.test.js`.
 - **Acceptance Criteria:**
