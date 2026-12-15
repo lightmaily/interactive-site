@@ -142,16 +142,17 @@ window.app = {
   createParticles() {
     const container = document.getElementById('particles-container');
     if (!container) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const symbols = ['🍂', '🍁', '❄️', '✨', '🍃'];
-    const count = window.innerWidth < 640 ? 14 : 24;
+    const count = window.innerWidth < 640 ? 8 : 20;
 
     for (let i = 0; i < count; i++) {
       const el = document.createElement('div');
       el.className = 'particle';
       el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
-      el.style.left = `${Math.random() * 100}vw`;
-      el.style.fontSize = `${Math.random() * 12 + 12}px`;
-      el.style.animationDuration = `${Math.random() * 10 + 10}s`;
+      el.style.left = `${Math.random() * 92 + 4}%`;
+      el.style.fontSize = `${Math.random() * 10 + 12}px`;
+      el.style.animationDuration = `${Math.random() * 10 + 12}s`;
       el.style.animationDelay = `${Math.random() * 10}s`;
       container.appendChild(el);
     }
@@ -326,10 +327,14 @@ window.app = {
 
   showToast(message, icon = '✨') {
     const toast = document.getElementById('toast');
+    if (!toast) return;
     document.getElementById('toast-message').textContent = message;
     document.getElementById('toast-icon').textContent = icon;
-    toast.classList.remove('translate-x-full', 'opacity-0');
-    setTimeout(() => toast.classList.add('translate-x-full', 'opacity-0'), 3500);
+    toast.classList.remove('-translate-y-4', 'translate-x-full', 'opacity-0');
+    clearTimeout(this.state.toastTimerId);
+    this.state.toastTimerId = setTimeout(() => {
+      toast.classList.add('-translate-y-4', 'opacity-0');
+    }, 3500);
   },
 
   switchView(viewId) {
@@ -477,9 +482,9 @@ window.app = {
     document.querySelectorAll('.rating-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.rating-btn').forEach(b => {
-          b.className = 'rating-btn py-2 rounded-xl bg-stone-800 border border-amber-500/20 hover:border-amber-400 text-sm sm:text-lg transition cursor-pointer';
+          b.className = 'rating-btn cozy-tap min-h-[46px] py-2 px-1 rounded-xl bg-stone-800 border border-amber-500/20 hover:border-amber-400 text-xs sm:text-base cursor-pointer';
         });
-        btn.className = 'rating-btn py-2 rounded-xl bg-amber-500/30 border-2 border-amber-400 text-sm sm:text-lg font-bold transition cursor-pointer';
+        btn.className = 'rating-btn cozy-tap min-h-[46px] py-2 px-1 rounded-xl bg-amber-500/30 border-2 border-amber-400 text-xs sm:text-base font-bold cursor-pointer';
         document.getElementById('selected-rating').value = btn.dataset.rating;
         this.triggerHaptic('selection');
       });
@@ -488,9 +493,9 @@ window.app = {
     document.querySelectorAll('.gift-choice-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.gift-choice-btn').forEach(b => {
-          b.className = 'gift-choice-btn p-2.5 rounded-xl bg-stone-800 border border-amber-500/20 text-xs text-center transition cursor-pointer';
+          b.className = 'gift-choice-btn cozy-tap min-h-[46px] px-2.5 py-2.5 rounded-xl bg-stone-800 border border-amber-500/20 text-xs sm:text-sm text-center cursor-pointer';
         });
-        btn.className = 'gift-choice-btn p-2.5 rounded-xl bg-amber-500/25 border-2 border-amber-400 text-xs text-center transition cursor-pointer';
+        btn.className = 'gift-choice-btn cozy-tap min-h-[46px] px-2.5 py-2.5 rounded-xl bg-amber-500/25 border-2 border-amber-400 text-xs sm:text-sm font-medium text-center cursor-pointer';
         document.getElementById('selected-gift').value = btn.dataset.gift;
         this.triggerHaptic('selection');
       });
