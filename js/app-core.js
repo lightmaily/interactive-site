@@ -20,6 +20,8 @@ window.app = {
     homeTagFilter: 'ALL',
     ownerSession: null,
     editingQuizId: null,
+    builderDefaultOptionCount: 4,
+    builderUndoSnapshot: null,
     isAdminUnlocked: false,
     adminPasscode: '',
     secretTapCount: 0,
@@ -311,6 +313,10 @@ window.app = {
       }
 
       this.closeNameModal();
+      this.syncInviteModalTelegramStatus?.();
+      if (this.state.ownerSession?.ownerToken) {
+        this.verifyOwnerSession?.();
+      }
       if (this.state.activeQuiz?.id) {
         this.refreshActiveLeaderboardViews?.(this.state.activeQuiz.id);
       }

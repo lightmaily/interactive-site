@@ -1,13 +1,11 @@
-import crypto from 'crypto';
-import { getData, setData, getStorageStatus, verifyAdminPasscode } from './_storage.js';
-
-function hashToken(token) {
-  return crypto.createHash('sha256').update(String(token)).digest('hex');
-}
-
-function isInviteRevoked(inv) {
-  return !inv || Boolean(inv.revoked) || inv.status === 'revoked';
-}
+import { getData, setData, getStorageStatus, verifyAdminPasscode, withStorageLock } from './_storage.js';
+import {
+  hashToken,
+  isInviteRevoked,
+  normalizeInviteRecord,
+  findMatchingClaim,
+  verifyTelegramBindingForInvite
+} from './invites.js';
 
 function sanitizeQuizPayload(rawQuiz, existingQuiz = null) {
   const title = String(rawQuiz.title || '').trim().slice(0, 120);
@@ -96,27 +94,9 @@ export default async function handler(req, res) {
     const inviteCode = String(body.inviteCode || '').trim().toUpperCase();
     const ownerToken = String(body.ownerToken || '').trim();
 
-    let matchedInviteIdx = -1;
-    let invites = [];
-
     if (!isAdmin) {
       if (!inviteCode || !ownerToken) {
-        return res.status(401).json({ error: 'Нужен пароль админа или активированный инвайт-код' });
-      }
-      invites = await getData('invites', []);
-      matchedInviteIdx = invites.findIndex(inv => inv.code === inviteCode);
-      if (matchedInviteIdx === -1) {
-        return res.status(403).json({ error: 'Инвайт-код не найден' });
-      }
-      const inv = invites[matchedInviteIdx];
-      if (isInviteRevoked(inv)) {
-        return res.status(403).json({ error: 'Этот инвайт-код отозван администратором' });
-      }
-      if (inv.status === 'completed' || inv.quizId) {
-        return res.status(403).json({ error: 'По этому инвайт-коду уже создан интерактив (лимит: 1 шт.)' });
-      }
-      if (inv.status !== 'redeemed' || inv.ownerTokenHash !== hashToken(ownerToken)) {
-        return res.status(403).json({ error: 'Недействительный токен владельца для этого кода' });
+        return res.status(401).json({ error: 'Нужен пароль админа или активированный промокод' });
       }
     }
 
@@ -126,22 +106,87 @@ export default async function handler(req, res) {
     }
 
     const newQuiz = parsed.quiz;
+
     if (!isAdmin) {
-      newQuiz.inviteCode = inviteCode;
-      newQuiz.ownerTokenHash = hashToken(ownerToken);
+      const claimCheck = await withStorageLock('invites', async () => {
+        const invites = await getData('invites', []);
+        const matchedInviteIdx = invites.findIndex(inv => String(inv.code || '').toUpperCase() === inviteCode);
+        if (matchedInviteIdx === -1) {
+          return { ok: false, status: 403, error: 'Промокод не найден' };
+        }
+
+        const norm = normalizeInviteRecord(invites[matchedInviteIdx]);
+        if (isInviteRevoked(norm)) {
+          return { ok: false, status: 403, error: 'Этот промокод отозван администратором' };
+        }
+
+        const matched = findMatchingClaim(norm, ownerToken);
+        if (!matched) {
+          return { ok: false, status: 403, error: 'Недействительный токен владельца для этого кода' };
+        }
+
+        if (norm.boundTelegramId) {
+          const tgCheck = verifyTelegramBindingForInvite(norm, body.initData);
+          if (!tgCheck.ok) {
+            return { ok: false, status: tgCheck.status, error: tgCheck.error };
+          }
+        }
+
+        if (matched.claim.quizId) {
+          return { ok: false, status: 403, error: 'По этой активации уже создан интерактив (лимит: 1 шт.)' };
+        }
+
+        newQuiz.inviteCode = norm.code;
+        newQuiz.ownerTokenHash = hashToken(ownerToken);
+
+        const quizzes = await getData('quizzes', []);
+        quizzes.unshift(newQuiz);
+        await setData('quizzes', quizzes);
+
+        const updatedClaims = norm.claims.map((c, cIdx) => {
+          if (cIdx === matched.claimIndex) {
+            return {
+              ...c,
+              quizId: newQuiz.id,
+              quizTitle: newQuiz.title,
+              usedBy: newQuiz.author || c.redeemedBy || null
+            };
+          }
+          return c;
+        });
+
+        const completedCount = updatedClaims.filter(c => Boolean(c.quizId)).length;
+        const nextStatus = norm.usedCount >= norm.maxUses && completedCount >= norm.maxUses
+          ? 'completed'
+          : (norm.usedCount >= norm.maxUses ? 'redeemed' : 'active');
+
+        invites[matchedInviteIdx] = {
+          ...norm,
+          claims: updatedClaims,
+          status: nextStatus,
+          quizId: norm.maxUses === 1 ? newQuiz.id : (norm.quizId || newQuiz.id),
+          quizTitle: norm.maxUses === 1 ? newQuiz.title : (norm.quizTitle || newQuiz.title),
+          usedBy: newQuiz.author || norm.redeemedBy || null
+        };
+        await setData('invites', invites);
+
+        return { ok: true, quizzes };
+      });
+
+      if (!claimCheck.ok) {
+        return res.status(claimCheck.status).json({ error: claimCheck.error });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        quiz: stripSecrets(newQuiz),
+        quizzes: claimCheck.quizzes.filter(q => !q.hidden).map(stripSecrets)
+      });
     }
 
     const quizzes = await getData('quizzes', []);
     quizzes.unshift(newQuiz);
     await setData('quizzes', quizzes);
-
-    if (!isAdmin && matchedInviteIdx !== -1) {
-      invites[matchedInviteIdx].status = 'completed';
-      invites[matchedInviteIdx].quizId = newQuiz.id;
-      invites[matchedInviteIdx].quizTitle = newQuiz.title;
-      invites[matchedInviteIdx].usedBy = newQuiz.author || invites[matchedInviteIdx].redeemedBy || null;
-      await setData('invites', invites);
-    }
 
     return res.status(200).json({
       ok: true,
@@ -171,9 +216,15 @@ export default async function handler(req, res) {
 
     if (isOwner && existing.inviteCode) {
       const invites = await getData('invites', []);
-      const inv = invites.find(item => item.code === existing.inviteCode);
-      if (isInviteRevoked(inv)) {
+      const rawInv = invites.find(item => String(item.code || '').toUpperCase() === String(existing.inviteCode).toUpperCase());
+      const normInv = normalizeInviteRecord(rawInv);
+      if (isInviteRevoked(normInv)) {
         isOwner = false;
+      } else if (normInv?.boundTelegramId) {
+        const tgCheck = verifyTelegramBindingForInvite(normInv, body.initData);
+        if (!tgCheck.ok) {
+          return res.status(tgCheck.status).json({ error: tgCheck.error });
+        }
       }
     }
 

@@ -1,7 +1,9 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
 const MEMORY_STORE = global.__COZY_STORE__ || (global.__COZY_STORE__ = {});
+const IN_PROCESS_LOCKS = global.__COZY_LOCKS__ || (global.__COZY_LOCKS__ = new Map());
 const TMP_DIR = '/tmp/cozy-interactive-store';
 
 const QUIZZES_KEY = 'interactive_site:quizzes:v1';
@@ -284,10 +286,101 @@ function verifyAdminPasscode(passcode) {
   return input.length > 0 && expected.length > 0 && input === expected;
 }
 
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function withInProcessLock(lockName, fn) {
+  const previous = IN_PROCESS_LOCKS.get(lockName) || Promise.resolve();
+  let releaseCurrent;
+  const current = new Promise(resolve => {
+    releaseCurrent = resolve;
+  });
+  const tail = previous.then(() => current);
+  IN_PROCESS_LOCKS.set(lockName, tail);
+
+  await previous;
+  try {
+    return await fn();
+  } finally {
+    releaseCurrent();
+    if (IN_PROCESS_LOCKS.get(lockName) === tail) {
+      IN_PROCESS_LOCKS.delete(lockName);
+    }
+  }
+}
+
+async function releaseRedisLock(redisKey, token) {
+  const evalRes = await kvCommand([
+    'EVAL',
+    "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
+    '1',
+    redisKey,
+    token
+  ]);
+  if (evalRes.ok) return;
+
+  const getRes = await kvCommand(['GET', redisKey]);
+  if (getRes.ok && getRes.result === token) {
+    await kvCommand(['DEL', redisKey]);
+  }
+}
+
+async function withStorageLock(lockName, fn, options = {}) {
+  const safeName = String(lockName || 'default').trim() || 'default';
+  const ttlMs = Math.max(500, Math.min(30000, Number(options.ttlMs) || 5000));
+  const retryMs = Math.max(10, Math.min(500, Number(options.retryMs) || 35));
+  const maxWaitMs = Math.max(100, Math.min(15000, Number(options.maxWaitMs) || 4000));
+
+  return withInProcessLock(safeName, async () => {
+    const cfg = getKvConfig();
+    if (!cfg) {
+      return fn();
+    }
+
+    const redisKey = `cozy:lock:${safeName}`;
+    const token = crypto.randomBytes(12).toString('hex');
+    const deadline = Date.now() + maxWaitMs;
+    let acquiredRedis = false;
+
+    while (Date.now() <= deadline) {
+      const res = await kvCommand(['SET', redisKey, token, 'NX', 'PX', String(ttlMs)]);
+      if (!res.ok) {
+        // KV unavailable; proceed safely under in-process lock fallback
+        break;
+      }
+      if (res.result === 'OK') {
+        acquiredRedis = true;
+        break;
+      }
+      await sleep(retryMs);
+    }
+
+    if (cfg && !acquiredRedis) {
+      // Check if KV was actually reachable and genuinely busy
+      const pingRes = await kvCommand(['GET', redisKey]);
+      if (pingRes.ok && pingRes.result && pingRes.result !== token) {
+        const err = new Error('Storage lock timeout');
+        err.code = 'LOCK_TIMEOUT';
+        throw err;
+      }
+    }
+
+    try {
+      return await fn();
+    } finally {
+      if (acquiredRedis) {
+        await releaseRedisLock(redisKey, token);
+      }
+    }
+  });
+}
+
 export {
   getData,
   setData,
   getStorageStatus,
   verifyAdminPasscode,
-  getLeaderboardFieldKey
+  getLeaderboardFieldKey,
+  withStorageLock
 };

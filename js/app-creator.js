@@ -9,6 +9,35 @@ Object.assign(window.app, {
     this.updateInviteNavButton();
   },
 
+  getTelegramInitDataForApi() {
+    if (typeof this.state.telegramInitData === 'string' && this.state.telegramInitData.trim()) {
+      return this.state.telegramInitData.trim();
+    }
+    const webApp = this.getTelegramWebApp?.();
+    return typeof webApp?.initData === 'string' ? webApp.initData.trim() : '';
+  },
+
+  syncInviteModalTelegramStatus() {
+    const statusEl = document.getElementById('invite-telegram-status');
+    if (!statusEl) return;
+
+    const tgUser = this.state.telegramUser;
+    if (tgUser?.telegramId) {
+      const handle = tgUser.telegramUsername ? ` (@${tgUser.telegramUsername})` : '';
+      statusEl.textContent = `✈️ Telegram подтверждён: tg:${tgUser.telegramId}${handle}`;
+      statusEl.classList.remove('hidden');
+      return;
+    }
+
+    if (this.state.isTelegramMiniApp) {
+      statusEl.textContent = '✈️ Открыто в Telegram Mini App — личные промокоды проверятся автоматически';
+      statusEl.classList.remove('hidden');
+      return;
+    }
+
+    statusEl.classList.add('hidden');
+  },
+
   async verifyOwnerSession() {
     const sess = this.state.ownerSession;
     if (!sess?.code || !sess?.ownerToken) {
@@ -17,13 +46,15 @@ Object.assign(window.app, {
     }
 
     try {
+      const initData = this.getTelegramInitDataForApi();
       const res = await fetch('/api/invites', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'verify',
           code: sess.code,
-          ownerToken: sess.ownerToken
+          ownerToken: sess.ownerToken,
+          ...(initData ? { initData } : {})
         })
       });
       if (!res.ok) return;
@@ -33,14 +64,21 @@ Object.assign(window.app, {
         this.saveOwnerSession(null);
         this.closeCreatorModal();
         document.getElementById('lobby-edit-owner-btn')?.classList.add('hidden');
-        this.showToast('Ваш инвайт-код был отозван администратором', '🔒');
+        const reasonMsg = data.reason === 'telegram_required' || data.reason === 'telegram_user_mismatch'
+          ? 'Доступ по этому промокоду привязан к аккаунту Telegram'
+          : 'Ваш промокод был отозван администратором';
+        this.showToast(reasonMsg, '🔒');
         return;
       }
 
       if ((data.ownedQuizId || null) !== (sess.ownedQuizId || null)) {
         this.saveOwnerSession({
           ...sess,
-          ownedQuizId: data.ownedQuizId || null
+          ownedQuizId: data.ownedQuizId || null,
+          maxUses: data.maxUses ?? sess.maxUses ?? 1,
+          usedCount: data.usedCount ?? sess.usedCount ?? 1,
+          remainingUses: data.remainingUses ?? sess.remainingUses ?? 0,
+          boundTelegramId: data.boundTelegramId ?? sess.boundTelegramId ?? null
         });
       }
     } catch {}
@@ -85,6 +123,7 @@ Object.assign(window.app, {
     const input = document.getElementById('invite-code-input');
     if (!modal || !input) return;
     input.value = '';
+    this.syncInviteModalTelegramStatus();
     modal.classList.remove('hidden');
     this.syncBodyScrollLock();
     setTimeout(() => input.focus(), 80);
@@ -116,17 +155,20 @@ Object.assign(window.app, {
     }
 
     try {
+      const initData = this.getTelegramInitDataForApi();
       const res = await fetch('/api/invites', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'redeem',
           code,
-          username: this.state.username || ''
+          username: this.state.username || '',
+          ...(initData ? { initData } : {})
         })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ownerToken) {
+        this.triggerHaptic?.('notification', 'error');
         this.showToast(data.error || 'Не удалось активировать код', '🔒');
         return;
       }
@@ -135,9 +177,14 @@ Object.assign(window.app, {
       this.saveOwnerSession({
         code: data.code || code,
         ownerToken: data.ownerToken,
-        ownedQuizId
+        ownedQuizId,
+        maxUses: data.maxUses ?? 1,
+        usedCount: data.usedCount ?? 1,
+        remainingUses: data.remainingUses ?? 0,
+        boundTelegramId: data.boundTelegramId || null
       });
 
+      this.triggerHaptic?.('notification', 'success');
       this.closeInviteModal();
 
       if (ownedQuizId) {
@@ -151,14 +198,17 @@ Object.assign(window.app, {
         }
       }
 
-      this.showToast('Код принят! Теперь можно создать 1 свой интерактив', '🎟️');
+      const usageInfo = data.maxUses > 1
+        ? ` (активация ${data.usedCount} из ${data.maxUses})`
+        : '';
+      this.showToast(`Промокод принят${usageInfo}! Теперь можно создать свой интерактив`, '🎟️');
       this.openCreateOwnedQuiz();
     } catch {
       this.showToast('Ошибка сети при проверке кода', '⚠️');
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = 'Активировать код';
+        btn.textContent = 'Активировать';
       }
     }
   },
@@ -181,6 +231,9 @@ Object.assign(window.app, {
   },
 
   getNormalizedOwnerCount(rawVal) {
+    if (window.QuizBuilderModel) {
+      return window.QuizBuilderModel.normalizeQuestionCount(rawVal, 10);
+    }
     const num = parseInt(rawVal, 10);
     return Number.isNaN(num) ? 10 : Math.max(3, Math.min(30, num));
   },
@@ -190,17 +243,56 @@ Object.assign(window.app, {
     const preset = document.getElementById('owner-quiz-count-preset');
     if (input) input.value = String(count);
     if (preset) {
-      const hasOption = Array.from(preset.options).some(opt => Number(opt.value) === count);
+      const hasOption = Array.from(preset.options).some(opt => opt.value !== '' && Number(opt.value) === count);
       preset.value = hasOption ? String(count) : '';
     }
-    document.querySelectorAll('.owner-count-chip').forEach(btn => {
-      const active = Number(btn.dataset.count) === count;
-      btn.className = `owner-count-chip px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-        active
-          ? 'bg-amber-400 text-stone-950'
-          : 'bg-stone-800/90 hover:bg-stone-700 border border-amber-500/25 text-amber-200'
+  },
+
+  updateOwnerBulkOptionChips(draft) {
+    const model = window.QuizBuilderModel;
+    const common = model ? model.inferCommonOptionCount(draft, null) : null;
+    document.querySelectorAll('.owner-bulk-opt-chip').forEach(btn => {
+      const val = Number(btn.dataset.optCount);
+      const isActive = common !== null && val === common;
+      btn.className = `owner-bulk-opt-chip cozy-tap min-w-[44px] min-h-[44px] sm:min-w-[34px] sm:min-h-[34px] rounded-xl sm:rounded-lg text-xs font-bold transition cursor-pointer ${
+        isActive
+          ? 'bg-amber-400 text-stone-950 shadow-sm'
+          : 'bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-500/20'
       }`;
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     });
+  },
+
+  setOwnerBuilderUndo(snapshotQuestions, message) {
+    const model = window.QuizBuilderModel;
+    this.state.builderUndoSnapshot = model
+      ? model.cloneQuestionList(snapshotQuestions, this.state.builderDefaultOptionCount)
+      : JSON.parse(JSON.stringify(snapshotQuestions));
+    const bar = document.getElementById('owner-builder-undo-bar');
+    const text = document.getElementById('owner-builder-undo-text');
+    if (text) text.textContent = message;
+    bar?.classList.remove('hidden');
+  },
+
+  clearOwnerBuilderUndo() {
+    this.state.builderUndoSnapshot = null;
+    document.getElementById('owner-builder-undo-bar')?.classList.add('hidden');
+  },
+
+  undoLastOwnerBuilderResize() {
+    const snapshot = this.state.builderUndoSnapshot;
+    if (!Array.isArray(snapshot) || snapshot.length === 0) {
+      this.clearOwnerBuilderUndo();
+      return;
+    }
+    this.clearOwnerBuilderUndo();
+    const count = this.getNormalizedOwnerCount(snapshot.length);
+    this._preserveQuestionsScroll('owner-questions-list', () => {
+      this.setOwnerCountControls(count);
+      this.renderOwnerQuestionInputs(snapshot);
+    });
+    this.triggerHaptic?.('selection');
+    this.showToast('Предыдущее состояние вопросов восстановлено', '↩️');
   },
 
   collectQuestionDraftFromDom(idPrefix) {
@@ -218,7 +310,9 @@ Object.assign(window.app, {
 
       const correctEl = document.getElementById(`${idPrefix}-correct-${i}`);
       const rawCorrect = correctEl ? parseInt(correctEl.value, 10) : 0;
-      const safeOptions = options.length >= 2 ? options : ['', '', '', ''];
+      const safeOptions = options.length >= 2
+        ? options
+        : Array.from({ length: this.state.builderDefaultOptionCount || 4 }, () => '');
       const correct = Number.isNaN(rawCorrect) ? 0 : Math.min(Math.max(0, rawCorrect), safeOptions.length - 1);
 
       draft.push({ q: qEl.value, options: safeOptions, correct });
@@ -227,11 +321,28 @@ Object.assign(window.app, {
   },
 
   syncOwnerQuestionCount(val) {
+    if (val === '' || val === null || val === undefined) return;
+    const model = window.QuizBuilderModel;
     const draft = this.collectQuestionDraftFromDom('owner-q');
-    this.setOwnerCountControls(this.getNormalizedOwnerCount(val));
+    const nextCount = this.getNormalizedOwnerCount(val);
+    const defaultOpts = this.state.builderDefaultOptionCount || 4;
+
+    if (nextCount < draft.length && model) {
+      const trimmedNonEmpty = draft.slice(nextCount).filter(q => model.hasNonEmptyContent(q)).length;
+      if (trimmedNonEmpty > 0) {
+        this.setOwnerBuilderUndo(draft, `Скрыто вопросов с текстом: ${trimmedNonEmpty} (было ${draft.length})`);
+      }
+    }
+
+    const resized = model
+      ? model.resizeQuestionList(draft, nextCount, defaultOpts)
+      : draft;
+
+    this.setOwnerCountControls(nextCount);
     this._preserveQuestionsScroll('owner-questions-list', () => {
-      this.renderOwnerQuestionInputs(draft);
+      this.renderOwnerQuestionInputs(resized);
     });
+    this.triggerHaptic?.('selection');
   },
 
   stepOwnerQuestionCount(delta) {
@@ -246,33 +357,73 @@ Object.assign(window.app, {
   },
 
   removeQuestionAt(idPrefix, qIndex) {
+    const model = window.QuizBuilderModel;
     const draft = this.collectQuestionDraftFromDom(idPrefix);
     if (draft.length <= 3) {
       this.showToast('Минимум 3 вопроса в интерактиве', 'ℹ️');
       return;
     }
-    draft.splice(qIndex, 1);
+    if (model && model.hasNonEmptyContent(draft[qIndex])) {
+      this.setOwnerBuilderUndo(draft, `Удалён вопрос #${qIndex + 1}`);
+    }
+    const nextDraft = model ? model.removeQuestionAt(draft, qIndex).questions : draft.filter((_, i) => i !== qIndex);
     this._preserveQuestionsScroll('owner-questions-list', () => {
-      this.setOwnerCountControls(draft.length);
-      this.renderOwnerQuestionInputs(draft);
+      this.setOwnerCountControls(nextDraft.length);
+      this.renderOwnerQuestionInputs(nextDraft);
     });
+    this.triggerHaptic?.('selection');
   },
 
-  handleOwnerQuestionCountInput() {
+  handleOwnerQuestionCountCommit() {
     const input = document.getElementById('owner-quiz-count');
-    if (!input || !input.value.trim()) return;
-    const parsed = parseInt(input.value, 10);
-    if (Number.isNaN(parsed)) return;
-
-    const draft = this.collectQuestionDraftFromDom('owner-q');
-    if (parsed > 30) {
-      input.value = '30';
-      this.showToast('Максимум 30 вопросов', 'ℹ️');
+    if (!input) return;
+    const raw = input.value.trim();
+    if (!raw) {
+      const currentDraft = this.collectQuestionDraftFromDom('owner-q');
+      this.setOwnerCountControls(this.getNormalizedOwnerCount(currentDraft.length || 10));
+      return;
     }
-    this.setOwnerCountControls(this.getNormalizedOwnerCount(input.value));
+    const parsed = parseInt(raw, 10);
+    if (Number.isNaN(parsed)) {
+      const currentDraft = this.collectQuestionDraftFromDom('owner-q');
+      this.setOwnerCountControls(this.getNormalizedOwnerCount(currentDraft.length || 10));
+      return;
+    }
+    if (parsed > 30) {
+      this.showToast('Максимум 30 вопросов', 'ℹ️');
+    } else if (parsed < 3) {
+      this.showToast('Минимум 3 вопроса', 'ℹ️');
+    }
+    this.syncOwnerQuestionCount(parsed);
+  },
+
+  applyBulkOwnerOptionCount(targetCount) {
+    const model = window.QuizBuilderModel;
+    const clamped = model
+      ? model.normalizeOptionCount(targetCount, 4)
+      : Math.max(2, Math.min(OPTION_LETTERS.length, Number(targetCount) || 4));
+    const draft = this.collectQuestionDraftFromDom('owner-q');
+
+    if (model) {
+      const trimmedCount = model.countTrimmedNonEmptyOptions(draft, clamped);
+      if (trimmedCount > 0) {
+        this.setOwnerBuilderUndo(draft, `Уменьшено до ${clamped} вариантов (скрыто заполненных ответов: ${trimmedCount})`);
+      }
+    }
+
+    this.state.builderDefaultOptionCount = clamped;
+    const resized = model
+      ? model.applyBulkOptionCount(draft, clamped)
+      : draft.map(item => {
+          const opts = item.options.slice(0, clamped);
+          while (opts.length < clamped) opts.push('');
+          return { ...item, options: opts, correct: Math.min(item.correct, clamped - 1) };
+        });
+
     this._preserveQuestionsScroll('owner-questions-list', () => {
-      this.renderOwnerQuestionInputs(draft);
+      this.renderOwnerQuestionInputs(resized);
     });
+    this.triggerHaptic?.('selection');
   },
 
   selectQuestionCorrect(idPrefix, qIndex, optIndex) {
@@ -298,26 +449,32 @@ Object.assign(window.app, {
       badgeBtn.title = isSelected ? 'Верный ответ' : 'Сделать верным ответом';
       badgeBtn.textContent = isSelected ? `✓ ${OPTION_LETTERS[oIdx]}` : OPTION_LETTERS[oIdx];
     }
+    this.triggerHaptic?.('selection');
   },
 
   setQuestionOptionCount(idPrefix, qIndex, targetCount) {
+    const model = window.QuizBuilderModel;
     const draft = this.collectQuestionDraftFromDom(idPrefix);
     const target = draft[qIndex];
     if (!target) return;
 
-    const clamped = Math.max(2, Math.min(OPTION_LETTERS.length, targetCount));
-    while (target.options.length < clamped) target.options.push('');
-    if (target.options.length > clamped) {
-      target.options.length = clamped;
-      if (target.correct >= clamped) target.correct = clamped - 1;
-    }
+    draft[qIndex] = model
+      ? model.resizeQuestionOptions(target, targetCount)
+      : (() => {
+          const clamped = Math.max(2, Math.min(OPTION_LETTERS.length, targetCount));
+          const options = target.options.slice(0, clamped);
+          while (options.length < clamped) options.push('');
+          return { ...target, options, correct: Math.min(target.correct, clamped - 1) };
+        })();
 
     this._preserveQuestionsScroll('owner-questions-list', () => {
       this.renderOwnerQuestionInputs(draft);
     });
+    this.triggerHaptic?.('selection');
   },
 
   removeQuestionOptionAt(idPrefix, qIndex, optIndex) {
+    const model = window.QuizBuilderModel;
     const draft = this.collectQuestionDraftFromDom(idPrefix);
     const target = draft[qIndex];
     if (!target) return;
@@ -327,16 +484,18 @@ Object.assign(window.app, {
       return;
     }
 
-    target.options.splice(optIndex, 1);
-    if (target.correct === optIndex) {
-      target.correct = 0;
-    } else if (target.correct > optIndex) {
-      target.correct -= 1;
+    if (model) {
+      draft[qIndex] = model.removeOptionAt(target, optIndex).question;
+    } else {
+      target.options.splice(optIndex, 1);
+      if (target.correct === optIndex) target.correct = 0;
+      else if (target.correct > optIndex) target.correct -= 1;
     }
 
     this._preserveQuestionsScroll('owner-questions-list', () => {
       this.renderOwnerQuestionInputs(draft);
     });
+    this.triggerHaptic?.('selection');
   },
 
   changeQuestionOptionCount(idPrefix, qIndex, delta) {
@@ -465,7 +624,10 @@ Object.assign(window.app, {
     }
 
     this.state.editingQuizId = null;
-    document.getElementById('creator-mode-badge').textContent = `🎟️ Код ${sess.code} • Создание (1 из 1)`;
+    this.state.builderDefaultOptionCount = 4;
+    this.clearOwnerBuilderUndo();
+    const usageSuffix = sess.maxUses > 1 ? ` • Активация ${sess.usedCount || 1}/${sess.maxUses}` : ' • Создание';
+    document.getElementById('creator-mode-badge').textContent = `🎟️ Код ${sess.code}${usageSuffix}`;
     document.getElementById('creator-modal-title').textContent = 'Создать свой интерактив';
     document.getElementById('owner-quiz-save-btn').textContent = 'Опубликовать интерактив ✨';
     document.getElementById('owner-quiz-form').reset();
@@ -487,6 +649,11 @@ Object.assign(window.app, {
     }
 
     this.state.editingQuizId = quiz.id;
+    this.clearOwnerBuilderUndo();
+    const inferredOpts = window.QuizBuilderModel
+      ? window.QuizBuilderModel.inferCommonOptionCount(quiz.questions || [], 4)
+      : 4;
+    this.state.builderDefaultOptionCount = inferredOpts || 4;
     document.getElementById('creator-mode-badge').textContent = `✏️ Владелец (${sess.code})`;
     document.getElementById('creator-modal-title').textContent = 'Редактировать свой интерактив';
     document.getElementById('owner-quiz-save-btn').textContent = 'Сохранить изменения 💾';
@@ -515,11 +682,16 @@ Object.assign(window.app, {
     const countInput = document.getElementById('owner-quiz-count');
     if (!container || !countInput) return;
 
-    const draft = Array.isArray(prefillQuestions)
+    const rawDraft = Array.isArray(prefillQuestions)
       ? prefillQuestions
       : this.collectQuestionDraftFromDom('owner-q');
 
     const count = this.getNormalizedOwnerCount(countInput.value);
+    const defaultOpts = this.state.builderDefaultOptionCount || 4;
+    const draft = window.QuizBuilderModel
+      ? window.QuizBuilderModel.resizeQuestionList(rawDraft, count, defaultOpts)
+      : rawDraft;
+
     const cardsHtml = Array.from({ length: count }, (_, i) =>
       this.buildQuestionCardHtml({
         idPrefix: 'owner-q',
@@ -534,6 +706,7 @@ Object.assign(window.app, {
       : '';
 
     container.innerHTML = cardsHtml + addQuestionFooter;
+    this.updateOwnerBulkOptionChips(draft);
   },
 
   async handleSaveOwnedQuiz() {
@@ -557,13 +730,14 @@ Object.assign(window.app, {
     const isEditing = Boolean(this.state.editingQuizId);
 
     try {
+      const initData = this.getTelegramInitDataForApi();
       const res = await fetch('/api/quizzes', {
         method: isEditing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
           isEditing
-            ? { ownerToken: sess.ownerToken, quiz: { id: this.state.editingQuizId, ...quizPayload } }
-            : { inviteCode: sess.code, ownerToken: sess.ownerToken, quiz: quizPayload }
+            ? { ownerToken: sess.ownerToken, ...(initData ? { initData } : {}), quiz: { id: this.state.editingQuizId, ...quizPayload } }
+            : { inviteCode: sess.code, ownerToken: sess.ownerToken, ...(initData ? { initData } : {}), quiz: quizPayload }
         )
       });
       const data = await res.json().catch(() => ({}));

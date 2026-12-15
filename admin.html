@@ -75,25 +75,43 @@
         </button>
       </div>
 
-      <!-- Генерация инвайт-кодов -->
+      <!-- Генерация промокодов / инвайт-кодов -->
       <section class="cozy-card rounded-3xl p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="font-serif text-2xl font-bold text-amber-200">🎟️ Одноразовые инвайт-коды (1 код = 1 интерактив)</h2>
-            <p class="text-xs text-amber-200/70">Получатель кода сможет создать ровно 1 интерактив и редактировать только его.</p>
+            <h2 class="font-serif text-2xl font-bold text-amber-200">🎟️ Промокоды (лимит активаций и привязка к Telegram)</h2>
+            <p class="text-xs text-amber-200/70">Укажите лимит использований (по умолчанию 1) и при необходимости привяжите код к конкретному Telegram ID (формат 123456789 или tg:123456789).</p>
           </div>
         </div>
 
-        <form id="generate-invite-form" class="flex flex-col sm:flex-row gap-2.5">
+        <form id="generate-invite-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <input
             id="invite-note-input"
             type="text"
             maxlength="80"
-            placeholder="Кому выдаётся код (например: Для Ани / Для группы CIE26-19)"
-            class="flex-1 px-4 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm"
+            placeholder="Заметка (кому выдаётся код, напр. Для Ани / Для группы)"
+            class="sm:col-span-5 px-4 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm"
           />
-          <button type="submit" class="cozy-btn text-stone-950 font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer shrink-0">
-            + Сгенерировать код
+          <input
+            id="invite-max-uses-input"
+            type="number"
+            min="1"
+            max="1000"
+            value="1"
+            required
+            title="Максимальное число активаций"
+            placeholder="Лимит (1–1000)"
+            class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm text-center"
+          />
+          <input
+            id="invite-telegram-id-input"
+            type="text"
+            maxlength="32"
+            placeholder="Telegram ID (опц., напр. tg:123456789)"
+            class="sm:col-span-3 px-3.5 py-2.5 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm font-mono"
+          />
+          <button type="submit" class="sm:col-span-2 cozy-btn text-stone-950 font-bold px-4 py-2.5 rounded-xl text-sm cursor-pointer">
+            + Создать код
           </button>
         </form>
 
@@ -118,15 +136,36 @@
               <option value="☕ Уютные посиделки">☕ Уютные посиделки</option>
               <option value="🎄 Новогодний квиз">🎄 Новогодний квиз</option>
             </select>
-            <select id="adm-q-count" onchange="adminApp.renderAdminQuestionInputs()" class="px-3.5 py-2 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm">
-              <option value="5">5 вопросов</option>
-              <option value="8">8 вопросов</option>
-              <option value="10" selected>10 вопросов</option>
-              <option value="12">12 вопросов</option>
-              <option value="15">15 вопросов</option>
-            </select>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="adminApp.stepAdmQuestionCount(-1)" aria-label="Уменьшить" class="w-9 h-9 rounded-xl bg-[#140e0b] hover:bg-[#241812] border border-amber-500/25 text-amber-200 font-bold cursor-pointer shrink-0">−</button>
+              <input id="adm-q-count" type="number" min="3" max="30" value="10" required onchange="adminApp.handleAdmQuestionCountCommit()" onblur="adminApp.handleAdmQuestionCountCommit()" class="w-16 px-2 py-2 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm text-center" />
+              <button type="button" onclick="adminApp.stepAdmQuestionCount(1)" aria-label="Увеличить" class="w-9 h-9 rounded-xl bg-[#140e0b] hover:bg-[#241812] border border-amber-500/25 text-amber-200 font-bold cursor-pointer shrink-0">+</button>
+              <select id="adm-q-count-preset" onchange="adminApp.syncAdmQuestionCount(this.value)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm">
+                <option value="">Своё</option>
+                <option value="5">5 вопр.</option>
+                <option value="8">8 вопр.</option>
+                <option value="10" selected>10 вопр.</option>
+                <option value="12">12 вопр.</option>
+                <option value="15">15 вопр.</option>
+                <option value="20">20 вопр.</option>
+                <option value="30">30 вопр.</option>
+              </select>
+            </div>
           </div>
           <textarea id="adm-q-desc" rows="2" required placeholder="Описание интерактива..." class="w-full px-3.5 py-2 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm"></textarea>
+          <div class="p-3 rounded-2xl bg-[#140e0b]/90 border border-amber-500/20 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-semibold text-amber-200">Вариантов ответа во всех вопросах</div>
+              <div class="text-[11px] text-amber-200/60">Сохраняет существующие тексты вопросов и верные ответы</div>
+            </div>
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" data-adm-opt-count="2" onclick="adminApp.applyBulkAdmOptionCount(2)" class="adm-bulk-opt-chip w-8 h-8 rounded-lg text-xs font-bold transition cursor-pointer bg-stone-800 text-amber-200 border border-amber-500/20">2</button>
+              <button type="button" data-adm-opt-count="3" onclick="adminApp.applyBulkAdmOptionCount(3)" class="adm-bulk-opt-chip w-8 h-8 rounded-lg text-xs font-bold transition cursor-pointer bg-stone-800 text-amber-200 border border-amber-500/20">3</button>
+              <button type="button" data-adm-opt-count="4" onclick="adminApp.applyBulkAdmOptionCount(4)" class="adm-bulk-opt-chip w-8 h-8 rounded-lg text-xs font-bold transition cursor-pointer bg-amber-400 text-stone-950">4</button>
+              <button type="button" data-adm-opt-count="5" onclick="adminApp.applyBulkAdmOptionCount(5)" class="adm-bulk-opt-chip w-8 h-8 rounded-lg text-xs font-bold transition cursor-pointer bg-stone-800 text-amber-200 border border-amber-500/20">5</button>
+              <button type="button" data-adm-opt-count="6" onclick="adminApp.applyBulkAdmOptionCount(6)" class="adm-bulk-opt-chip w-8 h-8 rounded-lg text-xs font-bold transition cursor-pointer bg-stone-800 text-amber-200 border border-amber-500/20">6</button>
+            </div>
+          </div>
           <div id="adm-questions-container" class="space-y-3 max-h-[45vh] overflow-y-auto pr-1"></div>
           <button type="submit" class="cozy-btn text-stone-950 font-bold px-6 py-2.5 rounded-xl text-sm cursor-pointer">
             Сохранить интерактив
@@ -143,6 +182,7 @@
   </div>
 
   <div id="admin-toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-[#241812] border border-amber-400/40 text-amber-100 text-xs sm:text-sm shadow-xl"></div>
+  <script src="/js/quiz-builder-model.js"></script>
   <script src="/admin.js"></script>
 </body>
 </html>

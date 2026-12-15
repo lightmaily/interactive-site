@@ -1,6 +1,7 @@
 const adminApp = {
   passcode: sessionStorage.getItem('cozy_admin_pass') || '',
   _optionLetters: ['A', 'B', 'C', 'D', 'E', 'F'],
+  _admDefaultOptionCount: 4,
 
   init() {
     document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
@@ -95,27 +96,46 @@ const adminApp = {
     container.innerHTML = list.map(inv => {
       const who = inv.usedBy || inv.redeemedBy;
       const whoText = who ? ` (${this.esc(who)})` : '';
+      const maxUses = Number.isInteger(inv.maxUses) ? inv.maxUses : 1;
+      const usedCount = Number.isInteger(inv.usedCount) ? inv.usedCount : (inv.status === 'active' ? 0 : 1);
+      const remainingUses = Number.isInteger(inv.remainingUses)
+        ? inv.remainingUses
+        : (inv.revoked || inv.status === 'revoked' ? 0 : Math.max(0, maxUses - usedCount));
 
       let statusBadge = '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs">Свободен</span>';
       if (inv.revoked || inv.status === 'revoked') {
         statusBadge = '<span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-xs">Отозван</span>';
-      } else if (inv.status === 'completed' || inv.quizId) {
+      } else if (inv.status === 'completed' || (maxUses === 1 && inv.quizId)) {
         statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs">Использован${whoText}</span>`;
-      } else if (inv.status === 'redeemed' || inv.ownerTokenHash) {
-        statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-xs">Активирован${whoText}</span>`;
+      } else if (remainingUses === 0) {
+        statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-xs">Лимит исчерпан${whoText}</span>`;
+      } else if (usedCount > 0) {
+        statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs">Активен</span>`;
       }
 
-      const canRevoke = inv.status !== 'revoked' && !inv.revoked && inv.status !== 'completed';
+      const usageBadge = `<span class="px-2 py-0.5 rounded-full bg-stone-800 border border-amber-500/20 text-amber-200/85 text-xs font-mono">${usedCount}/${maxUses} (ост. ${remainingUses})</span>`;
+      const tgBadge = inv.boundTelegramId
+        ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-mono">🔒 ${this.esc(inv.boundTelegramId)}</span>`
+        : '';
+
+      const canRevoke = inv.status !== 'revoked' && !inv.revoked;
+      const claimsList = Array.isArray(inv.claims) ? inv.claims : [];
+      const createdTitles = claimsList.map(c => c.quizTitle).filter(Boolean);
+      const quizSummary = createdTitles.length > 0
+        ? createdTitles.join(', ')
+        : (inv.quizTitle || '');
 
       return `
         <div class="p-3 rounded-2xl bg-[#140e0b] border border-amber-500/20 flex flex-wrap items-center justify-between gap-3">
-          <div class="space-y-0.5">
+          <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
               <code class="font-mono text-sm font-bold text-amber-300">${this.esc(inv.code)}</code>
               ${statusBadge}
+              ${usageBadge}
+              ${tgBadge}
             </div>
             ${inv.note ? `<div class="text-xs text-amber-200/70">Заметка: ${this.esc(inv.note)}</div>` : ''}
-            ${inv.quizTitle ? `<div class="text-xs text-amber-200/55">Квиз: ${this.esc(inv.quizTitle)}</div>` : ''}
+            ${quizSummary ? `<div class="text-xs text-amber-200/55">Квизы: ${this.esc(quizSummary)}</div>` : ''}
           </div>
           <div class="flex items-center gap-2">
             <button type="button" onclick="adminApp.copyCode('${this.esc(inv.code)}')" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs cursor-pointer">
@@ -138,13 +158,20 @@ const adminApp = {
 
   async generateInvite() {
     const noteInput = document.getElementById('invite-note-input');
+    const maxUsesInput = document.getElementById('invite-max-uses-input');
+    const tgIdInput = document.getElementById('invite-telegram-id-input');
+    const maxUses = parseInt(maxUsesInput?.value || '1', 10);
+    const boundTelegramId = (tgIdInput?.value || '').trim();
+
     const res = await fetch('/api/invites', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'create',
         passcode: this.passcode,
-        note: noteInput.value.trim()
+        note: noteInput.value.trim(),
+        maxUses: Number.isNaN(maxUses) ? 1 : maxUses,
+        ...(boundTelegramId ? { boundTelegramId } : {})
       })
     });
     const data = await res.json().catch(() => ({}));
@@ -154,6 +181,8 @@ const adminApp = {
       return;
     }
     noteInput.value = '';
+    if (maxUsesInput) maxUsesInput.value = '1';
+    if (tgIdInput) tgIdInput.value = '';
     this.toast(`Создан код: ${createdCode}`);
     await this.loadInvites();
   },
@@ -308,17 +337,98 @@ const adminApp = {
     }
   },
 
+  _getNormalizedAdmCount(rawVal) {
+    if (window.QuizBuilderModel) {
+      return window.QuizBuilderModel.normalizeQuestionCount(rawVal, 10);
+    }
+    const num = parseInt(rawVal, 10);
+    return Number.isNaN(num) ? 10 : Math.max(3, Math.min(30, num));
+  },
+
+  _setAdmCountControls(count) {
+    const input = document.getElementById('adm-q-count');
+    const preset = document.getElementById('adm-q-count-preset');
+    if (input) input.value = String(count);
+    if (preset) {
+      const hasOpt = Array.from(preset.options).some(opt => opt.value !== '' && Number(opt.value) === count);
+      preset.value = hasOpt ? String(count) : '';
+    }
+  },
+
+  _updateAdmBulkOptionChips(draft) {
+    const common = window.QuizBuilderModel
+      ? window.QuizBuilderModel.inferCommonOptionCount(draft, null)
+      : null;
+    document.querySelectorAll('.adm-bulk-opt-chip').forEach(btn => {
+      const val = Number(btn.dataset.admOptCount);
+      const active = common !== null && val === common;
+      btn.className = `adm-bulk-opt-chip w-8 h-8 rounded-lg text-xs font-bold transition cursor-pointer ${
+        active
+          ? 'bg-amber-400 text-stone-950'
+          : 'bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-500/20'
+      }`;
+    });
+  },
+
+  syncAdmQuestionCount(val) {
+    if (val === '' || val === null || val === undefined) return;
+    const draft = this._collectAdmDraft();
+    const nextCount = this._getNormalizedAdmCount(val);
+    const resized = window.QuizBuilderModel
+      ? window.QuizBuilderModel.resizeQuestionList(draft, nextCount, this._admDefaultOptionCount)
+      : draft;
+    this._setAdmCountControls(nextCount);
+    this.renderAdminQuestionInputs(resized);
+  },
+
+  stepAdmQuestionCount(delta) {
+    const current = this._getNormalizedAdmCount(document.getElementById('adm-q-count')?.value || 10);
+    const next = Math.max(3, Math.min(30, current + delta));
+    if (next === current) {
+      this.toast(delta > 0 ? 'Максимум 30 вопросов' : 'Минимум 3 вопроса');
+      return;
+    }
+    this.syncAdmQuestionCount(next);
+  },
+
+  handleAdmQuestionCountCommit() {
+    const input = document.getElementById('adm-q-count');
+    if (!input) return;
+    const parsed = parseInt(input.value.trim(), 10);
+    if (Number.isNaN(parsed)) {
+      const draft = this._collectAdmDraft();
+      this._setAdmCountControls(this._getNormalizedAdmCount(draft.length || 10));
+      return;
+    }
+    this.syncAdmQuestionCount(parsed);
+  },
+
+  applyBulkAdmOptionCount(targetCount) {
+    const model = window.QuizBuilderModel;
+    const clamped = model
+      ? model.normalizeOptionCount(targetCount, 4)
+      : Math.max(2, Math.min(this._optionLetters.length, Number(targetCount) || 4));
+    this._admDefaultOptionCount = clamped;
+    const draft = this._collectAdmDraft();
+    const resized = model
+      ? model.applyBulkOptionCount(draft, clamped)
+      : draft;
+    this.renderAdminQuestionInputs(resized);
+  },
+
   setAdmOptionCount(qIndex, targetCount) {
     const draft = this._collectAdmDraft();
     const target = draft[qIndex];
     if (!target) return;
 
-    const clamped = Math.max(2, Math.min(this._optionLetters.length, targetCount));
-    while (target.options.length < clamped) target.options.push('');
-    if (target.options.length > clamped) {
-      target.options.length = clamped;
-      if (target.correct >= clamped) target.correct = clamped - 1;
-    }
+    draft[qIndex] = window.QuizBuilderModel
+      ? window.QuizBuilderModel.resizeQuestionOptions(target, targetCount)
+      : (() => {
+          const clamped = Math.max(2, Math.min(this._optionLetters.length, targetCount));
+          const options = target.options.slice(0, clamped);
+          while (options.length < clamped) options.push('');
+          return { ...target, options, correct: Math.min(target.correct, clamped - 1) };
+        })();
     this.renderAdminQuestionInputs(draft);
   },
 
@@ -329,9 +439,13 @@ const adminApp = {
       this.toast('Минимум 2 варианта ответа');
       return;
     }
-    target.options.splice(optIndex, 1);
-    if (target.correct === optIndex) target.correct = 0;
-    else if (target.correct > optIndex) target.correct -= 1;
+    if (window.QuizBuilderModel) {
+      draft[qIndex] = window.QuizBuilderModel.removeOptionAt(target, optIndex).question;
+    } else {
+      target.options.splice(optIndex, 1);
+      if (target.correct === optIndex) target.correct = 0;
+      else if (target.correct > optIndex) target.correct -= 1;
+    }
     this.renderAdminQuestionInputs(draft);
   },
 
@@ -343,16 +457,19 @@ const adminApp = {
   },
 
   renderAdminQuestionInputs(prefill = null) {
-    const count = parseInt(document.getElementById('adm-q-count').value, 10) || 10;
+    const count = this._getNormalizedAdmCount(document.getElementById('adm-q-count')?.value || 10);
     const container = document.getElementById('adm-questions-container');
-    const draft = Array.isArray(prefill) ? prefill : this._collectAdmDraft();
+    const rawDraft = Array.isArray(prefill) ? prefill : this._collectAdmDraft();
+    const draft = window.QuizBuilderModel
+      ? window.QuizBuilderModel.resizeQuestionList(rawDraft, count, this._admDefaultOptionCount)
+      : rawDraft;
 
     let html = '';
     for (let i = 0; i < count; i++) {
       const item = draft[i] || null;
       const rawOpts = Array.isArray(item?.options) && item.options.length >= 2
         ? item.options.slice(0, this._optionLetters.length)
-        : ['', '', '', ''];
+        : Array.from({ length: this._admDefaultOptionCount }, () => '');
       const rawCorr = item ? Number(item.correct) : 0;
       const correct = Number.isNaN(rawCorr) ? 0 : Math.min(Math.max(0, rawCorr), rawOpts.length - 1);
 
@@ -401,6 +518,7 @@ const adminApp = {
       `;
     }
     container.innerHTML = html;
+    this._updateAdmBulkOptionChips(draft);
   },
 
   async createAdminQuiz() {
