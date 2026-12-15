@@ -488,9 +488,9 @@ window.app = {
     document.querySelectorAll('.rating-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.rating-btn').forEach(b => {
-          b.className = 'rating-btn cozy-tap min-h-[46px] py-2 px-1 rounded-xl bg-stone-800 border border-amber-500/20 hover:border-amber-400 text-xs sm:text-base cursor-pointer';
+          b.className = 'rating-btn cozy-tap min-h-[48px] py-2 px-1 rounded-2xl bg-white/[0.04] border border-white/[0.07] hover:border-amber-200/25 text-xs sm:text-base font-medium cursor-pointer';
         });
-        btn.className = 'rating-btn cozy-tap min-h-[46px] py-2 px-1 rounded-xl bg-amber-500/30 border-2 border-amber-400 text-xs sm:text-base font-bold cursor-pointer';
+        btn.className = 'rating-btn cozy-tap min-h-[48px] py-2 px-1 rounded-2xl bg-amber-400/16 border border-amber-300/45 text-amber-100 text-xs sm:text-base font-bold cursor-pointer';
         document.getElementById('selected-rating').value = btn.dataset.rating;
         this.triggerHaptic('selection');
       });
@@ -499,9 +499,9 @@ window.app = {
     document.querySelectorAll('.gift-choice-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.gift-choice-btn').forEach(b => {
-          b.className = 'gift-choice-btn cozy-tap min-h-[46px] px-2.5 py-2.5 rounded-xl bg-stone-800 border border-amber-500/20 text-xs sm:text-sm text-center cursor-pointer';
+          b.className = 'gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer';
         });
-        btn.className = 'gift-choice-btn cozy-tap min-h-[46px] px-2.5 py-2.5 rounded-xl bg-amber-500/25 border-2 border-amber-400 text-xs sm:text-sm font-medium text-center cursor-pointer';
+        btn.className = 'gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-amber-400/16 border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-semibold text-center cursor-pointer';
         document.getElementById('selected-gift').value = btn.dataset.gift;
         this.triggerHaptic('selection');
       });
