@@ -11,7 +11,6 @@ window.app = {
     startQuizAfterNameSubmit: false,
     currentQuestionIndex: 0,
     currentScore: 0,
-    routeHistory: [],
     playMode: 'relaxed',
     quizStartTimeMs: null,
     quizElapsedSec: 0,
@@ -352,11 +351,8 @@ window.app = {
     });
 
     window.addEventListener('resize', () => {
-      if (this.isViewVisible('view-quiz')) this.renderJourneyMap();
-      if (this.isViewVisible('view-results')) {
-        this.renderJourneyMap();
-        this.renderFinalMapPreview();
-      }
+      if (this.isViewVisible('view-quiz')) this.renderGarland({ animate: false });
+      if (this.isViewVisible('view-results')) this.renderGarlandResultPreview();
     });
   },
 

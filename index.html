@@ -587,38 +587,38 @@
         <p class="text-lg font-semibold text-amber-200">
           Верных ответов: <span id="result-score" class="text-emerald-300"></span> из <span id="result-total"></span>
         </p>
-        <p id="route-conclusion-text" class="text-sm text-amber-200/80 max-w-2xl mx-auto"></p>
+        <p id="garland-conclusion-text" class="text-sm text-amber-200/80 max-w-2xl mx-auto"></p>
 
-        <div class="flex flex-wrap justify-center gap-4 pt-1 text-xs">
+        <div class="flex flex-wrap justify-center gap-3 sm:gap-4 pt-1 text-xs">
           <span class="px-3.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 font-semibold">
-            Жёлтый путь: <strong id="summary-yellow-count"></strong>
+            Зажжено лампочек: <strong id="summary-lit-count"></strong>
           </span>
-          <span class="px-3.5 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 font-semibold">
-            Синий путь: <strong id="summary-blue-count"></strong>
+          <span class="px-3.5 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-300 font-semibold">
+            Ошибок: <strong id="summary-mistakes-count"></strong>
           </span>
         </div>
 
         <div class="flex flex-wrap justify-center gap-3 pt-3">
           <button
             type="button"
-            onclick="app.downloadRouteMap()"
-            class="cozy-btn text-stone-950 font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer"
+            onclick="app.downloadGarlandCard()"
+            class="cozy-btn min-h-[44px] inline-flex items-center justify-center text-stone-950 font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer"
           >
-            Скачать карту (PNG)
+            Скачать открытку (PNG)
           </button>
           <button
             type="button"
             onclick="app.showHome()"
-            class="px-5 py-2.5 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/25 text-amber-200 text-sm transition cursor-pointer"
+            class="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#241812] hover:bg-[#332219] border border-amber-500/25 text-amber-200 text-sm transition cursor-pointer"
           >
             На главную
           </button>
         </div>
       </div>
 
-      <div class="cozy-card rounded-3xl p-5 space-y-3">
-        <h3 class="font-serif text-lg font-bold text-amber-200">🗺️ Итоговый маршрут</h3>
-        <div id="final-map-preview" class="relative w-full rounded-2xl overflow-hidden bg-[#111827] border border-amber-500/20"></div>
+      <div class="cozy-card rounded-3xl p-4 sm:p-5 space-y-3">
+        <h3 class="font-serif text-lg font-bold text-amber-200">✨ Итоговая гирлянда</h3>
+        <div id="final-garland-preview" class="relative w-full rounded-2xl overflow-hidden"></div>
       </div>
 
       <div class="cozy-card rounded-3xl p-5 space-y-3">

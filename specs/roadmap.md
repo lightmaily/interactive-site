@@ -51,7 +51,7 @@ Each phase is intentionally small (1–3 files), independently deployable to Ver
   - Respects `prefers-reduced-motion`.
   - `node --check js/app-map.js js/app-game.js` passes.
 
-### [ ] Phase 6: Garland Results Summary & PNG Card Export
+### [x] Phase 6: Garland Results Summary & PNG Card Export
 - **Goal:** Replace «Жёлтый путь / Синий путь» and the old route map preview in `view-results` with the Garland Result Summary and a downloadable Garland PNG card.
 - **Target Files:** `index.html`, `js/app-map.js`, `js/app-game.js`.
 - **Acceptance Criteria:**
