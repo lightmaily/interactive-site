@@ -152,7 +152,18 @@
               </select>
             </div>
           </div>
-          <textarea id="adm-q-desc" rows="2" required placeholder="Описание интерактива..." class="w-full px-3.5 py-2 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm"></textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <select id="adm-q-timer" class="px-3.5 py-2 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm">
+              <option value="0">☕ Без таймера</option>
+              <option value="10">⏳ 10 сек на вопрос</option>
+              <option value="15">⏳ 15 сек на вопрос</option>
+              <option value="20">⏳ 20 сек на вопрос</option>
+              <option value="30">⏳ 30 сек на вопрос</option>
+              <option value="45">⏳ 45 сек на вопрос</option>
+              <option value="60">⏳ 60 сек на вопрос</option>
+            </select>
+            <textarea id="adm-q-desc" rows="2" required placeholder="Описание интерактива..." class="sm:col-span-2 w-full px-3.5 py-2 rounded-xl bg-[#140e0b] border border-amber-500/25 text-amber-100 text-sm"></textarea>
+          </div>
           <div class="p-3 rounded-2xl bg-[#140e0b]/90 border border-amber-500/20 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div class="text-xs font-semibold text-amber-200">Вариантов ответа во всех вопросах</div>

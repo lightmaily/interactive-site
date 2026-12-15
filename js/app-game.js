@@ -78,7 +78,74 @@ Object.assign(window.app, {
     }, 150);
   },
 
+  stopQuestionTimer() {
+    if (this.state.questionTimerIntervalId) {
+      clearInterval(this.state.questionTimerIntervalId);
+      this.state.questionTimerIntervalId = null;
+    }
+  },
+
+  startQuestionTimer() {
+    this.stopQuestionTimer();
+    const quiz = this.state.activeQuiz;
+    const limitSec = window.QuizScoringModel
+      ? window.QuizScoringModel.normalizeTimerSeconds(quiz?.timerSeconds)
+      : Math.max(0, Number(quiz?.timerSeconds) || 0);
+
+    const wrap = document.getElementById('question-timer-wrap');
+    const bar = document.getElementById('question-timer-bar');
+    const label = document.getElementById('question-timer-label');
+    const statusEl = document.getElementById('question-timer-status');
+
+    this.state.questionStartTimeMs = performance.now();
+
+    if (!limitSec || limitSec <= 0) {
+      wrap?.classList.add('hidden');
+      wrap?.classList.remove('quiz-timer-wrap--warn', 'quiz-timer-wrap--urgent');
+      return;
+    }
+
+    if (wrap) {
+      wrap.classList.remove('hidden', 'quiz-timer-wrap--warn', 'quiz-timer-wrap--urgent');
+    }
+    if (bar) bar.style.width = '100%';
+    if (label) label.textContent = `${limitSec.toFixed(1)}с`;
+    if (statusEl) statusEl.textContent = '⏳ Время на вопрос';
+
+    const startMs = this.state.questionStartTimeMs;
+    this.state.questionTimerIntervalId = setInterval(() => {
+      if (this.state.questionAnswered || !this.isViewVisible('view-quiz')) {
+        this.stopQuestionTimer();
+        return;
+      }
+      const elapsed = (performance.now() - startMs) / 1000;
+      const remaining = Math.max(0, limitSec - elapsed);
+      const pct = Math.max(0, Math.min(100, (remaining / limitSec) * 100));
+      const urgency = window.QuizScoringModel
+        ? window.QuizScoringModel.getTimerUrgency(remaining, limitSec)
+        : (remaining <= 5 ? 'urgent' : (pct <= 50 ? 'warn' : 'normal'));
+
+      if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+      if (label) label.textContent = `${remaining.toFixed(1)}с`;
+      if (wrap) {
+        wrap.classList.toggle('quiz-timer-wrap--warn', urgency === 'warn');
+        wrap.classList.toggle('quiz-timer-wrap--urgent', urgency === 'urgent');
+      }
+      if (statusEl) {
+        statusEl.textContent = urgency === 'urgent'
+          ? '🔥 Поторопись!'
+          : (urgency === 'warn' ? '⏳ Время тает...' : '⏳ Время на вопрос');
+      }
+
+      if (remaining <= 0) {
+        this.stopQuestionTimer();
+        this.handleQuestionTimeout();
+      }
+    }, 100);
+  },
+
   stopQuizTimer() {
+    this.stopQuestionTimer();
     if (this.state.answerAdvanceTimerId) {
       clearTimeout(this.state.answerAdvanceTimerId);
       this.state.answerAdvanceTimerId = null;
@@ -119,6 +186,10 @@ Object.assign(window.app, {
   compareLeaderboardEntries(a, b) {
     const scoreDiff = (Number(b?.score) || 0) - (Number(a?.score) || 0);
     if (scoreDiff !== 0) return scoreDiff;
+
+    const aPoints = Number.isFinite(Number(a?.points)) ? Number(a.points) : 0;
+    const bPoints = Number.isFinite(Number(b?.points)) ? Number(b.points) : 0;
+    if (bPoints !== aPoints) return bPoints - aPoints;
 
     const aHasTime = typeof a?.durationSec === 'number' && Number.isFinite(a.durationSec) && a.durationSec >= 0;
     const bHasTime = typeof b?.durationSec === 'number' && Number.isFinite(b.durationSec) && b.durationSec >= 0;
@@ -283,13 +354,17 @@ Object.assign(window.app, {
         : '✨ В таблице лидеров пока никого нет';
 
       const meta = this.getQuizMeta(quiz);
+      const timerSec = Number(quiz.timerSeconds) || 0;
       const card = document.createElement('div');
       card.className = 'cozy-card cozy-quiz-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-4 group';
       card.innerHTML = `
         <div>
           <div class="flex items-center justify-between gap-2 mb-3">
             <span class="cozy-badge px-3 py-1 rounded-full text-xs font-semibold truncate">${this.escapeHtml(quiz.badge)}</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-amber-200/10 text-[11px] font-medium text-amber-100/65 shrink-0">${quiz.questions.length} вопр.</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${timerSec > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-400/12 border border-amber-300/25 text-[11px] font-semibold text-amber-200">⏳ ${timerSec}с</span>` : ''}
+              <span class="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-amber-200/10 text-[11px] font-medium text-amber-100/65">${quiz.questions.length} вопр.</span>
+            </div>
           </div>
           <h3 class="font-serif text-xl sm:text-[1.4rem] leading-snug font-bold text-amber-50 group-hover:text-amber-200 transition mb-2">${this.escapeHtml(quiz.title)}</h3>
           <p class="text-amber-100/65 text-sm mb-3 line-clamp-2 leading-relaxed">${this.escapeHtml(quiz.description)}</p>
@@ -333,6 +408,16 @@ Object.assign(window.app, {
     document.getElementById('lobby-badge').textContent = quiz.badge;
     const countEl = document.getElementById('lobby-questions-count');
     if (countEl) countEl.textContent = `${quiz.questions.length} вопросов`;
+    const timerBadgeEl = document.getElementById('lobby-timer-badge');
+    if (timerBadgeEl) {
+      const timerSec = Number(quiz.timerSeconds) || 0;
+      if (timerSec > 0) {
+        timerBadgeEl.textContent = `⏳ ${timerSec}с на вопрос`;
+        timerBadgeEl.classList.remove('hidden');
+      } else {
+        timerBadgeEl.classList.add('hidden');
+      }
+    }
     document.getElementById('lobby-title').textContent = quiz.title;
     document.getElementById('lobby-desc').innerHTML = `
       <span>${this.escapeHtml(quiz.description)}</span>
@@ -364,6 +449,7 @@ Object.assign(window.app, {
     container.innerHTML = list.map(entry => {
       const isMe = this.isCurrentPlayerEntry(entry);
       const hasTimer = typeof entry.durationSec === 'number' && Number.isFinite(entry.durationSec);
+      const hasPoints = typeof entry.points === 'number' && Number.isFinite(entry.points) && entry.points > 0;
       return `
         <div class="flex items-center justify-between gap-2.5 px-3.5 sm:px-4 py-3 rounded-2xl ${isMe ? 'bg-amber-400/14 border border-amber-300/45' : 'bg-[#16100d]/80 border border-amber-200/10'}">
           <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
@@ -373,7 +459,8 @@ Object.assign(window.app, {
               <span class="block text-[11px] text-amber-100/45">${this.escapeHtml(entry.date || 'Недавно')}</span>
             </div>
           </div>
-          <div class="text-right shrink-0 flex items-center gap-1.5">
+          <div class="text-right shrink-0 flex items-center gap-1.5 flex-wrap justify-end">
+            ${hasPoints ? `<span class="inline-block px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 font-mono font-bold text-[11px] sm:text-xs whitespace-nowrap">✨ ${Math.round(entry.points)}</span>` : ''}
             ${hasTimer ? `<span class="inline-block px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/25 text-sky-200 font-mono font-semibold text-[11px] sm:text-xs whitespace-nowrap">⚡ ${entry.durationSec.toFixed(1)}с</span>` : ''}
             <span class="inline-block px-2.5 sm:px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-bold text-xs sm:text-sm whitespace-nowrap">${Number(entry.score)}/${Number(entry.total)}<span class="hidden sm:inline"> верных</span></span>
           </div>
@@ -382,12 +469,79 @@ Object.assign(window.app, {
     }).join('');
   },
 
+  updateLiveBonusHud() {
+    const rs = this.state.runScoreState;
+    const pointsEl = document.getElementById('quiz-points-live');
+    const streakEl = document.getElementById('quiz-streak-live');
+    if (pointsEl) {
+      pointsEl.textContent = `✨ ${rs ? rs.totalPoints : 0}`;
+    }
+    if (streakEl) {
+      const streak = rs ? rs.currentStreak : 0;
+      if (streak >= 2) {
+        streakEl.textContent = `🔥 ×${streak}`;
+        streakEl.classList.remove('hidden');
+      } else {
+        streakEl.classList.add('hidden');
+      }
+    }
+  },
+
+  showQuestionBonusFeedback(lastAnswer) {
+    const el = document.getElementById('quiz-bonus-feedback');
+    if (!el || !lastAnswer) return;
+
+    el.classList.remove('hidden', 'bonus-pop', 'bg-emerald-500/15', 'border-emerald-400/30', 'text-emerald-200', 'bg-rose-500/15', 'border-rose-400/30', 'text-rose-200', 'bg-amber-500/15', 'border-amber-400/30', 'text-amber-200');
+    void el.offsetWidth;
+
+    if (lastAnswer.isCorrect) {
+      const parts = [`+${lastAnswer.basePoints} база`];
+      if (lastAnswer.speedBonus > 0) parts.push(`⚡ +${lastAnswer.speedBonus} скорость`);
+      if (lastAnswer.streakBonus > 0) parts.push(`🔥 Серия ×${lastAnswer.streak} (+${lastAnswer.streakBonus})`);
+      el.textContent = parts.join(' • ');
+      el.classList.add('border', 'bg-emerald-500/15', 'border-emerald-400/30', 'text-emerald-200', 'bonus-pop');
+    } else if (lastAnswer.timedOut) {
+      el.textContent = '⏳ Время вышло — ответ не засчитан, серия сброшена';
+      el.classList.add('border', 'bg-amber-500/15', 'border-amber-400/30', 'text-amber-200', 'bonus-pop');
+    } else {
+      el.textContent = 'Серия сброшена — следующий вопрос впереди!';
+      el.classList.add('border', 'bg-rose-500/15', 'border-rose-400/30', 'text-rose-200', 'bonus-pop');
+    }
+  },
+
+  renderResultScoreBreakdown(scoreData) {
+    if (!scoreData) return;
+    const totalPtsEl = document.getElementById('result-total-points');
+    const basePtsEl = document.getElementById('result-base-points');
+    const speedPtsEl = document.getElementById('result-speed-bonus');
+    const streakPtsEl = document.getElementById('result-streak-bonus');
+    const maxStreakEl = document.getElementById('result-max-streak');
+    const timeoutBadge = document.getElementById('result-timeout-badge');
+    const timeoutCount = document.getElementById('summary-timeout-count');
+
+    if (totalPtsEl) totalPtsEl.textContent = String(scoreData.totalPoints || 0);
+    if (basePtsEl) basePtsEl.textContent = `+${scoreData.basePoints || 0}`;
+    if (speedPtsEl) speedPtsEl.textContent = `+${scoreData.speedBonus || 0}`;
+    if (streakPtsEl) streakPtsEl.textContent = `+${scoreData.streakBonus || 0}`;
+    if (maxStreakEl) maxStreakEl.textContent = `×${scoreData.maxStreak || 0}`;
+    if (timeoutBadge && timeoutCount) {
+      const tCount = Number(scoreData.timedOutCount) || 0;
+      timeoutCount.textContent = String(tCount);
+      timeoutBadge.classList.toggle('hidden', tCount <= 0);
+    }
+  },
+
   startQuiz() {
     if (!this.state.activeQuiz) return;
     if (!this.state.username) return this.openNameModal({ quizId: this.state.activeQuiz.id, startQuiz: true });
 
     this.state.currentQuestionIndex = 0;
     this.state.currentScore = 0;
+    this.state.questionAnswered = false;
+    this.state.runAnswers = [];
+    this.state.runScoreState = window.QuizScoringModel
+      ? window.QuizScoringModel.createRunScoreState(this.state.activeQuiz.timerSeconds || 0)
+      : null;
     this.state.garlandState = window.GarlandModel
       ? window.GarlandModel.createGarlandState(this.state.activeQuiz.questions.length)
       : null;
@@ -395,6 +549,7 @@ Object.assign(window.app, {
     this.triggerHaptic?.('impact', 'light');
     this.switchView('view-quiz');
     this.startQuizTimer();
+    this.updateLiveBonusHud();
     this.renderLeaderboard(this.state.activeQuiz.id, 'quiz-live-leaderboard');
     this.fetchGlobalLeaderboards(this.state.activeQuiz.id);
     this.renderGarland({ animate: false });
@@ -406,9 +561,16 @@ Object.assign(window.app, {
     const idx = this.state.currentQuestionIndex;
     const qData = quiz.questions[idx];
 
+    this.state.questionAnswered = false;
     document.getElementById('quiz-progress-text').textContent = `Этап ${idx + 1} из ${quiz.questions.length}`;
     document.getElementById('quiz-score-live').textContent = `Верно: ${this.state.currentScore}`;
     document.getElementById('question-text').textContent = qData.q;
+
+    const feedbackEl = document.getElementById('quiz-bonus-feedback');
+    if (feedbackEl) {
+      feedbackEl.classList.add('hidden');
+      feedbackEl.textContent = '';
+    }
 
     const optionsContainer = document.getElementById('options-container');
     optionsContainer.innerHTML = '';
@@ -422,27 +584,65 @@ Object.assign(window.app, {
       btn.onclick = () => this.handleAnswer(optIdx, btn);
       optionsContainer.appendChild(btn);
     });
+
+    this.startQuestionTimer();
   },
 
-  handleAnswer(selectedIdx, clickedBtn) {
+  handleQuestionTimeout() {
+    if (this.state.questionAnswered || !this.isViewVisible('view-quiz')) return;
+    this.handleAnswer(-1, null, { timedOut: true });
+  },
+
+  handleAnswer(selectedIdx, clickedBtn, options = {}) {
+    if (this.state.questionAnswered) return;
+    this.state.questionAnswered = true;
+    this.stopQuestionTimer();
+
     const quiz = this.state.activeQuiz;
-    const qData = quiz.questions[this.state.currentQuestionIndex];
+    const qIdx = this.state.currentQuestionIndex;
+    const qData = quiz.questions[qIdx];
     const allBtns = document.getElementById('options-container').querySelectorAll('button');
     allBtns.forEach(b => (b.disabled = true));
 
-    const isCorrect = selectedIdx === qData.correct;
+    const timedOut = Boolean(options.timedOut);
+    const limitSec = Number(quiz.timerSeconds) || 0;
+    const rawElapsed = this.state.questionStartTimeMs
+      ? Math.round(((performance.now() - this.state.questionStartTimeMs) / 1000) * 10) / 10
+      : 0;
+    const timeSpentSec = timedOut && limitSec > 0 ? limitSec : Math.max(0, rawElapsed);
+
+    const isCorrect = !timedOut && selectedIdx === qData.correct;
+
+    this.state.runAnswers.push({
+      questionIndex: qIdx,
+      selectedIndex: timedOut ? -1 : selectedIdx,
+      timeSpentSec,
+      timedOut
+    });
+
+    if (window.QuizScoringModel) {
+      this.state.runScoreState = window.QuizScoringModel.applyAnswerToScoreState(
+        this.state.runScoreState,
+        { isCorrect, timeSpentSec, timedOut }
+      );
+    }
 
     if (isCorrect) {
       this.state.currentScore++;
-      clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.correct;
+      if (clickedBtn) clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.correct;
       document.getElementById('quiz-score-live').textContent = `Верно: ${this.state.currentScore}`;
       this.triggerHaptic?.('notification', 'success');
     } else {
-      clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.wrong;
+      if (clickedBtn) clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.wrong;
       if (allBtns[qData.correct]) {
         allBtns[qData.correct].className = QUIZ_OPTION_STATE_CLASSES.revealCorrect;
       }
       this.triggerHaptic?.('notification', 'error');
+    }
+
+    this.updateLiveBonusHud();
+    if (this.state.runScoreState?.lastAnswer) {
+      this.showQuestionBonusFeedback(this.state.runScoreState.lastAnswer);
     }
 
     if (window.GarlandModel) {
@@ -462,7 +662,7 @@ Object.assign(window.app, {
       this.state.currentQuestionIndex++;
       if (this.state.currentQuestionIndex < quiz.questions.length) this.renderQuestion();
       else this.finishQuiz();
-    }, isCorrect ? 800 : 600);
+    }, timedOut ? 1100 : (isCorrect ? 950 : 750));
   },
 
   finishQuiz() {
@@ -473,6 +673,8 @@ Object.assign(window.app, {
     const total = quiz.questions.length;
     const mode = this.state.playMode || 'relaxed';
     const durationSec = mode === 'speed' ? this.state.quizElapsedSec : null;
+    const rs = this.state.runScoreState;
+    const points = rs ? rs.totalPoints : score * 100;
 
     if (!this.state.leaderboards[quiz.id]) this.state.leaderboards[quiz.id] = [];
     const board = this.state.leaderboards[quiz.id];
@@ -487,14 +689,26 @@ Object.assign(window.app, {
           source: 'telegram'
         }
       : null;
+    const bonusFields = rs
+      ? {
+          points: rs.totalPoints,
+          basePoints: rs.basePoints,
+          speedBonus: rs.speedBonus,
+          streakBonus: rs.streakBonus,
+          bonusPoints: rs.totalBonus,
+          maxStreak: rs.maxStreak,
+          timedOutCount: rs.timedOutCount
+        }
+      : { points };
     const existingIdx = board.findIndex(item => this.isCurrentPlayerEntry(item));
 
     if (existingIdx !== -1) {
       const prev = board[existingIdx];
       const prevScore = Number(prev.score) || 0;
+      const prevPoints = Number(prev.points) || 0;
       const prevDur = typeof prev.durationSec === 'number' && Number.isFinite(prev.durationSec) ? prev.durationSec : null;
 
-      if (score > prevScore) {
+      if (score > prevScore || (score === prevScore && points > prevPoints)) {
         board[existingIdx] = {
           name: playerName,
           score,
@@ -502,9 +716,10 @@ Object.assign(window.app, {
           date: nowStr,
           mode: durationSec !== null ? mode : (prev.mode || mode),
           durationSec: durationSec !== null ? durationSec : prevDur,
+          ...bonusFields,
           ...(tgFields || {})
         };
-      } else if (score === prevScore && durationSec !== null && (prevDur === null || durationSec < prevDur)) {
+      } else if (score === prevScore && points === prevPoints && durationSec !== null && (prevDur === null || durationSec < prevDur)) {
         board[existingIdx] = {
           name: playerName,
           score,
@@ -512,6 +727,7 @@ Object.assign(window.app, {
           date: nowStr,
           mode: 'speed',
           durationSec,
+          ...bonusFields,
           ...(tgFields || {})
         };
       } else if (tgFields) {
@@ -522,11 +738,11 @@ Object.assign(window.app, {
         };
       }
     } else {
-      board.push({ name: playerName, score, total, date: nowStr, mode, durationSec, ...(tgFields || {}) });
+      board.push({ name: playerName, score, total, date: nowStr, mode, durationSec, ...bonusFields, ...(tgFields || {}) });
     }
 
     this.saveLeaderboards();
-    this.submitScoreToGlobal(quiz.id, playerName, score, total, nowStr, mode, durationSec);
+    this.submitScoreToGlobal(quiz.id, playerName, score, total, nowStr, mode, durationSec, this.state.runAnswers);
 
     const summary = window.GarlandModel.getGarlandResultSummary(
       this.state.garlandState || {
@@ -543,19 +759,55 @@ Object.assign(window.app, {
     document.getElementById('summary-mistakes-count').textContent = summary.mistakesLabel;
     document.getElementById('garland-conclusion-text').textContent = summary.conclusion;
 
+    this.renderResultScoreBreakdown(rs || {
+      totalPoints: points,
+      basePoints: score * 100,
+      speedBonus: 0,
+      streakBonus: 0,
+      maxStreak: 0,
+      timedOutCount: 0
+    });
+
     this.renderGarlandResultPreview();
     this.renderLeaderboard(quiz.id, 'results-leaderboard');
+    this.fetchTelegramGiftCatalog?.(quiz.id);
     this.switchView('view-results');
+  },
+
+  setGiftStatusBanner(message, kind = 'info') {
+    const banner = document.getElementById('gift-status-banner');
+    if (!banner) return;
+    if (!message) {
+      banner.classList.add('hidden');
+      banner.textContent = '';
+      return;
+    }
+    banner.textContent = message;
+    banner.className = `text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl border ${
+      kind === 'success'
+        ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
+        : kind === 'error'
+          ? 'bg-rose-500/15 border-rose-400/35 text-rose-200'
+          : 'bg-sky-500/12 border-sky-400/30 text-sky-200'
+    }`;
   },
 
   async sendGiftViaResend() {
     const btn = document.getElementById('send-gift-btn');
     const originalText = btn.innerHTML;
+    const giftType = document.getElementById('selected-gift-type')?.value || 'symbolic';
+    const giftKey = document.getElementById('selected-gift-key')?.value || '';
+    const isRealGift = giftType === 'telegram_test_gift' || giftType === 'telegram_gift';
+
     btn.disabled = true;
-    btn.innerHTML = '<span>Отправляем подарок...</span> ❄️';
+    btn.innerHTML = isRealGift
+      ? '<span>Отправляем подарок Telegram...</span> ✈️'
+      : '<span>Отправляем подарок...</span> ❄️';
+    this.setGiftStatusBanner('');
 
     const total = this.state.activeQuiz?.questions?.length || 10;
     const score = this.state.currentScore || 0;
+    const rs = this.state.runScoreState;
     const summary = window.GarlandModel.getGarlandResultSummary(
       this.state.garlandState || {
         totalBulbs: total,
@@ -563,12 +815,16 @@ Object.assign(window.app, {
         mistakesCount: Math.max(0, total - score)
       }
     );
+    const pointsSuffix = rs ? `, очки: ${rs.totalPoints} (бонус +${rs.totalBonus})` : '';
     const payload = {
+      quizId: this.state.activeQuiz?.id || '',
       senderName: (this.state.username || 'Гость').slice(0, 30),
       quizTitle: (this.state.activeQuiz?.title || 'Интерактив').slice(0, 100),
-      score: `${summary.litCount} из ${summary.totalBulbs} (зажжено: ${summary.litCount}/${summary.totalBulbs}, ошибок: ${summary.mistakesCount})`,
+      score: `${summary.litCount} из ${summary.totalBulbs} (зажжено: ${summary.litCount}/${summary.totalBulbs}, ошибок: ${summary.mistakesCount}${pointsSuffix})`,
       rating: document.getElementById('selected-rating').value,
       gift: document.getElementById('selected-gift').value,
+      giftType,
+      ...(giftKey ? { giftKey } : {}),
       message: (document.getElementById('gift-message').value.trim() || 'Без дополнительного текста, но с теплом!').slice(0, 500)
     };
 
@@ -578,14 +834,31 @@ Object.assign(window.app, {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Ошибка отправки');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || 'Ошибка отправки');
+      }
 
-      this.triggerHaptic?.('impact', 'light');
-      this.showToast('Подарок и оценка успешно отправлены!', '🎁');
+      this.triggerHaptic?.('notification', 'success');
+      if (isRealGift) {
+        const recipientLabel = this.formatTelegramRecipientLabel?.(
+          data.telegramGift?.recipient || this.state.telegramGiftRecipient
+        );
+        const okMsg = recipientLabel
+          ? `Подарок Telegram отправлен получателю: ${recipientLabel}`
+          : 'Подарок Telegram успешно отправлен через Bot API!';
+        this.setGiftStatusBanner(`✅ ${okMsg}`, 'success');
+        this.showToast(okMsg, '🎁');
+      } else {
+        this.setGiftStatusBanner('✅ Подарок и оценка успешно отправлены!', 'success');
+        this.showToast('Подарок и оценка успешно отправлены!', '🎁');
+      }
       document.getElementById('gift-message').value = '';
     } catch (err) {
-      this.showToast(err.message || 'Не удалось отправить письмо. Проверьте настройки Resend.', '⚠️');
+      this.triggerHaptic?.('notification', 'error');
+      const errMsg = err.message || 'Не удалось отправить подарок.';
+      this.setGiftStatusBanner(`⚠️ ${errMsg}`, 'error');
+      this.showToast(errMsg, '⚠️');
     } finally {
       btn.disabled = false;
       btn.innerHTML = originalText;

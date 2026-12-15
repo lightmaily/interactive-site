@@ -1,3 +1,10 @@
+import { getData } from './_storage.js';
+import {
+  resolveTelegramGiftByKey,
+  resolveGiftRecipientForQuiz,
+  normalizeTelegramUserId
+} from './_telegram-gifts.js';
+
 function escapeHtml(value) {
   if (value === null || value === undefined) return '';
   return String(value)
@@ -65,7 +72,77 @@ function formatTelegramGiftMessage(payload) {
   ].join('\n');
 }
 
-function createSendGiftHandler({ fetchImpl = fetch, env = process.env } = {}) {
+function resolveTestGiftRecipientId(env = {}) {
+  const candidates = [
+    env?.TELEGRAM_GIFT_RECIPIENT_ID,
+    env?.TELEGRAM_TEST_GIFT_RECIPIENT_ID,
+    env?.TELEGRAM_ADMIN_CHAT_ID
+  ];
+  for (const raw of candidates) {
+    const id = normalizeTelegramUserId(raw);
+    if (id) return id;
+  }
+  return '';
+}
+
+function sanitizeTelegramErrorText(text, botToken = '') {
+  let clean = String(text || '').trim();
+  if (botToken) {
+    clean = clean.split(botToken).join('[REDACTED]');
+  }
+  return clean.replace(/bot\d+:[A-Za-z0-9_-]+/g, 'bot[REDACTED]').slice(0, 180);
+}
+
+function classifyTelegramGiftError(description, botToken = '') {
+  const safeDesc = sanitizeTelegramErrorText(description, botToken);
+  const lower = safeDesc.toLowerCase();
+
+  if (lower.includes('balance') || lower.includes('not enough stars') || lower.includes('insufficient')) {
+    return {
+      code: 'balance_too_low',
+      message: 'Недостаточно звёзд (Telegram Stars) на балансе бота для отправки подарка.'
+    };
+  }
+  if (lower.includes('gift_id') || lower.includes('stargift_invalid') || lower.includes('gift not found')) {
+    return {
+      code: 'invalid_gift_id',
+      message: 'Неверный или недоступный ID подарка (проверьте TELEGRAM_GIFTS_JSON / TELEGRAM_GIFT_ID).'
+    };
+  }
+  if (lower.includes('privacy') || lower.includes('disallowed') || lower.includes('forbidden') || lower.includes('blocked')) {
+    return {
+      code: 'privacy_restricted',
+      message: 'Получатель ограничил получение подарков в настройках приватности Telegram.'
+    };
+  }
+  if (lower.includes('user_id') || lower.includes('peer_id') || lower.includes('chat not found') || lower.includes('user not found')) {
+    return {
+      code: 'invalid_recipient',
+      message: 'Получатель подарка не найден или ещё не запускал бота в Telegram.'
+    };
+  }
+  if (lower.includes('usage_limited') || lower.includes('sold out') || lower.includes('unavailable')) {
+    return {
+      code: 'gift_unavailable',
+      message: 'Этот подарок сейчас недоступен или закончился в Telegram.'
+    };
+  }
+
+  return {
+    code: 'telegram_rejected',
+    message: safeDesc
+      ? `Telegram отклонил отправку подарка: ${safeDesc}`
+      : 'Telegram отклонил отправку подарка.'
+  };
+}
+
+function formatTelegramTestGiftText(payload) {
+  const fields = normalizeGiftFields(payload);
+  const base = `🎁 Подарок от ${fields.senderName} (${fields.quizTitle}): ${fields.message}`;
+  return base.replace(/[\r\n]+/g, ' ').trim().slice(0, 128);
+}
+
+function createSendGiftHandler({ fetchImpl = fetch, env = process.env, getQuizzes = () => getData('quizzes', []) } = {}) {
   return async function sendGiftHandler(req, res) {
     res.setHeader?.('Cache-Control', 'no-store');
 
@@ -93,10 +170,122 @@ function createSendGiftHandler({ fetchImpl = fetch, env = process.env } = {}) {
     const botToken = String(env?.TELEGRAM_BOT_TOKEN || '').trim();
     const adminChatId = String(env?.TELEGRAM_ADMIN_CHAT_ID || '').trim();
 
+    const isTelegramRealGift = body.giftType === 'telegram_test_gift' || body.giftType === 'telegram_gift';
+    let telegramGiftResult = null;
+
+    if (isTelegramRealGift) {
+      const requestedKey = body.giftKey || (body.giftType === 'telegram_test_gift' ? 'test_gift' : '');
+      const resolvedGift = resolveTelegramGiftByKey(requestedKey, env);
+      const quizId = String(body.quizId || '').trim();
+      let targetQuiz = null;
+      if (quizId) {
+        const quizzes = await getQuizzes();
+        targetQuiz = Array.isArray(quizzes) ? quizzes.find(q => q && q.id === quizId) || null : null;
+      }
+      const recipient = resolveGiftRecipientForQuiz(targetQuiz, env);
+
+      if (!botToken) {
+        return res.status(400).json({
+          ok: false,
+          code: 'missing_bot_token',
+          error: 'Не настроен TELEGRAM_BOT_TOKEN для отправки подарка Telegram.',
+          telegramGift: { configured: false, ok: false, code: 'missing_bot_token' }
+        });
+      }
+      if (!resolvedGift.found) {
+        const hasAnyGifts = Boolean(
+          String(env?.TELEGRAM_GIFTS_JSON || '').trim() ||
+          String(env?.TELEGRAM_GIFT_ID || env?.TELEGRAM_TEST_GIFT_ID || '').trim()
+        );
+        const code = hasAnyGifts ? 'unknown_gift_key' : 'missing_gift_id';
+        const errorMsg = hasAnyGifts
+          ? 'Выбранный подарок Telegram не найден в каталоге сервера.'
+          : 'Не настроены подарки Telegram (добавьте TELEGRAM_GIFTS_JSON или TELEGRAM_GIFT_ID в переменные окружения Vercel).';
+        return res.status(400).json({
+          ok: false,
+          code,
+          error: errorMsg,
+          telegramGift: { configured: false, ok: false, code }
+        });
+      }
+      if (!resolvedGift.giftId) {
+        return res.status(400).json({
+          ok: false,
+          code: 'missing_gift_id',
+          error: 'Не указан ID подарка (TELEGRAM_GIFTS_JSON или TELEGRAM_GIFT_ID).',
+          telegramGift: { configured: false, ok: false, code: 'missing_gift_id', giftKey: resolvedGift.gift.key }
+        });
+      }
+      if (!recipient) {
+        const code = targetQuiz?.inviteCode ? 'recipient_not_linked' : 'missing_recipient_id';
+        const errorMsg = targetQuiz?.inviteCode
+          ? 'У автора этого интерактива не привязан аккаунт Telegram — отправка реального подарка недоступна.'
+          : 'Не указан числовой получатель подарка (TELEGRAM_TEST_GIFT_RECIPIENT_ID или TELEGRAM_ADMIN_CHAT_ID).';
+        return res.status(400).json({
+          ok: false,
+          code,
+          error: errorMsg,
+          telegramGift: { configured: false, ok: false, code, giftKey: resolvedGift.gift.key }
+        });
+      }
+
+      try {
+        const giftResponse = await fetchImpl(`https://api.telegram.org/bot${botToken}/sendGift`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: Number(recipient.telegramId),
+            gift_id: resolvedGift.giftId,
+            text: formatTelegramTestGiftText(body)
+          })
+        });
+        const giftData = await giftResponse.json().catch(() => null);
+        if (!giftResponse.ok || (giftData && giftData.ok === false)) {
+          const classified = classifyTelegramGiftError(giftData?.description || `HTTP ${giftResponse.status}`, botToken);
+          return res.status(502).json({
+            ok: false,
+            code: classified.code,
+            error: classified.message,
+            telegramGift: {
+              configured: true,
+              ok: false,
+              giftKey: resolvedGift.gift.key,
+              recipient,
+              code: classified.code,
+              error: classified.message
+            }
+          });
+        }
+
+        telegramGiftResult = {
+          configured: true,
+          ok: true,
+          giftKey: resolvedGift.gift.key,
+          giftId: resolvedGift.giftId,
+          recipient
+        };
+      } catch {
+        const msg = 'Не удалось связаться с Telegram Bot API (sendGift).';
+        return res.status(502).json({
+          ok: false,
+          code: 'network_error',
+          error: msg,
+          telegramGift: { configured: true, ok: false, giftKey: resolvedGift.gift.key, code: 'network_error', error: msg }
+        });
+      }
+    }
+
     const resendConfigured = Boolean(apiKey && toEmail);
     const telegramConfigured = Boolean(botToken && adminChatId);
 
     if (!resendConfigured && !telegramConfigured) {
+      if (isTelegramRealGift && telegramGiftResult?.ok) {
+        return res.status(200).json({
+          ok: true,
+          giftType: body.giftType,
+          telegramGift: telegramGiftResult
+        });
+      }
       return res.status(200).json({
         ok: true,
         simulated: true,
@@ -188,6 +377,15 @@ function createSendGiftHandler({ fetchImpl = fetch, env = process.env } = {}) {
       (channels.resend.configured && channels.resend.ok) ||
       (channels.telegram.configured && channels.telegram.ok);
 
+    if (isTelegramRealGift && telegramGiftResult?.ok) {
+      return res.status(200).json({
+        ok: true,
+        giftType: body.giftType,
+        telegramGift: telegramGiftResult,
+        channels
+      });
+    }
+
     if (anySucceeded) {
       return res.status(200).json({ ok: true, channels });
     }
@@ -207,5 +405,8 @@ export {
   escapeHtml,
   formatResendEmail,
   formatTelegramGiftMessage,
+  resolveTestGiftRecipientId,
+  classifyTelegramGiftError,
+  formatTelegramTestGiftText,
   createSendGiftHandler
 };

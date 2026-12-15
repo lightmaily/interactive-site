@@ -636,6 +636,8 @@ Object.assign(window.app, {
     document.getElementById('owner-quiz-save-btn').textContent = 'Опубликовать интерактив ✨';
     document.getElementById('owner-quiz-form').reset();
     document.getElementById('owner-quiz-author').value = this.state.username || '';
+    const timerSelect = document.getElementById('owner-quiz-timer');
+    if (timerSelect) timerSelect.value = '0';
     this.setOwnerCountControls(10);
     this.renderOwnerQuestionInputs([]);
     document.getElementById('creator-modal').classList.remove('hidden');
@@ -665,6 +667,12 @@ Object.assign(window.app, {
     document.getElementById('owner-quiz-badge').value = quiz.badge || '🍂 Осенний вечер';
     document.getElementById('owner-quiz-author').value = quiz.author || '';
     document.getElementById('owner-quiz-desc').value = quiz.description || '';
+    const timerSelect = document.getElementById('owner-quiz-timer');
+    if (timerSelect) {
+      const val = String(Number(quiz.timerSeconds) || 0);
+      const hasOpt = Array.from(timerSelect.options).some(o => o.value === val);
+      timerSelect.value = hasOpt ? val : '0';
+    }
 
     const qLen = this.getNormalizedOwnerCount(quiz.questions?.length || 10);
     this.setOwnerCountControls(qLen);
@@ -726,6 +734,7 @@ Object.assign(window.app, {
       badge: document.getElementById('owner-quiz-badge').value,
       author: (document.getElementById('owner-quiz-author').value.trim() || this.state.username || 'Гость').slice(0, 40),
       description: document.getElementById('owner-quiz-desc').value.trim(),
+      timerSeconds: Number(document.getElementById('owner-quiz-timer')?.value || 0),
       questions: this.readQuestionInputs('owner-q', count)
     };
 

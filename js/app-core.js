@@ -15,6 +15,11 @@ window.app = {
     quizStartTimeMs: null,
     quizElapsedSec: 0,
     timerIntervalId: null,
+    questionTimerIntervalId: null,
+    questionStartTimeMs: null,
+    questionAnswered: false,
+    runAnswers: [],
+    runScoreState: null,
     answerAdvanceTimerId: null,
     homeSearch: '',
     homeTagFilter: 'ALL',
@@ -422,9 +427,12 @@ window.app = {
     } catch {}
   },
 
-  async submitScoreToGlobal(quizId, name, score, total, date, mode = 'relaxed', durationSec = null) {
+  async submitScoreToGlobal(quizId, name, score, total, date, mode = 'relaxed', durationSec = null, answers = null) {
     try {
       const payload = { quizId, name, score, total, date, mode, durationSec };
+      if (Array.isArray(answers) && answers.length > 0) {
+        payload.answers = answers;
+      }
       if (this.state.telegramInitData) {
         payload.initData = this.state.telegramInitData;
       }
@@ -436,11 +444,144 @@ window.app = {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !Array.isArray(data.leaderboard)) return;
 
+      if (data.verifiedResult && this.renderResultScoreBreakdown) {
+        this.renderResultScoreBreakdown(data.verifiedResult);
+      }
       this.state.leaderboards[quizId] = data.leaderboard;
       this.saveLeaderboards();
       this.renderLeaderboard(quizId, 'results-leaderboard');
       this.renderHome();
     } catch {}
+  },
+
+  formatTelegramRecipientLabel(recipient) {
+    if (!recipient || !recipient.telegramId) return '';
+    const name = String(recipient.displayName || '').trim();
+    const handle = recipient.username ? `@${String(recipient.username).replace(/^@+/, '')}` : '';
+    const idTag = `tg:${recipient.telegramId}`;
+    if (name && handle && name !== handle) {
+      return `${name} (${handle} • ${idTag})`;
+    }
+    if (handle) {
+      return `${handle} (${idTag})`;
+    }
+    if (name) {
+      return `${name} (${idTag})`;
+    }
+    return idTag;
+  },
+
+  resetToDefaultSymbolicGift() {
+    const firstSymbolic = document.querySelector('#gift-form .gift-choice-btn[data-gift-type="symbolic"], #gift-form .gift-choice-btn:not([data-gift-type])');
+    if (firstSymbolic) {
+      this.selectGiftChoiceButton(firstSymbolic);
+    } else {
+      const giftEl = document.getElementById('selected-gift');
+      const typeEl = document.getElementById('selected-gift-type');
+      const keyEl = document.getElementById('selected-gift-key');
+      if (giftEl) giftEl.value = '☕ Какао';
+      if (typeEl) typeEl.value = 'symbolic';
+      if (keyEl) keyEl.value = '';
+    }
+  },
+
+  async fetchTelegramGiftCatalog(quizId = null) {
+    const section = document.getElementById('telegram-gifts-section');
+    try {
+      const targetQuizId = quizId || this.state.activeQuiz?.id || '';
+      const query = targetQuizId ? `?quizId=${encodeURIComponent(targetQuizId)}` : '';
+      const res = await fetch(`/api/telegram-gifts${query}`, { cache: 'no-store' });
+      if (!res.ok) {
+        section?.classList.add('hidden');
+        this.state.telegramGiftRecipient = null;
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      const recipient = data?.available && data?.recipient?.telegramId ? data.recipient : null;
+      const gifts = Array.isArray(data?.gifts) ? data.gifts : [];
+
+      this.state.telegramGiftRecipient = recipient;
+      if (!recipient || gifts.length === 0) {
+        section?.classList.add('hidden');
+        const currentType = document.getElementById('selected-gift-type')?.value;
+        if (currentType === 'telegram_test_gift' || currentType === 'telegram_gift') {
+          this.resetToDefaultSymbolicGift();
+        }
+        return;
+      }
+
+      const recipientLabelEl = document.getElementById('telegram-gift-recipient-label');
+      if (recipientLabelEl) {
+        recipientLabelEl.textContent = this.formatTelegramRecipientLabel(recipient);
+      }
+      this.renderTelegramGiftOptions(gifts);
+      section?.classList.remove('hidden');
+    } catch {
+      section?.classList.add('hidden');
+      this.state.telegramGiftRecipient = null;
+    }
+  },
+
+  renderTelegramGiftOptions(gifts) {
+    const container = document.getElementById('telegram-gifts-container');
+    if (!container || !Array.isArray(gifts) || gifts.length === 0) return;
+
+    const selectedType = document.getElementById('selected-gift-type')?.value || 'symbolic';
+    const selectedKey = document.getElementById('selected-gift-key')?.value || '';
+
+    container.innerHTML = gifts.map(gift => {
+      const giftType = 'telegram_gift';
+      const isSelected = (selectedType === 'telegram_gift' || selectedType === 'telegram_test_gift') && selectedKey === gift.key;
+      const starsTag = gift.stars ? `${gift.stars} ⭐` : 'Telegram';
+      return `
+        <button
+          type="button"
+          data-gift="${this.escapeHtml(gift.label)}"
+          data-gift-type="${giftType}"
+          data-gift-key="${this.escapeHtml(gift.key)}"
+          class="gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-2xl ${
+            isSelected
+              ? 'bg-sky-400/20 border border-sky-300/65 shadow-lg shadow-sky-950/30'
+              : 'bg-sky-500/[0.08] border border-sky-400/25 hover:border-sky-300/50'
+          } text-left cursor-pointer"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-bold text-sky-100">${this.escapeHtml(gift.label)}</span>
+            <span class="text-[11px] font-mono text-sky-300/80 shrink-0">${this.escapeHtml(starsTag)}</span>
+          </div>
+          <div class="text-[11px] text-sky-100/65 mt-0.5 leading-snug">
+            ${this.escapeHtml(gift.description || '')}
+          </div>
+        </button>
+      `;
+    }).join('');
+  },
+
+  selectGiftChoiceButton(btn) {
+    if (!btn) return;
+    const rawType = btn.dataset.giftType || 'symbolic';
+    const isRealGift = rawType === 'telegram_test_gift' || rawType === 'telegram_gift';
+    document.querySelectorAll('.gift-choice-btn').forEach(b => {
+      const bType = b.dataset.giftType || 'symbolic';
+      if (bType === 'telegram_test_gift' || bType === 'telegram_gift') {
+        b.className = 'gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-2xl bg-sky-500/[0.08] border border-sky-400/25 hover:border-sky-300/50 text-left cursor-pointer';
+      } else {
+        b.className = 'gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer';
+      }
+    });
+    if (isRealGift) {
+      btn.className = 'gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-2xl bg-sky-400/20 border border-sky-300/65 shadow-lg shadow-sky-950/30 text-left cursor-pointer';
+    } else {
+      btn.className = 'gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-amber-400/16 border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-semibold text-center cursor-pointer';
+    }
+    document.getElementById('selected-gift').value = btn.dataset.gift;
+    const typeInput = document.getElementById('selected-gift-type');
+    if (typeInput) typeInput.value = isRealGift ? rawType : 'symbolic';
+    const keyInput = document.getElementById('selected-gift-key');
+    if (keyInput) keyInput.value = isRealGift ? (btn.dataset.giftKey || 'test_gift') : '';
+    const statusBanner = document.getElementById('gift-status-banner');
+    if (statusBanner) statusBanner.classList.add('hidden');
+    this.triggerHaptic('selection');
   },
 
   bindEvents() {
@@ -496,15 +637,9 @@ window.app = {
       });
     });
 
-    document.querySelectorAll('.gift-choice-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.gift-choice-btn').forEach(b => {
-          b.className = 'gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer';
-        });
-        btn.className = 'gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-amber-400/16 border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-semibold text-center cursor-pointer';
-        document.getElementById('selected-gift').value = btn.dataset.gift;
-        this.triggerHaptic('selection');
-      });
+    document.getElementById('gift-form')?.addEventListener('click', e => {
+      const btn = e.target.closest?.('.gift-choice-btn');
+      if (btn) this.selectGiftChoiceButton(btn);
     });
 
     document.getElementById('gift-form')?.addEventListener('submit', async e => {
@@ -555,6 +690,7 @@ window.app = {
     this.verifyOwnerSession();
     this.fetchGlobalQuizzes();
     this.fetchGlobalLeaderboards();
+    this.fetchTelegramGiftCatalog();
 
     const webApp = this.getTelegramWebApp();
     const hasTelegramInitData = Boolean(

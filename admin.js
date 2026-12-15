@@ -548,6 +548,7 @@ const adminApp = {
           badge: document.getElementById('adm-q-badge').value,
           author: 'Iakov',
           description: document.getElementById('adm-q-desc').value.trim(),
+          timerSeconds: Number(document.getElementById('adm-q-timer')?.value || 0),
           questions
         }
       })

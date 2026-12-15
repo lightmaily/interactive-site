@@ -695,6 +695,39 @@ body.tg-webapp #creator-modal > div > div:first-child {
   padding-top: max(0.75rem, var(--cozy-safe-top));
 }
 
+/* Per-question countdown timer bar & urgency states */
+.quiz-timer-fill {
+  background: linear-gradient(90deg, #38bdf8 0%, #fbbf24 100%);
+  transition: width 120ms linear, background-color 200ms ease;
+}
+
+.quiz-timer-wrap--warn .quiz-timer-fill {
+  background: linear-gradient(90deg, #f59e0b 0%, #fb923c 100%);
+}
+
+.quiz-timer-wrap--urgent .quiz-timer-fill {
+  background: linear-gradient(90deg, #fb7185 0%, #ef4444 100%);
+}
+
+.quiz-timer-wrap--urgent #question-timer-label {
+  color: #fda4af;
+  animation: timerUrgentPulse 0.65s ease-in-out infinite;
+}
+
+@keyframes timerUrgentPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.04); }
+}
+
+@keyframes bonusPopIn {
+  0% { opacity: 0; transform: translateY(6px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.bonus-pop {
+  animation: bonusPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .particle,
   .mobile-sheet-card,
@@ -702,7 +735,9 @@ body.tg-webapp #creator-modal > div > div:first-child {
   .garland-bulb--current .garland-glass,
   .garland-bulb--just-lit .garland-glass,
   .garland-bulb--mistake,
-  .garland-bulb--mistake .garland-glass {
+  .garland-bulb--mistake .garland-glass,
+  .quiz-timer-wrap--urgent #question-timer-label,
+  .bonus-pop {
     animation: none !important;
     transition: none !important;
   }

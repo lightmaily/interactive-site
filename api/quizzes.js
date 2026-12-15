@@ -1,4 +1,7 @@
 import { getData, setData, getStorageStatus, verifyAdminPasscode, withStorageLock } from './_storage.js';
+import '../js/quiz-scoring-model.js';
+import { verifyTelegramInitData } from './telegram-auth.js';
+import { normalizeTelegramUserId, normalizeTelegramUsername } from './_telegram-gifts.js';
 import {
   hashToken,
   isInviteRevoked,
@@ -7,12 +10,14 @@ import {
   verifyTelegramBindingForInvite
 } from './invites.js';
 
-function sanitizeQuizPayload(rawQuiz, existingQuiz = null) {
+function sanitizeQuizPayload(rawQuiz, existingQuiz = null, { verifiedTelegramUser = null, isAdmin = false } = {}) {
   const title = String(rawQuiz.title || '').trim().slice(0, 120);
   const badge = String(rawQuiz.badge || '🍂 Осенний вечер').trim().slice(0, 50);
   const description = String(rawQuiz.description || '').trim().slice(0, 400);
   const author = String(rawQuiz.author || (existingQuiz && existingQuiz.author) || 'Iakov').trim().slice(0, 40);
-  const timerSeconds = Math.max(0, Math.min(180, Number(rawQuiz.timerSeconds) || 0));
+  const timerSeconds = globalThis.QuizScoringModel.normalizeTimerSeconds(
+    rawQuiz.timerSeconds !== undefined ? rawQuiz.timerSeconds : (existingQuiz ? existingQuiz.timerSeconds : 0)
+  );
 
   if (!title || !description) {
     return { error: 'Заполните название и описание интерактива' };
@@ -44,6 +49,23 @@ function sanitizeQuizPayload(rawQuiz, existingQuiz = null) {
     questions.push({ q, options: opts, correct });
   }
 
+  let authorTelegramId = existingQuiz?.authorTelegramId || null;
+  let authorTelegramUsername = existingQuiz?.authorTelegramUsername || null;
+  let authorTelegramName = existingQuiz?.authorTelegramName || null;
+
+  if (verifiedTelegramUser?.telegramId) {
+    if (!authorTelegramId || String(authorTelegramId) === String(verifiedTelegramUser.telegramId)) {
+      authorTelegramId = String(verifiedTelegramUser.telegramId);
+      authorTelegramUsername = verifiedTelegramUser.telegramUsername || null;
+      authorTelegramName = verifiedTelegramUser.displayName || null;
+    }
+  } else if (isAdmin && rawQuiz.authorTelegramId !== undefined) {
+    const adminTgId = normalizeTelegramUserId(rawQuiz.authorTelegramId);
+    authorTelegramId = adminTgId || null;
+    authorTelegramUsername = adminTgId ? normalizeTelegramUsername(rawQuiz.authorTelegramUsername) : null;
+    authorTelegramName = adminTgId ? (String(rawQuiz.authorTelegramName || author || '').trim().slice(0, 60) || null) : null;
+  }
+
   return {
     quiz: {
       id: existingQuiz ? existingQuiz.id : (String(rawQuiz.id || '').trim() || `quiz-${Date.now()}`),
@@ -51,6 +73,9 @@ function sanitizeQuizPayload(rawQuiz, existingQuiz = null) {
       badge,
       description,
       author,
+      authorTelegramId,
+      authorTelegramUsername,
+      authorTelegramName,
       timerSeconds,
       hidden: existingQuiz ? Boolean(existingQuiz.hidden) : false,
       createdAt: existingQuiz ? existingQuiz.createdAt : (rawQuiz.createdAt || new Date().toISOString()),
@@ -100,7 +125,13 @@ export default async function handler(req, res) {
       }
     }
 
-    const parsed = sanitizeQuizPayload(body.quiz || {});
+    let verifiedTelegramUser = null;
+    if (typeof body.initData === 'string' && body.initData.trim().length > 0) {
+      const tgResult = verifyTelegramInitData(body.initData);
+      if (tgResult.ok) verifiedTelegramUser = tgResult.user;
+    }
+
+    const parsed = sanitizeQuizPayload(body.quiz || {}, null, { verifiedTelegramUser, isAdmin });
     if (parsed.error) {
       return res.status(400).json({ error: parsed.error });
     }
@@ -242,7 +273,13 @@ export default async function handler(req, res) {
       });
     }
 
-    const parsed = sanitizeQuizPayload(rawQuiz, existing);
+    let verifiedTelegramUser = null;
+    if (typeof body.initData === 'string' && body.initData.trim().length > 0) {
+      const tgResult = verifyTelegramInitData(body.initData);
+      if (tgResult.ok) verifiedTelegramUser = tgResult.user;
+    }
+
+    const parsed = sanitizeQuizPayload(rawQuiz, existing, { verifiedTelegramUser, isAdmin });
     if (parsed.error) {
       return res.status(400).json({ error: parsed.error });
     }
