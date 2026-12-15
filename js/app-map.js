@@ -1,4 +1,127 @@
+const GARLAND_BULB_PALETTE = [
+  { color: '#f59e0b', core: '#fef3c7', glow: 'rgba(251, 191, 36, 0.72)' },
+  { color: '#fbbf24', core: '#fffbeb', glow: 'rgba(253, 224, 71, 0.72)' },
+  { color: '#fb7185', core: '#ffe4e6', glow: 'rgba(251, 113, 133, 0.65)' },
+  { color: '#34d399', core: '#d1fae5', glow: 'rgba(52, 211, 153, 0.62)' },
+  { color: '#fb923c', core: '#ffedd5', glow: 'rgba(251, 146, 60, 0.70)' }
+];
+
 Object.assign(window.app, {
+  getGarlandRows(bulbs, isMobile = false) {
+    const list = Array.isArray(bulbs) ? bulbs : [];
+    const total = list.length;
+    if (total === 0) return [];
+
+    const maxPerRow = isMobile ? 10 : 15;
+    const rowCount = Math.max(1, Math.ceil(total / maxPerRow));
+    const baseSize = Math.floor(total / rowCount);
+    const extra = total % rowCount;
+
+    const rows = [];
+    let offset = 0;
+    for (let r = 0; r < rowCount; r += 1) {
+      const size = baseSize + (r < extra ? 1 : 0);
+      rows.push(list.slice(offset, offset + size));
+      offset += size;
+    }
+    return rows;
+  },
+
+  buildGarlandMarkup(garlandState, options = {}) {
+    const model = window.GarlandModel;
+    if (!model) return '';
+
+    const bulbs = model.getGarlandBulbs(garlandState);
+    const progress = model.getGarlandProgress(garlandState);
+    const isMobile = typeof options.isMobile === 'boolean' ? options.isMobile : window.innerWidth < 640;
+    const animate = Boolean(options.animate);
+    const outcome = options.outcome || garlandState?.lastOutcome || null;
+
+    let justLitIndex = -1;
+    let mistakeIndex = -1;
+
+    if (animate && outcome === 'correct' && progress.litCount > 0) {
+      justLitIndex = progress.litCount - 1;
+    } else if (animate && outcome === 'wrong') {
+      if (typeof garlandState?.activeIndex === 'number') {
+        mistakeIndex = garlandState.activeIndex;
+      } else {
+        mistakeIndex = progress.litCount < progress.totalBulbs
+          ? progress.litCount
+          : progress.totalBulbs - 1;
+      }
+    }
+
+    const rows = this.getGarlandRows(bulbs, isMobile);
+    const maxSag = isMobile ? 7 : 9;
+
+    const rowsHtml = rows.map(row => {
+      const isDense = isMobile ? row.length >= 8 : row.length > 12;
+      const bulbsHtml = row.map((bulb, posIdx) => {
+        const u = (posIdx + 1) / (row.length + 1);
+        const sagPx = Math.round(4 * u * (1 - u) * maxSag * 10) / 10;
+        const palette = GARLAND_BULB_PALETTE[bulb.index % GARLAND_BULB_PALETTE.length];
+
+        const classes = ['garland-bulb', `garland-bulb--${bulb.state}`];
+        if (bulb.index === justLitIndex) classes.push('garland-bulb--just-lit');
+        if (bulb.index === mistakeIndex) classes.push('garland-bulb--mistake');
+
+        const styleVars = bulb.state === model.BULB_STATES.LIT
+          ? `--bulb-color:${palette.color};--bulb-core:${palette.core};--bulb-glow:${palette.glow};`
+          : '';
+
+        return `
+          <div class="garland-bulb-slot" style="--bulb-sag:${sagPx}px;">
+            <span
+              class="${classes.join(' ')}"
+              data-bulb-index="${bulb.index}"
+              data-bulb-state="${bulb.state}"
+              ${styleVars ? `style="${styleVars}"` : ''}
+              aria-hidden="true"
+            >
+              <span class="garland-socket"></span>
+              <span class="garland-glass">
+                <span class="garland-highlight"></span>
+              </span>
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="garland-row${isDense ? ' garland-row--dense' : ''}">
+          <svg class="garland-wire" viewBox="0 0 1000 32" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M 0 4 Q 500 28 1000 4" fill="none" stroke="rgba(180, 140, 100, 0.42)" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+          <div class="garland-bulbs">${bulbsHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    const ariaLabel = `Гирлянда: зажжено ${progress.litCount} из ${progress.totalBulbs}`;
+    return `<div class="garland-rows" role="img" aria-label="${this.escapeHtml(ariaLabel)}">${rowsHtml}</div>`;
+  },
+
+  renderGarland(options = {}) {
+    const model = window.GarlandModel;
+    if (!model) return;
+
+    const total = this.state.activeQuiz ? this.state.activeQuiz.questions.length : 10;
+    if (!this.state.garlandState) {
+      this.state.garlandState = model.createGarlandState(total);
+    }
+
+    const progress = model.getGarlandProgress(this.state.garlandState);
+    const counterEl = document.getElementById('garland-counter');
+    if (counterEl) {
+      counterEl.textContent = `Зажжено: ${progress.litCount} из ${progress.totalBulbs}`;
+    }
+
+    const stage = document.getElementById('quiz-garland-stage');
+    if (!stage) return;
+    stage.innerHTML = this.buildGarlandMarkup(this.state.garlandState, options);
+  },
+
   getMapWaypoints(total, isMobile) {
     const pts = [];
     for (let s = 0; s <= total; s++) {
@@ -32,230 +155,8 @@ Object.assign(window.app, {
     return pts;
   },
 
-  renderJourneyMap() {
-    const total = this.state.activeQuiz ? this.state.activeQuiz.questions.length : 10;
-    const svg = document.getElementById('journey-map-svg');
-    if (!svg) return;
-
-    const hillsLayer = document.getElementById('map-hills-layer');
-    const masksLayer = document.getElementById('map-masks-layer');
-    const guidesLayer = document.getElementById('map-guides-layer');
-    const pathsLayer = document.getElementById('map-paths-layer');
-    const nodesLayer = document.getElementById('map-nodes-layer');
-    const traveler = document.getElementById('map-traveler');
-    const starsLayer = document.getElementById('map-stars-layer');
-    const mountainsLayer = document.getElementById('map-mountains-layer');
-
-    const isMobile = window.innerWidth < 768;
-    const vbW = isMobile ? 420 : 1200;
-    const vbH = isMobile ? 560 : 460;
-    svg.setAttribute('viewBox', `0 0 ${vbW} ${vbH}`);
-
-    const skyRect = svg.querySelector('rect');
-    if (skyRect) {
-      skyRect.setAttribute('width', String(vbW));
-      skyRect.setAttribute('height', String(vbH));
-    }
-
-    if (starsLayer) {
-      starsLayer.innerHTML = isMobile
-        ? `
-          <circle cx="55" cy="48" r="2" fill="#fde68a" class="winter-star" />
-          <circle cx="155" cy="34" r="1.7" fill="#fef3c7" class="winter-star" style="animation-delay:0.7s" />
-          <circle cx="265" cy="56" r="2.1" fill="#fde047" class="winter-star" style="animation-delay:1.3s" />
-          <circle cx="365" cy="42" r="1.8" fill="#fef9c3" class="winter-star" style="animation-delay:0.4s" />
-        `
-        : `
-          <circle cx="150" cy="64" r="2.2" fill="#fde68a" class="winter-star" />
-          <circle cx="340" cy="48" r="1.8" fill="#fef3c7" class="winter-star" style="animation-delay:0.7s" />
-          <circle cx="520" cy="74" r="2.4" fill="#fde047" class="winter-star" style="animation-delay:1.3s" />
-          <circle cx="690" cy="42" r="2" fill="#fef9c3" class="winter-star" style="animation-delay:0.4s" />
-          <circle cx="860" cy="68" r="2.3" fill="#fde68a" class="winter-star" style="animation-delay:1.9s" />
-        `;
-    }
-
-    if (mountainsLayer) {
-      mountainsLayer.innerHTML = isMobile
-        ? `
-          <polygon points="-20,335 105,195 235,335" fill="url(#mountainPeakFar)" opacity="0.72" />
-          <polygon points="105,195 72,228 94,238 105,226 122,238 142,226" fill="url(#snowCapGrad)" />
-          <polygon points="155,340 295,175 445,340" fill="url(#mountainPeakNear)" opacity="0.78" />
-          <polygon points="295,175 256,212 278,222 295,208 315,222 336,210" fill="url(#snowCapGrad)" />
-        `
-        : `
-          <polygon points="80,255 270,92 475,255" fill="url(#mountainPeakFar)" opacity="0.78" />
-          <polygon points="270,92 225,132 252,144 270,130 292,145 316,130" fill="url(#snowCapGrad)" />
-          <polygon points="360,255 585,78 825,255" fill="url(#mountainPeakNear)" opacity="0.82" />
-          <polygon points="585,78 532,122 562,135 585,118 612,136 640,120" fill="url(#snowCapGrad)" />
-          <polygon points="690,255 895,104 1125,255" fill="url(#mountainPeakFar)" opacity="0.76" />
-          <polygon points="895,104 850,140 876,152 895,136 918,153 942,138" fill="url(#snowCapGrad)" />
-        `;
-    }
-
-    if (hillsLayer) {
-      hillsLayer.innerHTML = isMobile
-        ? `
-          <path d="M 0 345 Q 140 285, 420 330 L 420 560 L 0 560 Z" fill="url(#hillBack)" />
-          <path d="M 0 435 Q 220 385, 420 425 L 420 560 L 0 560 Z" fill="url(#hillFront)" />
-        `
-        : `
-          <path d="M 0 300 Q 260 180, 580 275 T 1200 210 L 1200 460 L 0 460 Z" fill="url(#hillBack)" />
-          <path d="M 0 385 Q 360 300, 750 375 T 1200 320 L 1200 460 L 0 460 Z" fill="url(#hillFront)" />
-        `;
-      hillsLayer.querySelectorAll('path, polygon, rect, ellipse').forEach((el, idx) => {
-        if (idx >= 2) el.setAttribute('fill', idx % 2 === 0 ? 'url(#hillBack)' : 'url(#hillFront)');
-        el.style.opacity = idx === 0 ? '0.96' : '1';
-      });
-    }
-
-    const waypoints = this.getMapWaypoints(total, isMobile);
-    const getCoords = (step, lane) => {
-      const safeIdx = Math.min(step, waypoints.length - 1);
-      return lane === 'detour' ? waypoints[safeIdx].detour : waypoints[safeIdx].main;
-    };
-
-    const buildCurveD = (p1, p2, lane) => {
-      const isDetour = lane === 'detour';
-      const ctrlX = isMobile
-        ? (isDetour ? (p2.x > 210 ? p2.x + 26 : p2.x - 26) : (p1.x + p2.x) / 2)
-        : (p1.x + p2.x) / 2;
-      const ctrlY = isMobile
-        ? (p1.y + p2.y) / 2
-        : (isDetour ? Math.max(p1.y, p2.y) + 22 : Math.min(p1.y, p2.y) - 22);
-      return `M ${p1.x} ${p1.y} Q ${ctrlX} ${ctrlY}, ${p2.x} ${p2.y}`;
-    };
-
-    const history = this.state.routeHistory.length ? this.state.routeHistory : [{ step: 0, lane: 'main' }];
-    const latestNode = history[history.length - 1];
-    const currentPos = getCoords(latestNode.step, latestNode.lane);
-
-    if (latestNode.step < total) {
-      const nextStep = latestNode.step + 1;
-      const mainBranchD = buildCurveD(currentPos, getCoords(nextStep, 'main'), 'main');
-      const detourBranchD = buildCurveD(currentPos, getCoords(nextStep, 'detour'), 'detour');
-
-      masksLayer.innerHTML = `
-        <mask id="mask-branch-main"><path d="${mainBranchD}" fill="none" stroke="white" stroke-width="14" class="js-animated-stroke branch-sprout" /></mask>
-        <mask id="mask-branch-detour"><path d="${detourBranchD}" fill="none" stroke="white" stroke-width="14" class="js-animated-stroke branch-sprout" /></mask>
-      `;
-      guidesLayer.innerHTML = `
-        <path d="${detourBranchD}" mask="url(#mask-branch-detour)" fill="none" stroke="rgba(56, 189, 248, 0.6)" stroke-width="4" stroke-dasharray="7 7" stroke-linecap="round" />
-        <path d="${mainBranchD}" mask="url(#mask-branch-main)" fill="none" stroke="rgba(251, 191, 36, 0.7)" stroke-width="4.5" stroke-dasharray="8 7" stroke-linecap="round" />
-      `;
-    } else {
-      masksLayer.innerHTML = '';
-      guidesLayer.innerHTML = '';
-    }
-
-    let pathsHtml = '';
-    for (let i = 1; i < history.length; i++) {
-      const prev = getCoords(history[i - 1].step, history[i - 1].lane);
-      const curr = getCoords(history[i].step, history[i].lane);
-      const lane = history[i].lane;
-      const strokeColor = lane === 'detour' ? '#38bdf8' : '#fbbf24';
-      const isNewest = i === history.length - 1;
-      pathsHtml += `<path d="${buildCurveD(prev, curr, lane)}" ${isNewest ? 'class="js-animated-stroke path-draw-active"' : ''} fill="none" stroke="${strokeColor}" stroke-width="6.5" stroke-linecap="round" />`;
-    }
-    pathsLayer.innerHTML = pathsHtml;
-
-    const nodeR = isMobile ? 13 : 14;
-    const nextCandidateStep = latestNode.step + 1;
-    let nodesHtml = '';
-
-    for (let s = 0; s <= total; s++) {
-      const label = s === 0 ? '★' : String(s);
-      const hit = history.find(h => h.step === s);
-      if (hit) {
-        const pos = getCoords(s, hit.lane);
-        const fill = hit.lane === 'detour' ? '#38bdf8' : '#fbbf24';
-        nodesHtml += `<circle cx="${pos.x}" cy="${pos.y}" r="${nodeR}" fill="${fill}" stroke="#1c120d" stroke-width="3.5" /><text x="${pos.x}" y="${pos.y + 4.5}" text-anchor="middle" fill="#1c120d" font-size="12" font-weight="bold">${label}</text>`;
-      } else if (s === nextCandidateStep) {
-        const mPos = getCoords(s, 'main');
-        const dPos = getCoords(s, 'detour');
-        nodesHtml += `
-          <circle cx="${mPos.x}" cy="${mPos.y}" r="${nodeR - 1}" fill="#292524" stroke="#fbbf24" stroke-width="2.5" />
-          <text x="${mPos.x}" y="${mPos.y + 4}" text-anchor="middle" fill="#fef3c7" font-size="11" font-weight="700">${label}</text>
-          <circle cx="${dPos.x}" cy="${dPos.y}" r="${nodeR - 3}" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5" />
-          <text x="${dPos.x}" y="${dPos.y + 3.5}" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="600">${label}</text>
-        `;
-      } else {
-        const pos = getCoords(s, 'main');
-        nodesHtml += `<circle cx="${pos.x}" cy="${pos.y}" r="${nodeR - 3}" fill="#292524" stroke="#f59e0b" stroke-width="2" opacity="0.7" /><text x="${pos.x}" y="${pos.y + 3.5}" text-anchor="middle" fill="#fef3c7" font-size="10" font-weight="700" opacity="0.85">${label}</text>`;
-      }
-    }
-    nodesLayer.innerHTML = nodesHtml;
-
-    if (traveler) {
-      traveler.style.left = `${(currentPos.x / vbW) * 100}%`;
-      traveler.style.top = `${(currentPos.y / vbH) * 100}%`;
-    }
-
-    this.animateStrokesAndProps(svg, pathsLayer, vbW);
-  },
-
-  animateStrokesAndProps(svg, pathsLayer, vbW) {
-    if (pathsLayer) {
-      pathsLayer.querySelectorAll('path, line, polyline').forEach(el => {
-        el.classList.add('path-animated');
-        el.style.animationPlayState = 'running';
-      });
-    }
-
-    svg.querySelectorAll('.js-animated-stroke').forEach(pathEl => {
-      try {
-        const shouldAnimate =
-          pathEl.classList.contains('path-draw-active') ||
-          pathEl.classList.contains('branch-sprout');
-        if (!shouldAnimate) {
-          pathEl.style.strokeDasharray = 'none';
-          pathEl.style.strokeDashoffset = '0';
-          return;
-        }
-        const len = pathEl.getTotalLength();
-        if (!len || !isFinite(len)) return;
-        pathEl.style.strokeDasharray = `${len}`;
-        pathEl.style.strokeDashoffset = `${len}`;
-        if (typeof pathEl.animate === 'function') {
-          const anim = pathEl.animate(
-            [{ strokeDashoffset: String(len) }, { strokeDashoffset: '0' }],
-            { duration: 550, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
-          );
-          anim.onfinish = () => {
-            pathEl.style.strokeDasharray = 'none';
-            pathEl.style.strokeDashoffset = '0';
-          };
-        } else {
-          pathEl.style.strokeDasharray = 'none';
-          pathEl.style.strokeDashoffset = '0';
-        }
-      } catch {}
-    });
-
-    const isNarrow = vbW < 600;
-    const cabin = document.getElementById('festive-cabin');
-    const treeGroup = document.getElementById('festive-tree-group');
-
-    if (cabin) {
-      cabin.setAttribute('transform', isNarrow ? 'translate(72, 295) scale(0.95)' : 'translate(835, 224) scale(1.55)');
-    }
-
-    if (treeGroup) {
-      const scale = isNarrow ? 0.95 : 1.6;
-      const total = this.state.activeQuiz?.questions?.length || 10;
-      const finalText = Array.from(document.querySelectorAll('#map-nodes-layer text'))
-        .find(t => (t.textContent || '').trim() === String(total));
-
-      let anchor = isNarrow ? { x: 210, y: 75 } : { x: 1130, y: 105 };
-      if (finalText) {
-        const x = parseFloat(finalText.getAttribute('x'));
-        const y = parseFloat(finalText.getAttribute('y'));
-        if (!isNaN(x) && !isNaN(y)) anchor = { x, y: y - 4 };
-      }
-
-      const treeX = Math.min(vbW - 45, Math.max(150, anchor.x));
-      const treeY = anchor.y + 10 * scale - 10;
-      treeGroup.setAttribute('transform', `translate(${treeX.toFixed(1)}, ${treeY.toFixed(1)}) scale(${scale})`);
-    }
+  renderJourneyMap(options = {}) {
+    this.renderGarland({ animate: false, ...options });
   },
 
   formatStepsCount(count) {
@@ -305,46 +206,13 @@ Object.assign(window.app, {
 
   renderFinalMapPreview() {
     const preview = document.getElementById('final-map-preview');
-    const sourceSvg = document.getElementById('journey-map-svg');
-    if (!preview || !sourceSvg) return;
+    const model = window.GarlandModel;
+    if (!preview || !model) return;
 
-    const cloned = sourceSvg.cloneNode(true);
-    cloned.removeAttribute('id');
-    cloned.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-    cloned.style.display = 'block';
-    cloned.style.width = '100%';
-    cloned.style.height = 'auto';
-
-    cloned.querySelectorAll('.js-animated-stroke').forEach(el => {
-      el.style.strokeDasharray = 'none';
-      el.style.strokeDashoffset = '0';
-    });
-
-    const skyRect = cloned.querySelector('rect');
-    if (skyRect) {
-      skyRect.setAttribute('fill', '#1a243b');
-      skyRect.style.opacity = '1';
-    }
-
-    cloned.querySelectorAll('#map-mountains-layer polygon').forEach((poly, idx) => {
-      poly.style.opacity = '0.9';
-      poly.setAttribute('fill', idx % 2 === 1 ? '#f1f5f9' : '#3b4d6b');
-    });
-
-    cloned.querySelectorAll('#map-hills-layer path').forEach((hp, idx) => {
-      hp.style.opacity = '1';
-      hp.setAttribute('fill', idx === 0 ? '#e2e8f0' : '#f8fafc');
-    });
-
-    const cabinEl = cloned.querySelector('#festive-cabin');
-    if (cabinEl) {
-      cabinEl.style.opacity = '1';
-      cabinEl.querySelector('rect[fill*="cabinWallGrad"]')?.setAttribute('fill', '#6b3416');
-      cabinEl.querySelector('path[fill*="cabinSnowRoof"]')?.setAttribute('fill', '#f8fafc');
-    }
-
-    preview.innerHTML = '';
-    preview.appendChild(cloned);
+    const total = this.state.activeQuiz ? this.state.activeQuiz.questions.length : 10;
+    const state = this.state.garlandState || model.createGarlandState(total);
+    const markup = this.buildGarlandMarkup(state, { animate: false });
+    preview.innerHTML = `<div class="garland-stage garland-stage--preview">${markup}</div>`;
   },
 
   downloadRouteMap() {

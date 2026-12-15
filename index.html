@@ -527,8 +527,39 @@
       </div>
     </section>
 
-    <section id="view-quiz" class="hidden space-y-4 sm:space-y-6">
-      <div class="cozy-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 space-y-3 sm:space-y-4">
+    <section id="view-quiz" class="hidden space-y-3 sm:space-y-5">
+      <div class="garland-card cozy-card rounded-2xl sm:rounded-3xl px-3 py-2.5 sm:px-5 sm:py-4 space-y-2 sm:space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <h3 class="font-serif text-sm sm:text-base font-bold text-amber-200 whitespace-nowrap">
+              ✨ <span class="sm:hidden">Гирлянда</span><span class="hidden sm:inline">Праздничная гирлянда</span>
+            </h3>
+            <span
+              id="garland-counter"
+              aria-live="polite"
+              class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-[11px] sm:text-xs font-semibold text-amber-300 whitespace-nowrap"
+            >
+              Зажжено: 0 из 10
+            </span>
+          </div>
+          <button
+            type="button"
+            onclick="app.showHome()"
+            class="min-h-[36px] sm:min-h-0 px-2 py-1 rounded-lg text-xs text-amber-200/75 hover:text-amber-200 hover:bg-amber-500/10 transition cursor-pointer whitespace-nowrap"
+          >
+            Выйти на главную
+          </button>
+        </div>
+
+        <div
+          id="quiz-garland-stage"
+          role="region"
+          aria-label="Праздничная гирлянда прогресса"
+          class="garland-stage"
+        ></div>
+      </div>
+
+      <div class="quiz-question-card cozy-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 space-y-3 sm:space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-xs sm:text-sm text-amber-200/80">
           <span id="quiz-progress-text" class="font-semibold text-amber-300"></span>
           <div class="flex items-center gap-1.5 sm:gap-2">
@@ -539,154 +570,6 @@
 
         <h2 id="question-text" class="font-serif text-lg sm:text-2xl leading-snug font-bold text-amber-100"></h2>
         <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 pt-0.5 sm:pt-1"></div>
-      </div>
-
-      <div class="cozy-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 space-y-2.5 sm:space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="font-serif text-base sm:text-lg font-bold text-amber-200">🗺️ Карта пути</h3>
-          <button
-            type="button"
-            onclick="app.showHome()"
-            class="min-h-[36px] sm:min-h-0 px-2 py-1 rounded-lg text-xs text-amber-200/70 hover:text-amber-200 transition cursor-pointer"
-          >
-            Выйти на главную
-          </button>
-        </div>
-
-        <div class="relative w-full rounded-2xl overflow-hidden border border-amber-500/25 shadow-inner" style="background: linear-gradient(180deg, #1b2438 0%, #272233 58%, #342118 100%);">
-          <svg id="journey-map-svg" viewBox="0 0 1200 460" class="w-full h-auto block">
-            <defs>
-              <linearGradient id="skyTwilight" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#1a243b" />
-                <stop offset="55%" stop-color="#2b2336" />
-                <stop offset="100%" stop-color="#3b2419" />
-              </linearGradient>
-              <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#f8fafc" />
-                <stop offset="65%" stop-color="#e2e8f0" />
-                <stop offset="100%" stop-color="#cbd5e1" />
-              </linearGradient>
-              <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#ffffff" />
-                <stop offset="65%" stop-color="#f1f5f9" />
-                <stop offset="100%" stop-color="#dce5ef" />
-              </linearGradient>
-              <radialGradient id="warmLampAura" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#fde68a" stop-opacity="0.65" />
-                <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.22" />
-                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
-              </radialGradient>
-              <linearGradient id="mountainPeakFar" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#3b4d6b" />
-                <stop offset="100%" stop-color="#222a3d" />
-              </linearGradient>
-              <linearGradient id="mountainPeakNear" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#495b7a" />
-                <stop offset="100%" stop-color="#272c3d" />
-              </linearGradient>
-              <linearGradient id="snowCapGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.92" />
-                <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0.45" />
-              </linearGradient>
-              <linearGradient id="cabinWallGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#7c3f1d" />
-                <stop offset="100%" stop-color="#4e250f" />
-              </linearGradient>
-              <linearGradient id="cabinSnowRoof" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#fef9c3" />
-                <stop offset="100%" stop-color="#e2e8f0" />
-              </linearGradient>
-            </defs>
-            <rect width="1200" height="460" fill="url(#skyTwilight)" />
-
-            <g id="map-stars-layer" pointer-events="none">
-              <circle cx="150" cy="64" r="2.2" fill="#fde68a" class="winter-star" />
-              <circle cx="340" cy="48" r="1.8" fill="#fef3c7" class="winter-star" style="animation-delay:0.7s" />
-              <circle cx="520" cy="74" r="2.4" fill="#fde047" class="winter-star" style="animation-delay:1.3s" />
-              <circle cx="690" cy="42" r="2" fill="#fef9c3" class="winter-star" style="animation-delay:0.4s" />
-              <circle cx="860" cy="68" r="2.3" fill="#fde68a" class="winter-star" style="animation-delay:1.9s" />
-            </g>
-
-            <g id="map-mountains-layer" pointer-events="none">
-              <polygon points="80,255 270,92 475,255" fill="url(#mountainPeakFar)" opacity="0.78" />
-              <polygon points="270,92 225,132 252,144 270,130 292,145 316,130" fill="url(#snowCapGrad)" />
-
-              <polygon points="360,255 585,78 825,255" fill="url(#mountainPeakNear)" opacity="0.82" />
-              <polygon points="585,78 532,122 562,135 585,118 612,136 640,120" fill="url(#snowCapGrad)" />
-
-              <polygon points="690,255 895,104 1125,255" fill="url(#mountainPeakFar)" opacity="0.76" />
-              <polygon points="895,104 850,140 876,152 895,136 918,153 942,138" fill="url(#snowCapGrad)" />
-            </g>
-
-            <g id="map-hills-layer">
-              <path
-                d="M 0 388 C 240 342, 465 316, 705 278 C 885 248, 1025 218, 1200 185 L 1200 460 L 0 460 Z"
-                fill="url(#hillBack)"
-              />
-              <path
-                d="M 0 426 C 280 392, 560 370, 840 352 C 990 342, 1100 334, 1200 328 L 1200 460 L 0 460 Z"
-                fill="url(#hillFront)"
-              />
-            </g>
-
-            <g id="map-hill-snow-layer" pointer-events="none"></g>
-
-            <g id="map-decor-layer" pointer-events="none">
-              <g id="festive-cabin" transform="translate(835, 224) scale(1.55)">
-                <ellipse cx="4" cy="55" rx="46" ry="9" fill="#f1f5f9" />
-                <ellipse cx="4" cy="57" rx="52" ry="5" fill="#94a3b8" opacity="0.45" />
-                <circle cx="24" cy="-16" r="6" fill="#fef3c7" class="smoke-puff" />
-                <circle cx="28" cy="-24" r="8" fill="#f8fafc" class="smoke-puff smoke-puff-2" />
-                <circle cx="32" cy="-33" r="10" fill="#fde68a" class="smoke-puff smoke-puff-3" />
-                <rect x="18" y="-6" width="10" height="22" rx="2" fill="#5c2c16" />
-                <rect x="-26" y="14" width="64" height="40" rx="4" fill="url(#cabinWallGrad)" stroke="#3b1b0b" stroke-width="2" />
-                <polygon points="-34,16 6,-12 46,16" fill="#7c2d12" />
-                <path d="M-34 16 L6 -12 L46 16 L38 18 L6 -4 L-26 18 Z" fill="url(#cabinSnowRoof)" />
-                <rect x="-13" y="25" width="16" height="16" rx="3" fill="#fde047" stroke="#f59e0b" stroke-width="1.5" />
-                <line x1="-13" y1="33" x2="3" y2="33" stroke="#92400e" stroke-width="1.5" />
-                <line x1="-5" y1="25" x2="-5" y2="41" stroke="#92400e" stroke-width="1.5" />
-                <rect x="13" y="26" width="14" height="28" rx="2" fill="#451a03" />
-                <circle cx="24" cy="41" r="1.5" fill="#fbbf24" />
-                <circle cx="-18" cy="18" r="2.5" fill="#fde047" />
-                <circle cx="-6" cy="18" r="2.5" fill="#fb7185" />
-                <circle cx="6" cy="18" r="2.5" fill="#38bdf8" />
-                <circle cx="18" cy="18" r="2.5" fill="#fde047" />
-                <circle cx="30" cy="18" r="2.5" fill="#4ade80" />
-              </g>
-
-              <g id="festive-tree-group" transform="translate(1050, 176) scale(1.6)">
-                <ellipse cx="0" cy="76" rx="42" ry="9" fill="#f1f5f9" />
-                <ellipse cx="0" cy="80" rx="50" ry="6" fill="#94a3b8" opacity="0.45" />
-                <rect x="-5" y="62" width="10" height="15" rx="2" fill="#5c3a21" />
-                <polygon points="0,0 -24,26 24,26" fill="#1f6f4a" />
-                <polygon points="0,16 -32,45 32,45" fill="#185c3d" />
-                <polygon points="0,33 -40,63 40,63" fill="#134a31" />
-                <polygon id="tree-top-star" points="0,-10 2.5,-4.5 8.5,-4 4,0 5.5,6 0,2.5 -5.5,6 -4,0 -8.5,-4 -2.5,-4.5" fill="#fde047" />
-                <circle cx="-10" cy="22" r="3.2" fill="#fbbf24" />
-                <circle cx="9" cy="24" r="3" fill="#f87171" />
-                <circle cx="12" cy="40" r="3.2" fill="#f87171" />
-                <circle cx="-12" cy="42" r="3" fill="#38bdf8" />
-                <circle cx="-16" cy="55" r="3.2" fill="#38bdf8" />
-                <circle cx="15" cy="56" r="3.2" fill="#fde047" />
-                <circle cx="0" cy="48" r="2.8" fill="#4ade80" />
-              </g>
-            </g>
-            <g id="map-masks-layer"></g>
-            <g id="map-guides-layer"></g>
-            <g id="map-paths-layer"></g>
-            <g id="map-nodes-layer"></g>
-          </svg>
-          <div
-            id="map-traveler"
-            title="Тёплая лампа"
-            class="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-all duration-500 flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-amber-400/20 border border-amber-300/50"
-            style="filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.95));"
-          >
-            <svg class="w-8 h-8 sm:w-9 sm:h-9 text-amber-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M9 2h6v2h-6V2zm-2 4h10l1.5 3.5L17 20H7l-1.5-10.5L7 6zm2 4v8h6v-8H9zm1 11h4v2h-4v-2z"/>
-            </svg>
-          </div>
-        </div>
       </div>
 
       <div class="cozy-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 space-y-2.5 sm:space-y-3">
@@ -816,6 +699,7 @@
   </div>
 
   <script src="/js/app-core.js"></script>
+  <script src="/js/garland-model.js"></script>
   <script src="/js/app-map.js"></script>
   <script src="/js/app-game.js"></script>
   <script src="/js/app-creator.js"></script>

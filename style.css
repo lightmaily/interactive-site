@@ -58,20 +58,176 @@ body {
   animation: shakeFast 0.25s ease-in-out;
 }
 
-#map-traveler {
-  transition: left 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+.garland-stage {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 1rem;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  background: linear-gradient(180deg, rgba(17, 24, 39, 0.92) 0%, rgba(30, 20, 17, 0.94) 100%);
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.45);
+  padding: 0.5rem 0.65rem 0.7rem;
+  overflow: hidden;
 }
 
-@keyframes drawTrail {
-  to { stroke-dashoffset: 0; }
+.garland-stage--preview {
+  padding: 0.85rem 1rem 1.05rem;
 }
 
-.path-draw-active {
-  animation: drawTrail 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.garland-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
 }
 
-.branch-sprout {
-  animation: drawTrail 0.45s ease-out 0.2s forwards;
+.garland-row {
+  position: relative;
+  width: 100%;
+  padding-top: 0.25rem;
+  padding-bottom: 0.45rem;
+  --bulb-w: 22px;
+  --bulb-h: 27px;
+}
+
+.garland-row--dense {
+  --bulb-w: 19px;
+  --bulb-h: 24px;
+}
+
+.garland-wire {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 22px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.garland-bulbs {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-evenly;
+  width: 100%;
+}
+
+.garland-bulb-slot {
+  display: flex;
+  justify-content: center;
+  transform: translateY(var(--bulb-sag, 0px));
+}
+
+.garland-bulb {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+}
+
+.garland-socket {
+  width: 8px;
+  height: 5px;
+  border-radius: 2px 2px 1px 1px;
+  background: linear-gradient(180deg, #78716c 0%, #292524 100%);
+  border: 1px solid rgba(254, 243, 199, 0.18);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.garland-glass {
+  position: relative;
+  width: var(--bulb-w);
+  height: var(--bulb-h);
+  margin-top: -1px;
+  border-radius: 46% 46% 50% 50% / 38% 38% 62% 62%;
+  transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
+}
+
+.garland-highlight {
+  position: absolute;
+  top: 20%;
+  left: 22%;
+  width: 20%;
+  height: 30%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.38);
+  transform: rotate(-16deg);
+  pointer-events: none;
+}
+
+.garland-bulb--unlit .garland-glass {
+  background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.12) 0%, rgba(41, 37, 36, 0.68) 55%, rgba(20, 16, 15, 0.92) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  opacity: 0.72;
+}
+
+.garland-bulb--current .garland-glass {
+  background: radial-gradient(circle at 50% 42%, rgba(255, 251, 235, 0.75) 0%, rgba(251, 191, 36, 0.32) 62%, rgba(41, 37, 36, 0.78) 100%);
+  border: 1.5px solid rgba(253, 224, 71, 0.9);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.55), 0 0 16px rgba(251, 191, 36, 0.25);
+  animation: garlandPulse 1.9s ease-in-out infinite;
+}
+
+.garland-bulb--lit .garland-glass {
+  background: radial-gradient(circle at 50% 40%, var(--bulb-core, #fffbeb) 0%, var(--bulb-color, #fbbf24) 62%, rgba(120, 53, 15, 0.85) 100%);
+  border: 1px solid rgba(255, 251, 235, 0.7);
+  box-shadow: 0 0 9px var(--bulb-glow, rgba(251, 191, 36, 0.72)), 0 0 18px var(--bulb-glow, rgba(251, 191, 36, 0.5));
+}
+
+.garland-bulb--just-lit .garland-glass {
+  animation: garlandIgnite 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.garland-bulb--mistake {
+  animation: garlandMistakeShake 0.55s ease-in-out;
+}
+
+.garland-bulb--mistake .garland-glass {
+  border-color: rgba(248, 113, 113, 0.92);
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.6), 0 0 18px rgba(251, 191, 36, 0.2);
+  animation: garlandMistakeFlicker 0.55s ease-in-out;
+}
+
+@keyframes garlandPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 7px rgba(251, 191, 36, 0.45), 0 0 14px rgba(251, 191, 36, 0.2);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 12px rgba(253, 224, 71, 0.8), 0 0 22px rgba(251, 191, 36, 0.4);
+  }
+}
+
+@keyframes garlandIgnite {
+  0% {
+    transform: scale(0.84);
+    filter: brightness(0.8);
+  }
+  45% {
+    transform: scale(1.2);
+    filter: brightness(1.35);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes garlandMistakeShake {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-3.5px) rotate(-6deg); }
+  36% { transform: translateX(3.5px) rotate(6deg); }
+  54% { transform: translateX(-2.5px) rotate(-4deg); }
+  72% { transform: translateX(2px) rotate(3deg); }
+}
+
+@keyframes garlandMistakeFlicker {
+  0%, 100% { opacity: 1; }
+  20% { opacity: 0.35; }
+  40% { opacity: 0.9; }
+  60% { opacity: 0.3; }
+  80% { opacity: 0.85; }
 }
 
 @media (max-width: 639px) {
@@ -112,6 +268,39 @@ body {
     padding: 0.35rem 0.625rem;
     font-size: 0.75rem;
   }
+
+  body.quiz-active .garland-card {
+    padding: 0.55rem 0.75rem;
+  }
+
+  body.quiz-active .quiz-question-card {
+    padding: 0.85rem;
+  }
+
+  .garland-stage {
+    padding: 0.4rem 0.45rem 0.55rem;
+  }
+
+  .garland-rows {
+    gap: 0.3rem;
+  }
+
+  .garland-row {
+    padding-top: 0.2rem;
+    padding-bottom: 0.35rem;
+    --bulb-w: 18px;
+    --bulb-h: 22px;
+  }
+
+  .garland-row--dense {
+    --bulb-w: 15px;
+    --bulb-h: 19px;
+  }
+
+  .garland-socket {
+    width: 7px;
+    height: 4px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -147,8 +336,14 @@ body.modal-open {
   .smoke-puff,
   .winter-star,
   .path-animated,
-  .lamp-glow {
+  .lamp-glow,
+  .garland-bulb,
+  .garland-bulb--current .garland-glass,
+  .garland-bulb--just-lit .garland-glass,
+  .garland-bulb--mistake,
+  .garland-bulb--mistake .garland-glass {
     animation: none !important;
+    transition: none !important;
   }
 }
 

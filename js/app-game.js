@@ -353,12 +353,15 @@ Object.assign(window.app, {
     this.state.currentQuestionIndex = 0;
     this.state.currentScore = 0;
     this.state.routeHistory = [{ step: 0, lane: 'main' }];
+    this.state.garlandState = window.GarlandModel
+      ? window.GarlandModel.createGarlandState(this.state.activeQuiz.questions.length)
+      : null;
     this.setQuizActiveChrome(true);
     this.switchView('view-quiz');
     this.startQuizTimer();
     this.renderLeaderboard(this.state.activeQuiz.id, 'quiz-live-leaderboard');
     this.fetchGlobalLeaderboards(this.state.activeQuiz.id);
-    this.renderJourneyMap();
+    this.renderGarland({ animate: false });
     this.renderQuestion();
   },
 
@@ -407,14 +410,19 @@ Object.assign(window.app, {
       }
     }
 
-    this.renderJourneyMap();
+    if (window.GarlandModel) {
+      const baseGarland = this.state.garlandState || window.GarlandModel.createGarlandState(quiz.questions.length);
+      this.state.garlandState = window.GarlandModel.applyGarlandAnswer(baseGarland, isCorrect);
+    }
+
+    this.renderGarland({ animate: true, outcome: isCorrect ? 'correct' : 'wrong' });
     this.renderLeaderboard(quiz.id, 'quiz-live-leaderboard');
 
     setTimeout(() => {
       this.state.currentQuestionIndex++;
       if (this.state.currentQuestionIndex < quiz.questions.length) this.renderQuestion();
       else this.finishQuiz();
-    }, isCorrect ? 800 : 450);
+    }, isCorrect ? 800 : 600);
   },
 
   finishQuiz() {
