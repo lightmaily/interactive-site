@@ -1,4 +1,18 @@
+const QUIZ_OPTION_BASE_CLASS =
+  'w-full min-h-[44px] text-left px-3.5 py-2.5 sm:p-4 rounded-2xl border-2 text-sm sm:text-base leading-snug flex items-center gap-3 transition-colors duration-150';
+
+const QUIZ_OPTION_STATE_CLASSES = {
+  default: `${QUIZ_OPTION_BASE_CLASS} bg-stone-900/80 hover:bg-amber-500/20 border-amber-500/25 hover:border-amber-400 text-amber-100 cursor-pointer`,
+  correct: `${QUIZ_OPTION_BASE_CLASS} bg-emerald-900/80 border-emerald-400 text-emerald-100`,
+  wrong: `${QUIZ_OPTION_BASE_CLASS} bg-red-950/90 border-red-500 text-red-100 shake-fast`,
+  revealCorrect: `${QUIZ_OPTION_BASE_CLASS} bg-emerald-900/60 border-emerald-400 text-emerald-100`
+};
+
 Object.assign(window.app, {
+  setQuizActiveChrome(isActive) {
+    document.body?.classList.toggle('quiz-active', Boolean(isActive));
+  },
+
   setHomeSearch(val) {
     this.state.homeSearch = String(val || '');
     this.renderHome();
@@ -71,6 +85,7 @@ Object.assign(window.app, {
 
   showHome(options = {}) {
     this.stopQuizTimer();
+    this.setQuizActiveChrome(false);
     if (!options.skipHistory) this.syncUrlForHome(Boolean(options.replaceHistory));
     else document.title = 'Уютные интерактивы';
 
@@ -273,6 +288,7 @@ Object.assign(window.app, {
     const quiz = this.state.quizzes.find(q => q.id === quizId);
     if (!quiz) return;
 
+    this.setQuizActiveChrome(false);
     this.state.activeQuiz = quiz;
     if (!options.skipHistory) this.syncUrlForQuiz(quiz.id, Boolean(options.replaceHistory));
     document.title = `${quiz.title} — Уютные интерактивы`;
@@ -337,6 +353,7 @@ Object.assign(window.app, {
     this.state.currentQuestionIndex = 0;
     this.state.currentScore = 0;
     this.state.routeHistory = [{ step: 0, lane: 'main' }];
+    this.setQuizActiveChrome(true);
     this.switchView('view-quiz');
     this.startQuizTimer();
     this.renderLeaderboard(this.state.activeQuiz.id, 'quiz-live-leaderboard');
@@ -360,8 +377,9 @@ Object.assign(window.app, {
     qData.options.forEach((optText, optIdx) => {
       const btn = document.createElement('button');
       const letter = OPTION_LETTERS[optIdx] || String(optIdx + 1);
-      btn.className = 'w-full text-left p-4 rounded-2xl bg-stone-900/80 hover:bg-amber-500/20 border border-amber-500/25 hover:border-amber-400 text-amber-100 text-sm sm:text-base transition flex items-center gap-3 cursor-pointer';
-      btn.innerHTML = `<span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-xs font-bold text-amber-300 shrink-0">${letter}</span><span>${this.escapeHtml(optText)}</span>`;
+      btn.type = 'button';
+      btn.className = QUIZ_OPTION_STATE_CLASSES.default;
+      btn.innerHTML = `<span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-500/15 border border-amber-400/35 flex items-center justify-center text-xs sm:text-sm font-bold text-amber-300 shrink-0">${letter}</span><span class="min-w-0 flex-1 break-words">${this.escapeHtml(optText)}</span>`;
       btn.onclick = () => this.handleAnswer(optIdx, btn);
       optionsContainer.appendChild(btn);
     });
@@ -379,13 +397,13 @@ Object.assign(window.app, {
     if (isCorrect) {
       this.state.currentScore++;
       this.state.routeHistory.push({ step: nextStep, lane: 'main' });
-      clickedBtn.className = 'w-full text-left p-4 rounded-2xl bg-emerald-900/80 border-2 border-emerald-400 text-emerald-100 text-sm sm:text-base flex items-center gap-3 transition-all duration-200';
+      clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.correct;
       document.getElementById('quiz-score-live').textContent = `Верно: ${this.state.currentScore}`;
     } else {
       this.state.routeHistory.push({ step: nextStep, lane: 'detour' });
-      clickedBtn.className = 'w-full text-left p-4 rounded-2xl bg-red-950/90 border-2 border-red-500 text-red-100 text-sm sm:text-base flex items-center gap-3 shake-fast';
+      clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.wrong;
       if (allBtns[qData.correct]) {
-        allBtns[qData.correct].className = 'w-full text-left p-4 rounded-2xl bg-emerald-900/60 border border-emerald-400 text-emerald-100 text-sm sm:text-base flex items-center gap-3 transition-all duration-150';
+        allBtns[qData.correct].className = QUIZ_OPTION_STATE_CLASSES.revealCorrect;
       }
     }
 
@@ -401,6 +419,7 @@ Object.assign(window.app, {
 
   finishQuiz() {
     this.stopQuizTimer();
+    this.setQuizActiveChrome(false);
     const quiz = this.state.activeQuiz;
     const score = this.state.currentScore;
     const total = quiz.questions.length;
