@@ -801,7 +801,7 @@ Object.assign(window.app, {
 
     btn.disabled = true;
     btn.innerHTML = isRealGift
-      ? '<span>Отправляем подарок Telegram...</span> ✈️'
+      ? '<span>Открываем оплату звёздами...</span> ⭐'
       : '<span>Отправляем подарок...</span> ❄️';
     this.setGiftStatusBanner('');
 
@@ -829,6 +829,52 @@ Object.assign(window.app, {
     };
 
     try {
+      if (isRealGift) {
+        const res = await fetch('/api/telegram-gift-invoice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok || !data.invoiceUrl) {
+          throw new Error(data.error || 'Не удалось создать счёт на оплату звёздами');
+        }
+
+        const recipientLabel = this.formatTelegramRecipientLabel?.(
+          data.recipient || this.state.telegramGiftRecipient
+        );
+        const starsText = data.stars ? `${data.stars} ⭐` : '⭐';
+        const webApp = this.getTelegramWebApp?.();
+
+        if (this.state.isTelegramMiniApp && typeof webApp?.openInvoice === 'function') {
+          webApp.openInvoice(data.invoiceUrl, status => {
+            if (status === 'paid') {
+              this.triggerHaptic?.('notification', 'success');
+              const okMsg = recipientLabel
+                ? `Оплата ${starsText} прошла! Подарок отправляется получателю: ${recipientLabel}`
+                : `Оплата ${starsText} прошла! Подарок отправляется в Telegram.`;
+              this.setGiftStatusBanner(`✅ ${okMsg}`, 'success');
+              this.showToast('Спасибо! Подарок оплачен и отправляется 🎁', '⭐');
+              document.getElementById('gift-message').value = '';
+            } else if (status === 'cancelled') {
+              this.setGiftStatusBanner('Оплата отменена — звёзды не списаны.', 'info');
+            } else if (status === 'failed') {
+              this.triggerHaptic?.('notification', 'error');
+              this.setGiftStatusBanner('⚠️ Не удалось завершить оплату звёздами в Telegram.', 'error');
+            }
+          });
+        } else {
+          const opened = window.open(data.invoiceUrl, '_blank', 'noopener,noreferrer');
+          if (!opened) window.location.href = data.invoiceUrl;
+          const infoMsg = recipientLabel
+            ? `Открыли счёт на ${starsText} в Telegram — после оплаты подарок автоматически уйдёт получателю: ${recipientLabel}`
+            : `Открыли счёт на ${starsText} в Telegram — после оплаты подарок отправится автоматически.`;
+          this.setGiftStatusBanner(`✈️ ${infoMsg}`, 'info');
+          this.showToast(`Открыт счёт на ${starsText} в Telegram`, '⭐');
+        }
+        return;
+      }
+
       const res = await fetch('/api/send-gift', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -840,19 +886,8 @@ Object.assign(window.app, {
       }
 
       this.triggerHaptic?.('notification', 'success');
-      if (isRealGift) {
-        const recipientLabel = this.formatTelegramRecipientLabel?.(
-          data.telegramGift?.recipient || this.state.telegramGiftRecipient
-        );
-        const okMsg = recipientLabel
-          ? `Подарок Telegram отправлен получателю: ${recipientLabel}`
-          : 'Подарок Telegram успешно отправлен через Bot API!';
-        this.setGiftStatusBanner(`✅ ${okMsg}`, 'success');
-        this.showToast(okMsg, '🎁');
-      } else {
-        this.setGiftStatusBanner('✅ Подарок и оценка успешно отправлены!', 'success');
-        this.showToast('Подарок и оценка успешно отправлены!', '🎁');
-      }
+      this.setGiftStatusBanner('✅ Подарок и оценка успешно отправлены!', 'success');
+      this.showToast('Подарок и оценка успешно отправлены!', '🎁');
       document.getElementById('gift-message').value = '';
     } catch (err) {
       this.triggerHaptic?.('notification', 'error');

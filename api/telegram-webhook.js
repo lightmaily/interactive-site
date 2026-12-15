@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import { getData, setData } from './_storage.js';
+import { classifyTelegramGiftError, formatTelegramTestGiftText } from './send-gift.js';
 
 function verifyWebhookSecret(headerValue, expectedSecret) {
   if (typeof headerValue !== 'string' || typeof expectedSecret !== 'string') {
@@ -131,7 +133,20 @@ function getHeaderCaseInsensitive(headers, targetName) {
   return undefined;
 }
 
-function createWebhookHandler({ fetchImpl = fetch, env = process.env } = {}) {
+function formatRecipientSummary(recipient) {
+  if (!recipient) return '';
+  const name = String(recipient.displayName || '').trim();
+  const handle = recipient.username ? `@${String(recipient.username).replace(/^@+/, '')}` : '';
+  if (name && handle && name !== handle) return `${name} (${handle})`;
+  return handle || name || `tg:${recipient.telegramId}`;
+}
+
+function createWebhookHandler({
+  fetchImpl = fetch,
+  env = process.env,
+  getOrders = () => getData('gift_orders', {}),
+  saveOrders = (orders) => setData('gift_orders', orders)
+} = {}) {
   return async function telegramWebhookHandler(req, res) {
     res.setHeader?.('Cache-Control', 'no-store');
 
@@ -162,7 +177,167 @@ function createWebhookHandler({ fetchImpl = fetch, env = process.env } = {}) {
       return res.status(400).json({ ok: false, error: 'Некорректный формат запроса' });
     }
 
+    const botToken = String(env?.TELEGRAM_BOT_TOKEN || '').trim();
+
+    // 1. Handle Telegram Stars pre_checkout_query (must answer within 10s)
+    if (update.pre_checkout_query && typeof update.pre_checkout_query === 'object') {
+      if (!botToken) {
+        return res.status(503).json({ ok: false, error: 'Telegram бот не настроен на сервере' });
+      }
+      const query = update.pre_checkout_query;
+      const orderId = String(query.invoice_payload || '').trim();
+      const orders = (await getOrders()) || {};
+      const order = orderId ? orders[orderId] : null;
+
+      const isValidOrder = Boolean(
+        order &&
+        order.status === 'pending' &&
+        order.giftId &&
+        order.recipient?.telegramId &&
+        query.currency === 'XTR' &&
+        Number(query.total_amount) === Number(order.stars)
+      );
+
+      try {
+        await fetchImpl(`https://api.telegram.org/bot${botToken}/answerPreCheckoutQuery`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            isValidOrder
+              ? { pre_checkout_query_id: query.id, ok: true }
+              : {
+                  pre_checkout_query_id: query.id,
+                  ok: false,
+                  error_message: 'Счёт на подарок устарел или уже оплачен. Попробуйте открыть его заново.'
+                }
+          )
+        });
+        return res.status(200).json({ ok: true, preCheckoutApproved: isValidOrder, orderId });
+      } catch {
+        return res.status(502).json({ ok: false, error: 'Не удалось ответить на pre_checkout_query' });
+      }
+    }
+
     const message = update.message;
+
+    // 2. Handle Telegram Stars successful_payment -> sendGift (with auto-refund on failure)
+    if (message?.successful_payment && typeof message.successful_payment === 'object') {
+      if (!botToken) {
+        return res.status(503).json({ ok: false, error: 'Telegram бот не настроен на сервере' });
+      }
+      const payment = message.successful_payment;
+      const orderId = String(payment.invoice_payload || '').trim();
+      const chargeId = String(payment.telegram_payment_charge_id || '').trim();
+      const payerId = message.from?.id;
+      const payerChatId = message.chat?.id ?? payerId;
+
+      const orders = (await getOrders()) || {};
+      const order = orderId ? orders[orderId] : null;
+
+      if (!order) {
+        return res.status(200).json({ ok: true, ignored: true, reason: 'unknown_order' });
+      }
+
+      if (order.status === 'fulfilled') {
+        return res.status(200).json({ ok: true, alreadyFulfilled: true, orderId });
+      }
+
+      const recipientLabel = formatRecipientSummary(order.recipient);
+
+      let giftDelivered = false;
+      let failureReason = '';
+      try {
+        const giftRes = await fetchImpl(`https://api.telegram.org/bot${botToken}/sendGift`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: Number(order.recipient.telegramId),
+            gift_id: order.giftId,
+            text: formatTelegramTestGiftText({
+              senderName: order.senderName,
+              quizTitle: order.quizTitle,
+              message: order.message
+            })
+          })
+        });
+        const giftData = await giftRes.json().catch(() => null);
+        if (giftRes.ok && (!giftData || giftData.ok !== false)) {
+          giftDelivered = true;
+        } else {
+          failureReason = classifyTelegramGiftError(giftData?.description || `HTTP ${giftRes.status}`, botToken).message;
+        }
+      } catch {
+        failureReason = 'Не удалось связаться с Telegram Bot API при отправке подарка.';
+      }
+
+      if (giftDelivered) {
+        orders[orderId] = {
+          ...order,
+          status: 'fulfilled',
+          chargeId,
+          fulfilledAt: new Date().toISOString()
+        };
+        await saveOrders(orders);
+
+        if (payerChatId) {
+          await fetchImpl(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: payerChatId,
+              text: `🎁 Подарок «${order.giftLabel}» успешно доставлен получателю ${recipientLabel}! Спасибо за тепло ✨`
+            })
+          }).catch(() => {});
+        }
+
+        return res.status(200).json({ ok: true, fulfilled: true, orderId });
+      }
+
+      // Automatic refund if sendGift failed after Stars payment
+      let refunded = false;
+      if (payerId && chargeId) {
+        try {
+          const refundRes = await fetchImpl(`https://api.telegram.org/bot${botToken}/refundStarPayment`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              user_id: Number(payerId),
+              telegram_payment_charge_id: chargeId
+            })
+          });
+          const refundData = await refundRes.json().catch(() => null);
+          refunded = Boolean(refundRes.ok && (!refundData || refundData.ok !== false));
+        } catch {
+          refunded = false;
+        }
+      }
+
+      orders[orderId] = {
+        ...order,
+        status: refunded ? 'refunded' : 'failed',
+        chargeId,
+        error: failureReason,
+        updatedAt: new Date().toISOString()
+      };
+      await saveOrders(orders);
+
+      if (payerChatId) {
+        const refundNote = refunded
+          ? `Звёзды (${order.stars} ⭐) автоматически возвращены на ваш баланс.`
+          : 'Напишите автору бота для возврата звёзд.';
+        await fetchImpl(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: payerChatId,
+            text: `⚠️ Не удалось доставить подарок «${order.giftLabel}»: ${failureReason} ${refundNote}`
+          })
+        }).catch(() => {});
+      }
+
+      return res.status(200).json({ ok: true, fulfilled: false, refunded, orderId });
+    }
+
     const chatId = message?.chat?.id;
     const text = message?.text;
 
@@ -175,7 +350,6 @@ function createWebhookHandler({ fetchImpl = fetch, env = process.env } = {}) {
       return res.status(200).json({ ok: true, ignored: true });
     }
 
-    const botToken = String(env?.TELEGRAM_BOT_TOKEN || '').trim();
     if (!botToken) {
       return res.status(503).json({ ok: false, error: 'Telegram бот не настроен на сервере' });
     }
