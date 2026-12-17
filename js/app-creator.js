@@ -266,7 +266,7 @@ Object.assign(window.app, {
 
     if (!inviteBtn) return;
     if (unusedSess) {
-      inviteBtn.innerHTML = '<span class="sm:hidden">✨ Свой квиз</span><span class="hidden sm:inline">✨ Создать свой квиз</span>';
+      inviteBtn.innerHTML = '<span class="sm:hidden">✨ Свой</span><span class="hidden sm:inline">✨ Создать квиз</span>';
     } else {
       inviteBtn.innerHTML = '<span class="sm:hidden">🎟️ Код</span><span class="hidden sm:inline">🎟️ Ввести код</span>';
     }

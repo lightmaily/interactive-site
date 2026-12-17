@@ -344,7 +344,7 @@
       <!-- Step 1: Offer -->
       <div id="telegram-link-offer-step" class="space-y-4">
         <p class="text-xs sm:text-sm text-amber-100/75 leading-relaxed">
-          Вы создали интерактив <strong id="telegram-link-quiz-name" class="text-amber-200"></strong> на сайте без Telegram. Подключите свой Telegram за один клик, чтобы получить максимум возможностей:
+          Вы создали интерактив <strong id="telegram-link-quiz-name" class="text-amber-200"></strong> на сайте без Telegram. Нажмите кнопку ниже — откроется наш бот в Telegram, где нужно просто нажать <strong class="text-sky-200">«Запустить» (Start)</strong> (искать бота вручную не нужно):
         </p>
         <ul class="space-y-2 text-xs sm:text-sm text-amber-100/80">
           <li class="flex items-start gap-2.5">
@@ -424,19 +424,19 @@
 
   <div id="main-wrapper" class="relative z-10 max-w-4xl mx-auto px-3.5 py-3 sm:px-6 sm:py-7">
     <!-- Floating Mobile/Tablet Pill Dock (< 1024px) / Desktop Single-Row Top Glass Bar (>= 1024px) -->
-    <nav aria-label="Навигация" class="site-nav lg:mb-7 lg:px-3.5 lg:py-2 lg:rounded-full lg:flex lg:flex-nowrap lg:items-center lg:justify-between lg:gap-2 text-xs sm:text-sm">
-      <div id="site-nav-links" class="site-nav-links grid grid-cols-3 gap-1.5 w-full lg:w-auto lg:flex lg:flex-nowrap lg:items-center lg:gap-1.5">
+    <nav aria-label="Навигация" class="site-nav lg:mb-7 lg:px-3 lg:py-2 lg:rounded-full lg:flex lg:flex-nowrap lg:items-center lg:justify-between lg:gap-2 text-xs sm:text-[13px] overflow-hidden">
+      <div id="site-nav-links" class="site-nav-links grid grid-cols-3 gap-1.5 w-full min-w-0 lg:w-auto lg:flex lg:flex-nowrap lg:items-center lg:gap-1.5">
         <button
           type="button"
           onclick="app.showHome()"
-          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-4 lg:py-2 rounded-2xl lg:rounded-full bg-amber-400/12 hover:bg-amber-400/20 border border-amber-300/15 text-amber-200 font-semibold cursor-pointer whitespace-nowrap truncate"
+          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-amber-400/12 hover:bg-amber-400/20 border border-amber-300/15 text-amber-200 font-semibold cursor-pointer whitespace-nowrap truncate"
         >
           🏠 Главная
         </button>
         <button
           type="button"
           onclick="app.goToQuizzes()"
-          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-4 lg:py-2 rounded-2xl lg:rounded-full bg-white/[0.03] lg:bg-transparent border border-transparent text-amber-100/80 hover:text-amber-100 hover:bg-white/[0.06] font-medium cursor-pointer whitespace-nowrap truncate"
+          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-white/[0.03] lg:bg-transparent border border-transparent text-amber-100/80 hover:text-amber-100 hover:bg-white/[0.06] font-medium cursor-pointer whitespace-nowrap truncate"
         >
           🍂 Квизы
         </button>
@@ -444,7 +444,7 @@
           id="nav-my-quizzes-btn"
           type="button"
           onclick="app.showMyQuizzes()"
-          class="hidden cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-4 lg:py-2 rounded-2xl lg:rounded-full bg-sky-400/10 hover:bg-sky-400/18 border border-sky-300/20 text-sky-200 font-semibold cursor-pointer whitespace-nowrap truncate"
+          class="hidden cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-sky-400/10 hover:bg-sky-400/18 border border-sky-300/20 text-sky-200 font-semibold cursor-pointer whitespace-nowrap truncate"
         >
           <span class="sm:hidden">🗂️ Мои</span><span class="hidden sm:inline">🗂️ Мои квизы</span>
         </button>
@@ -452,7 +452,7 @@
           id="nav-invite-action-btn"
           type="button"
           onclick="app.handleInviteNavClick()"
-          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-4 lg:py-2 rounded-2xl lg:rounded-full bg-emerald-400/10 hover:bg-emerald-400/18 border border-emerald-300/18 text-emerald-300 font-semibold cursor-pointer whitespace-nowrap truncate"
+          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-emerald-400/10 hover:bg-emerald-400/18 border border-emerald-300/18 text-emerald-300 font-semibold cursor-pointer whitespace-nowrap truncate"
         >
           <span class="sm:hidden">🎟️ Код</span><span class="hidden sm:inline">🎟️ Ввести код</span>
         </button>
@@ -464,12 +464,11 @@
           rel="noopener noreferrer"
           title="Telegram @im_iakovan"
           aria-label="Telegram @im_iakovan"
-          class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-amber-200/10 text-amber-100/85 hover:text-amber-100 transition"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-amber-200/10 text-amber-100/85 hover:text-amber-100 transition"
         >
           <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
           </svg>
-          <span class="font-medium">@im_iakovan</span>
         </a>
         <a
           href="https://instagram.com/im_iakovan"
@@ -477,14 +476,13 @@
           rel="noopener noreferrer"
           title="Instagram @im_iakovan"
           aria-label="Instagram @im_iakovan"
-          class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-amber-200/10 text-amber-100/85 hover:text-amber-100 transition"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-amber-200/10 text-amber-100/85 hover:text-amber-100 transition"
         >
           <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
             <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
             <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
           </svg>
-          <span class="font-medium">@im_iakovan</span>
         </a>
         <a
           href="https://t.me/iakov_ann"
@@ -492,7 +490,7 @@
           rel="noopener noreferrer"
           title="Telegram-канал t.me/iakov_ann"
           aria-label="Telegram-канал t.me/iakov_ann"
-          class="cozy-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full font-bold transition"
+          class="cozy-btn inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap"
         >
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 11a9 9 0 0 1 9 9"></path>
