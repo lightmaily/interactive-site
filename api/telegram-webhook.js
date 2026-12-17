@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { getData, setData } from './_storage.js';
 import { classifyTelegramGiftError, formatTelegramTestGiftText } from './send-gift.js';
+import { normalizeTelegramUsername } from './_telegram-gifts.js';
 
 function verifyWebhookSecret(headerValue, expectedSecret) {
   if (typeof headerValue !== 'string' || typeof expectedSecret !== 'string') {
@@ -74,6 +75,13 @@ function parseStartCommand(text) {
   };
 }
 
+function parseLinkStartToken(text) {
+  if (typeof text !== 'string') return null;
+  const trimmed = text.trim();
+  const match = trimmed.match(/^\/start(?:@[A-Za-z0-9_]+)?\s+link_([A-Za-z0-9_-]{8,64})(?:\s|$)/i);
+  return match ? match[1] : null;
+}
+
 function buildStartReply({ quizId = null, miniAppUrl = '', botUsername = '' } = {}) {
   const normalizedUrl = normalizeMiniAppUrl(miniAppUrl);
   const normalizedBot = normalizeBotUsername(botUsername);
@@ -145,7 +153,11 @@ function createWebhookHandler({
   fetchImpl = fetch,
   env = process.env,
   getOrders = () => getData('gift_orders', {}),
-  saveOrders = (orders) => setData('gift_orders', orders)
+  saveOrders = (orders) => setData('gift_orders', orders),
+  getLinkTokens = () => getData('telegram_link_tokens', {}),
+  saveLinkTokens = (tokens) => setData('telegram_link_tokens', tokens),
+  getQuizzes = () => getData('quizzes', []),
+  saveQuizzes = (quizzes) => setData('quizzes', quizzes)
 } = {}) {
   return async function telegramWebhookHandler(req, res) {
     res.setHeader?.('Cache-Control', 'no-store');
@@ -345,6 +357,90 @@ function createWebhookHandler({
       return res.status(200).json({ ok: true, ignored: true });
     }
 
+    // 3. Handle /start link_<token> to bind a web-created quiz to the author's Telegram account
+    const linkToken = parseLinkStartToken(text);
+    if (linkToken) {
+      if (!botToken) {
+        return res.status(503).json({ ok: false, error: 'Telegram бот не настроен на сервере' });
+      }
+
+      const fromUser = message?.from || {};
+      const telegramId = fromUser?.id ? String(fromUser.id) : '';
+      const telegramUsername = normalizeTelegramUsername(fromUser?.username);
+      const displayName = [fromUser?.first_name, fromUser?.last_name]
+        .filter(Boolean)
+        .join(' ')
+        .trim()
+        .slice(0, 60) || (telegramUsername ? `@${telegramUsername}` : null);
+
+      const tokens = (await getLinkTokens()) || {};
+      const record = tokens[linkToken];
+      const now = Date.now();
+
+      let replyPayload;
+      let linked = false;
+      let linkedQuizId = null;
+
+      if (!record || !record.quizId || Number(record.expiresAt) <= now || !telegramId) {
+        replyPayload = {
+          text: '⏳ Ссылка для привязки устарела или уже использована. Откройте вкладку «Мои квизы» на сайте и нажмите «Подключить Telegram» ещё раз.'
+        };
+      } else {
+        const quizzes = (await getQuizzes()) || [];
+        const qIdx = Array.isArray(quizzes) ? quizzes.findIndex(q => q && q.id === record.quizId) : -1;
+        if (qIdx === -1) {
+          delete tokens[linkToken];
+          await saveLinkTokens(tokens);
+          replyPayload = {
+            text: '🕯️ Интерактив по этой ссылке не найден — возможно, он был удалён.'
+          };
+        } else {
+          quizzes[qIdx] = {
+            ...quizzes[qIdx],
+            authorTelegramId: telegramId,
+            authorTelegramUsername: telegramUsername || null,
+            authorTelegramName: displayName || quizzes[qIdx].author || null,
+            updatedAt: new Date().toISOString()
+          };
+          await saveQuizzes(quizzes);
+          delete tokens[linkToken];
+          await saveLinkTokens(tokens);
+
+          linked = true;
+          linkedQuizId = quizzes[qIdx].id;
+          const safeTitle = String(quizzes[qIdx].title || record.quizTitle || 'ваш интерактив').trim();
+          const startReply = buildStartReply({
+            quizId: linkedQuizId,
+            miniAppUrl: env?.TELEGRAM_MINI_APP_URL,
+            botUsername: env?.TELEGRAM_BOT_USERNAME
+          });
+
+          replyPayload = {
+            text: `✅ Готово! Telegram успешно привязан к интерактиву «${safeTitle}».\n\nТеперь:\n• все отзывы и подарки от игроков будут приходить прямо сюда;\n• игроки смогут дарить вам реальные подарки в Telegram;\n• вы сможете редактировать интерактив с любого устройства во вкладке «Мои квизы».`,
+            ...(startReply.reply_markup ? { reply_markup: startReply.reply_markup } : {})
+          };
+        }
+      }
+
+      try {
+        const response = await fetchImpl(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            ...replyPayload
+          })
+        });
+        const responseData = await response.json().catch(() => null);
+        if (!response.ok || (responseData && responseData.ok === false)) {
+          return res.status(502).json({ ok: false, error: 'Не удалось отправить ответ в Telegram' });
+        }
+        return res.status(200).json({ ok: true, linked, quizId: linkedQuizId });
+      } catch {
+        return res.status(502).json({ ok: false, error: 'Не удалось связаться с Telegram API' });
+      }
+    }
+
     const parsed = parseStartCommand(text);
     if (!parsed.isStart) {
       return res.status(200).json({ ok: true, ignored: true });
@@ -394,6 +490,7 @@ export {
   normalizeMiniAppUrl,
   normalizeBotUsername,
   parseStartCommand,
+  parseLinkStartToken,
   buildStartReply,
   createWebhookHandler
 };

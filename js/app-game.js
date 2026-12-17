@@ -426,8 +426,10 @@ Object.assign(window.app, {
 
     const editBtn = document.getElementById('lobby-edit-owner-btn');
     if (editBtn) {
-      const sess = this.state.ownerSession;
-      editBtn.classList.toggle('hidden', !(sess?.ownerToken && sess.ownedQuizId === quiz.id));
+      const canEdit = typeof this.canEditQuiz === 'function'
+        ? this.canEditQuiz(quiz)
+        : Boolean(this.state.ownerSession?.ownerToken && this.state.ownerSession.ownedQuizId === quiz.id);
+      editBtn.classList.toggle('hidden', !canEdit);
     }
 
     this.setPlayMode(this.state.playMode || 'relaxed', { silent: true });

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { getData, setData, getStorageStatus, verifyAdminPasscode, withStorageLock } from './_storage.js';
 import '../js/quiz-scoring-model.js';
 import { verifyTelegramInitData } from './telegram-auth.js';
@@ -9,6 +10,8 @@ import {
   findMatchingClaim,
   verifyTelegramBindingForInvite
 } from './invites.js';
+
+const TELEGRAM_LINK_TOKEN_TTL_MS = 30 * 60 * 1000;
 
 function sanitizeQuizPayload(rawQuiz, existingQuiz = null, { verifiedTelegramUser = null, isAdmin = false } = {}) {
   const title = String(rawQuiz.title || '').trim().slice(0, 120);
@@ -115,6 +118,196 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
+    const action = String(body.action || '').trim();
+
+    if (action === 'my_quizzes') {
+      let verifiedTelegramUser = null;
+      if (typeof body.initData === 'string' && body.initData.trim().length > 0) {
+        const tgResult = verifyTelegramInitData(body.initData);
+        if (tgResult.ok) verifiedTelegramUser = tgResult.user;
+      }
+
+      const rawSessions = Array.isArray(body.sessions) ? body.sessions.slice(0, 50) : [];
+      const [quizzes, invites, inbox] = await Promise.all([
+        getData('quizzes', []),
+        getData('invites', []),
+        getData('gifts_inbox', {})
+      ]);
+
+      const inviteByCode = new Map();
+      for (const rawInv of Array.isArray(invites) ? invites : []) {
+        const norm = normalizeInviteRecord(rawInv);
+        if (norm?.code) inviteByCode.set(norm.code, norm);
+      }
+
+      const validTokenHashes = new Map(); // tokenHash -> { code, ownerToken }
+      const unusedSessions = [];
+      const seenUnusedKeys = new Set();
+
+      for (const sess of rawSessions) {
+        if (!sess || typeof sess !== 'object') continue;
+        const code = String(sess.code || '').trim().toUpperCase();
+        const token = String(sess.ownerToken || '').trim();
+        if (!code || !token) continue;
+
+        const normInv = inviteByCode.get(code);
+        if (!normInv || isInviteRevoked(normInv)) continue;
+
+        const matched = findMatchingClaim(normInv, token);
+        if (!matched) continue;
+
+        if (normInv.boundTelegramId) {
+          const tgCheck = verifyTelegramBindingForInvite(normInv, body.initData);
+          if (!tgCheck.ok) continue;
+        }
+
+        const tokenHash = hashToken(token);
+        validTokenHashes.set(tokenHash, { code: normInv.code, ownerToken: token });
+
+        if (!matched.claim.quizId) {
+          const dedupKey = `${normInv.code}:${matched.claim.claimId || tokenHash}`;
+          if (!seenUnusedKeys.has(dedupKey)) {
+            seenUnusedKeys.add(dedupKey);
+            unusedSessions.push({
+              code: normInv.code,
+              maxUses: normInv.maxUses,
+              usedCount: normInv.usedCount,
+              remainingUses: normInv.remainingUses,
+              boundTelegramId: normInv.boundTelegramId,
+              redeemedAt: matched.claim.redeemedAt || normInv.redeemedAt || null
+            });
+          }
+        }
+      }
+
+      const verifiedTgId = verifiedTelegramUser?.telegramId ? String(verifiedTelegramUser.telegramId) : null;
+      const safeInbox = inbox && typeof inbox === 'object' ? inbox : {};
+      const ownedQuizzes = [];
+
+      for (const q of Array.isArray(quizzes) ? quizzes : []) {
+        if (!q || typeof q !== 'object') continue;
+
+        const normInv = q.inviteCode ? inviteByCode.get(String(q.inviteCode).toUpperCase()) : null;
+        if (q.inviteCode && normInv && isInviteRevoked(normInv)) {
+          continue;
+        }
+
+        const isTelegramOwned = Boolean(
+          verifiedTgId &&
+          q.authorTelegramId &&
+          String(q.authorTelegramId) === verifiedTgId
+        );
+        const tokenMatch = q.ownerTokenHash ? validTokenHashes.get(q.ownerTokenHash) : null;
+        const isTokenOwned = Boolean(tokenMatch);
+
+        if (!isTelegramOwned && !isTokenOwned) continue;
+
+        const giftsForQuiz = Array.isArray(safeInbox[q.id]) ? safeInbox[q.id] : [];
+        ownedQuizzes.push({
+          ...stripSecrets(q),
+          giftCount: giftsForQuiz.length,
+          accessSource: isTelegramOwned && isTokenOwned ? 'both' : (isTelegramOwned ? 'telegram' : 'token'),
+          ownerCode: tokenMatch?.code || q.inviteCode || null
+        });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        quizzes: ownedQuizzes,
+        unusedSessions,
+        telegramUser: verifiedTelegramUser
+          ? {
+              telegramId: verifiedTelegramUser.telegramId,
+              telegramUsername: verifiedTelegramUser.telegramUsername || null,
+              displayName: verifiedTelegramUser.displayName || null
+            }
+          : null,
+        botUsername: normalizeTelegramUsername(process.env.TELEGRAM_BOT_USERNAME)
+      });
+    }
+
+    if (action === 'create_telegram_link') {
+      const targetId = String(body.quizId || '').trim();
+      const ownerToken = String(body.ownerToken || '').trim();
+      const isAdmin = verifyAdminPasscode(body.passcode);
+
+      if (!targetId) {
+        return res.status(400).json({ ok: false, error: 'Не указан ID интерактива' });
+      }
+
+      const botUsername = normalizeTelegramUsername(process.env.TELEGRAM_BOT_USERNAME);
+      if (!botUsername) {
+        return res.status(503).json({
+          ok: false,
+          error: 'Telegram-бот не настроен на сервере (добавьте TELEGRAM_BOT_USERNAME)'
+        });
+      }
+
+      const [quizzes, invites] = await Promise.all([
+        getData('quizzes', []),
+        getData('invites', [])
+      ]);
+      const targetQuiz = Array.isArray(quizzes) ? quizzes.find(q => q && q.id === targetId) || null : null;
+      if (!targetQuiz) {
+        return res.status(404).json({ ok: false, error: 'Интерактив не найден' });
+      }
+
+      let verifiedTelegramUser = null;
+      if (typeof body.initData === 'string' && body.initData.trim().length > 0) {
+        const tgResult = verifyTelegramInitData(body.initData);
+        if (tgResult.ok) verifiedTelegramUser = tgResult.user;
+      }
+
+      const isTokenOwner = Boolean(
+        targetQuiz.ownerTokenHash &&
+        ownerToken &&
+        targetQuiz.ownerTokenHash === hashToken(ownerToken)
+      );
+      const isTelegramOwner = Boolean(
+        verifiedTelegramUser?.telegramId &&
+        targetQuiz.authorTelegramId &&
+        String(verifiedTelegramUser.telegramId) === String(targetQuiz.authorTelegramId)
+      );
+
+      let isOwner = isTokenOwner || isTelegramOwner;
+      if (isOwner && targetQuiz.inviteCode) {
+        const rawInv = invites.find(
+          item => String(item.code || '').toUpperCase() === String(targetQuiz.inviteCode).toUpperCase()
+        );
+        const normInv = normalizeInviteRecord(rawInv);
+        if (isInviteRevoked(normInv)) isOwner = false;
+      }
+
+      if (!isAdmin && !isOwner) {
+        return res.status(403).json({ ok: false, error: 'Привязать Telegram может только владелец интерактива' });
+      }
+
+      const token = crypto.randomBytes(12).toString('hex');
+      const now = Date.now();
+      const tokens = (await getData('telegram_link_tokens', {})) || {};
+      const cleaned = {};
+      for (const [k, v] of Object.entries(tokens)) {
+        if (v && typeof v === 'object' && Number(v.expiresAt) > now) {
+          cleaned[k] = v;
+        }
+      }
+      cleaned[token] = {
+        quizId: targetQuiz.id,
+        quizTitle: targetQuiz.title || 'Интерактив',
+        createdAt: new Date(now).toISOString(),
+        expiresAt: now + TELEGRAM_LINK_TOKEN_TTL_MS
+      };
+      await setData('telegram_link_tokens', cleaned);
+
+      return res.status(200).json({
+        ok: true,
+        token,
+        botUsername,
+        deepLink: `https://t.me/${botUsername}?start=link_${token}`,
+        expiresInSec: Math.floor(TELEGRAM_LINK_TOKEN_TTL_MS / 1000)
+      });
+    }
+
     const isAdmin = verifyAdminPasscode(body.passcode);
     const inviteCode = String(body.inviteCode || '').trim().toUpperCase();
     const ownerToken = String(body.ownerToken || '').trim();
@@ -243,7 +436,20 @@ export default async function handler(req, res) {
     }
 
     const existing = quizzes[idx];
-    let isOwner = Boolean(existing.ownerTokenHash && ownerToken && existing.ownerTokenHash === hashToken(ownerToken));
+
+    let verifiedTelegramUser = null;
+    if (typeof body.initData === 'string' && body.initData.trim().length > 0) {
+      const tgResult = verifyTelegramInitData(body.initData);
+      if (tgResult.ok) verifiedTelegramUser = tgResult.user;
+    }
+
+    const isTokenOwner = Boolean(existing.ownerTokenHash && ownerToken && existing.ownerTokenHash === hashToken(ownerToken));
+    const isTelegramOwner = Boolean(
+      verifiedTelegramUser?.telegramId &&
+      existing.authorTelegramId &&
+      String(verifiedTelegramUser.telegramId) === String(existing.authorTelegramId)
+    );
+    let isOwner = isTokenOwner || isTelegramOwner;
 
     if (isOwner && existing.inviteCode) {
       const invites = await getData('invites', []);
@@ -271,12 +477,6 @@ export default async function handler(req, res) {
         ok: true,
         quizzes: quizzes.map(stripSecrets)
       });
-    }
-
-    let verifiedTelegramUser = null;
-    if (typeof body.initData === 'string' && body.initData.trim().length > 0) {
-      const tgResult = verifyTelegramInitData(body.initData);
-      if (tgResult.ok) verifiedTelegramUser = tgResult.user;
     }
 
     const parsed = sanitizeQuizPayload(rawQuiz, existing, { verifiedTelegramUser, isAdmin });

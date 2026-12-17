@@ -24,6 +24,11 @@ window.app = {
     homeSearch: '',
     homeTagFilter: 'ALL',
     ownerSession: null,
+    ownerSessions: [],
+    myQuizzes: [],
+    myUnusedSessions: [],
+    linkingQuizId: null,
+    inboxQuizId: null,
     editingQuizId: null,
     builderDefaultOptionCount: 4,
     builderUndoSnapshot: null,
@@ -226,7 +231,8 @@ window.app = {
   },
 
   getActiveModalId() {
-    const modalIds = window.TelegramShell?.MODAL_PRIORITY || ['creator-modal', 'invite-modal', 'name-modal'];
+    const baseIds = window.TelegramShell?.MODAL_PRIORITY || ['creator-modal', 'invite-modal', 'name-modal'];
+    const modalIds = ['telegram-link-modal', 'gifts-inbox-modal', ...baseIds];
     return modalIds.find(id => {
       const el = document.getElementById(id);
       return Boolean(el && !el.classList.contains('hidden'));
@@ -234,7 +240,7 @@ window.app = {
   },
 
   getCurrentViewId() {
-    const views = ['view-home', 'view-lobby', 'view-quiz', 'view-results'];
+    const views = ['view-home', 'view-lobby', 'view-quiz', 'view-results', 'view-my-quizzes'];
     return views.find(id => this.isViewVisible(id)) || 'view-home';
   },
 
@@ -258,7 +264,9 @@ window.app = {
     });
 
     if (action.type === 'close-modal') {
-      if (action.target === 'creator-modal') this.closeCreatorModal?.();
+      if (action.target === 'telegram-link-modal') this.closeTelegramLinkModal?.();
+      else if (action.target === 'gifts-inbox-modal') this.closeGiftsInboxModal?.();
+      else if (action.target === 'creator-modal') this.closeCreatorModal?.();
       else if (action.target === 'invite-modal') this.closeInviteModal?.();
       else if (action.target === 'name-modal') this.closeNameModal();
       return;
@@ -322,6 +330,7 @@ window.app = {
       if (this.state.ownerSession?.ownerToken) {
         this.verifyOwnerSession?.();
       }
+      this.fetchMyQuizzes?.();
       if (this.state.activeQuiz?.id) {
         this.refreshActiveLeaderboardViews?.(this.state.activeQuiz.id);
       }
@@ -349,8 +358,8 @@ window.app = {
   },
 
   switchView(viewId) {
-    ['view-home', 'view-lobby', 'view-quiz', 'view-results'].forEach(id => {
-      document.getElementById(id).classList.toggle('hidden', id !== viewId);
+    ['view-home', 'view-lobby', 'view-quiz', 'view-results', 'view-my-quizzes'].forEach(id => {
+      document.getElementById(id)?.classList.toggle('hidden', id !== viewId);
     });
     const wrapper = document.getElementById('main-wrapper');
     wrapper.classList.toggle('max-w-7xl', viewId === 'view-quiz');
@@ -612,6 +621,7 @@ window.app = {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         this.verifyOwnerSession();
+        this.fetchMyQuizzes?.();
       }
     });
 
@@ -688,9 +698,11 @@ window.app = {
     }
 
     this.verifyOwnerSession();
+    this.handleOwnerRecoveryLinkFromUrl?.();
     this.fetchGlobalQuizzes();
     this.fetchGlobalLeaderboards();
     this.fetchTelegramGiftCatalog();
+    this.fetchMyQuizzes?.();
 
     const webApp = this.getTelegramWebApp();
     const hasTelegramInitData = Boolean(

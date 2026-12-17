@@ -1,12 +1,103 @@
 Object.assign(window.app, {
   loadOwnerSession() {
+    let sessions = [];
     try {
-      const raw = localStorage.getItem('cozy_owner_session');
-      this.state.ownerSession = raw ? JSON.parse(raw) : null;
+      const rawList = localStorage.getItem('cozy_owner_sessions');
+      if (rawList) {
+        const parsed = JSON.parse(rawList);
+        if (Array.isArray(parsed)) {
+          sessions = parsed.filter(s => s && typeof s === 'object' && s.code && s.ownerToken);
+        }
+      }
+      const rawLegacy = localStorage.getItem('cozy_owner_session');
+      if (rawLegacy) {
+        const legacy = JSON.parse(rawLegacy);
+        if (legacy && typeof legacy === 'object' && legacy.code && legacy.ownerToken) {
+          if (!sessions.some(s => s.ownerToken === legacy.ownerToken)) {
+            sessions.unshift(legacy);
+          }
+        }
+      }
     } catch {
-      this.state.ownerSession = null;
+      sessions = [];
     }
+    this.state.ownerSessions = sessions;
+    this.state.ownerSession = sessions.find(s => !s.ownedQuizId) || sessions[0] || null;
     this.updateInviteNavButton();
+  },
+
+  saveOwnerSessions(sessions) {
+    const clean = [];
+    const seenTokens = new Set();
+    for (const s of Array.isArray(sessions) ? sessions : []) {
+      if (!s || typeof s !== 'object' || !s.code || !s.ownerToken) continue;
+      if (seenTokens.has(s.ownerToken)) continue;
+      seenTokens.add(s.ownerToken);
+      clean.push({ ...s, code: String(s.code).trim().toUpperCase() });
+    }
+    this.state.ownerSessions = clean;
+    this.state.ownerSession = clean.find(s => !s.ownedQuizId) || clean[0] || null;
+    try {
+      if (clean.length > 0) {
+        localStorage.setItem('cozy_owner_sessions', JSON.stringify(clean));
+        localStorage.setItem('cozy_owner_session', JSON.stringify(this.state.ownerSession));
+      } else {
+        localStorage.removeItem('cozy_owner_sessions');
+        localStorage.removeItem('cozy_owner_session');
+      }
+    } catch {}
+    this.updateInviteNavButton();
+  },
+
+  saveOwnerSession(session) {
+    if (!session) {
+      this.saveOwnerSessions([]);
+      return;
+    }
+    const existing = Array.isArray(this.state.ownerSessions) ? [...this.state.ownerSessions] : [];
+    const idx = existing.findIndex(s => s.ownerToken === session.ownerToken);
+    if (idx !== -1) {
+      existing[idx] = { ...existing[idx], ...session };
+    } else {
+      existing.unshift(session);
+    }
+    this.saveOwnerSessions(existing);
+  },
+
+  removeOwnerSessionByToken(ownerToken) {
+    if (!ownerToken) return;
+    const next = (this.state.ownerSessions || []).filter(s => s.ownerToken !== ownerToken);
+    this.saveOwnerSessions(next);
+  },
+
+  findOwnerSessionForQuiz(quizId) {
+    if (!quizId) return null;
+    return (this.state.ownerSessions || []).find(s => s.ownedQuizId === quizId) || null;
+  },
+
+  findUnusedOwnerSession(preferredCode = null) {
+    const list = this.state.ownerSessions || [];
+    if (preferredCode) {
+      const upper = String(preferredCode).trim().toUpperCase();
+      const matched = list.find(s => !s.ownedQuizId && String(s.code || '').toUpperCase() === upper);
+      if (matched) return matched;
+    }
+    return list.find(s => !s.ownedQuizId) || null;
+  },
+
+  canEditQuiz(quiz) {
+    if (!quiz || !quiz.id) return false;
+    const myTgId = this.state.telegramUser?.telegramId || this.state.telegramUser?.id || null;
+    if (myTgId && quiz.authorTelegramId && String(quiz.authorTelegramId) === String(myTgId)) {
+      return true;
+    }
+    if (this.findOwnerSessionForQuiz(quiz.id)) {
+      return true;
+    }
+    if (Array.isArray(this.state.myQuizzes) && this.state.myQuizzes.some(q => q.id === quiz.id)) {
+      return true;
+    }
+    return false;
   },
 
   getTelegramInitDataForApi() {
@@ -39,85 +130,153 @@ Object.assign(window.app, {
   },
 
   async verifyOwnerSession() {
-    const sess = this.state.ownerSession;
-    if (!sess?.code || !sess?.ownerToken) {
+    const sessions = Array.isArray(this.state.ownerSessions) ? [...this.state.ownerSessions] : [];
+    if (sessions.length === 0) {
       this.updateInviteNavButton();
       return;
     }
 
-    try {
-      const initData = this.getTelegramInitDataForApi();
-      const res = await fetch('/api/invites', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'verify',
-          code: sess.code,
-          ownerToken: sess.ownerToken,
-          ...(initData ? { initData } : {})
-        })
-      });
-      if (!res.ok) return;
-      const data = await res.json().catch(() => ({}));
+    const initData = this.getTelegramInitDataForApi();
+    const nextSessions = [];
+    let anyChanged = false;
+    let removedReason = null;
 
-      if (data.valid !== true) {
-        this.saveOwnerSession(null);
-        this.closeCreatorModal();
-        document.getElementById('lobby-edit-owner-btn')?.classList.add('hidden');
-        const reasonMsg = data.reason === 'telegram_required' || data.reason === 'telegram_user_mismatch'
-          ? 'Доступ по этому промокоду привязан к аккаунту Telegram'
-          : 'Ваш промокод был отозван администратором';
-        this.showToast(reasonMsg, '🔒');
-        return;
-      }
-
-      if ((data.ownedQuizId || null) !== (sess.ownedQuizId || null)) {
-        this.saveOwnerSession({
+    for (const sess of sessions) {
+      if (!sess?.code || !sess?.ownerToken) continue;
+      try {
+        const res = await fetch('/api/invites', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'verify',
+            code: sess.code,
+            ownerToken: sess.ownerToken,
+            ...(initData ? { initData } : {})
+          })
+        });
+        if (!res.ok) {
+          nextSessions.push(sess);
+          continue;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (data.valid !== true) {
+          anyChanged = true;
+          removedReason = data.reason || 'revoked';
+          continue;
+        }
+        const updated = {
           ...sess,
           ownedQuizId: data.ownedQuizId || null,
           maxUses: data.maxUses ?? sess.maxUses ?? 1,
           usedCount: data.usedCount ?? sess.usedCount ?? 1,
           remainingUses: data.remainingUses ?? sess.remainingUses ?? 0,
           boundTelegramId: data.boundTelegramId ?? sess.boundTelegramId ?? null
-        });
+        };
+        if (updated.ownedQuizId !== (sess.ownedQuizId || null)) {
+          anyChanged = true;
+        }
+        nextSessions.push(updated);
+      } catch {
+        nextSessions.push(sess);
       }
+    }
+
+    if (anyChanged) {
+      this.saveOwnerSessions(nextSessions);
+      if (removedReason && nextSessions.length === 0) {
+        this.closeCreatorModal();
+        document.getElementById('lobby-edit-owner-btn')?.classList.add('hidden');
+        const reasonMsg = removedReason === 'telegram_required' || removedReason === 'telegram_user_mismatch'
+          ? 'Доступ по этому промокоду привязан к аккаунту Telegram'
+          : 'Ваш промокод был отозван администратором';
+        this.showToast(reasonMsg, '🔒');
+      }
+    }
+  },
+
+  async handleOwnerRecoveryLinkFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const rawOwner = params.get('owner');
+      if (!rawOwner || !rawOwner.includes(':')) return;
+
+      const [rawCode, rawToken] = rawOwner.split(':');
+      const code = String(rawCode || '').trim().toUpperCase();
+      const ownerToken = String(rawToken || '').trim();
+      if (!code || !ownerToken) return;
+
+      // Clean secret token from URL immediately
+      params.delete('owner');
+      const nextSearch = params.toString();
+      const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
+      history.replaceState({}, '', cleanUrl);
+
+      const initData = this.getTelegramInitDataForApi();
+      const res = await fetch('/api/invites', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'verify',
+          code,
+          ownerToken,
+          ...(initData ? { initData } : {})
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.valid !== true) {
+        this.showToast('Ссылка владельца недействительна или промокод был отозван', '🔒');
+        return;
+      }
+
+      this.saveOwnerSession({
+        code: data.code || code,
+        ownerToken,
+        ownedQuizId: data.ownedQuizId || null,
+        maxUses: data.maxUses ?? 1,
+        usedCount: data.usedCount ?? 1,
+        remainingUses: data.remainingUses ?? 0,
+        boundTelegramId: data.boundTelegramId || null
+      });
+
+      this.showToast('Доступ владельца восстановлен! Открываем «Мои квизы»', '🔑');
+      await this.fetchMyQuizzes();
+      this.showMyQuizzes();
     } catch {}
   },
 
-  saveOwnerSession(session) {
-    this.state.ownerSession = session;
-    if (session) localStorage.setItem('cozy_owner_session', JSON.stringify(session));
-    else localStorage.removeItem('cozy_owner_session');
-    this.updateInviteNavButton();
-  },
-
   updateInviteNavButton() {
-    const btn = document.getElementById('nav-invite-action-btn');
-    if (!btn) return;
-    const sess = this.state.ownerSession;
-    if (sess?.ownerToken) {
-      btn.innerHTML = sess.ownedQuizId
-        ? '<span class="sm:hidden">✏️ Мой квиз</span><span class="hidden sm:inline">✏️ Мой интерактив</span>'
-        : '<span class="sm:hidden">✨ Свой квиз</span><span class="hidden sm:inline">✨ Создать свой квиз</span>';
+    const inviteBtn = document.getElementById('nav-invite-action-btn');
+    const myBtn = document.getElementById('nav-my-quizzes-btn');
+    const navLinks = document.getElementById('site-nav-links');
+
+    const unusedSess = this.findUnusedOwnerSession();
+    const hasMyAccess = Boolean(
+      (this.state.myQuizzes && this.state.myQuizzes.length > 0) ||
+      (this.state.myUnusedSessions && this.state.myUnusedSessions.length > 0) ||
+      (this.state.ownerSessions && this.state.ownerSessions.length > 0)
+    );
+
+    if (myBtn) {
+      myBtn.classList.toggle('hidden', !hasMyAccess);
+    }
+    if (navLinks) {
+      navLinks.classList.toggle('grid-cols-4', hasMyAccess);
+      navLinks.classList.toggle('grid-cols-3', !hasMyAccess);
+    }
+
+    if (!inviteBtn) return;
+    if (unusedSess) {
+      inviteBtn.innerHTML = '<span class="sm:hidden">✨ Свой квиз</span><span class="hidden sm:inline">✨ Создать свой квиз</span>';
     } else {
-      btn.innerHTML = '<span class="sm:hidden">🎟️ Код</span><span class="hidden sm:inline">🎟️ Ввести код</span>';
+      inviteBtn.innerHTML = '<span class="sm:hidden">🎟️ Код</span><span class="hidden sm:inline">🎟️ Ввести код</span>';
     }
   },
 
   handleInviteNavClick() {
-    const sess = this.state.ownerSession;
-    if (sess?.ownerToken) {
-      if (sess.ownedQuizId) {
-        const ownedQuiz = this.state.quizzes.find(q => q.id === sess.ownedQuizId);
-        if (ownedQuiz) {
-          this.openLobby(ownedQuiz.id);
-          this.openEditOwnedQuiz();
-          return;
-        }
-      } else {
-        this.openCreateOwnedQuiz();
-        return;
-      }
+    const unusedSess = this.findUnusedOwnerSession();
+    if (unusedSess) {
+      this.openCreateOwnedQuiz(unusedSess.code);
+      return;
     }
     this.openInviteModal();
   },
@@ -139,7 +298,7 @@ Object.assign(window.app, {
   },
 
   syncBodyScrollLock() {
-    const modalIds = ['creator-modal', 'invite-modal', 'name-modal'];
+    const modalIds = ['creator-modal', 'invite-modal', 'name-modal', 'gifts-inbox-modal', 'telegram-link-modal'];
     const hasOpenModal = modalIds.some(id => {
       const el = document.getElementById(id);
       return Boolean(el && !el.classList.contains('hidden'));
@@ -190,6 +349,7 @@ Object.assign(window.app, {
 
       this.triggerHaptic?.('notification', 'success');
       this.closeInviteModal();
+      this.fetchMyQuizzes();
 
       if (ownedQuizId) {
         await this.fetchGlobalQuizzes();
@@ -197,7 +357,7 @@ Object.assign(window.app, {
         if (existingQuiz) {
           this.showToast('Сессия владельца восстановлена! Открываем ваш интерактив', '✏️');
           this.openLobby(existingQuiz.id);
-          this.openEditOwnedQuiz();
+          this.openEditOwnedQuiz(existingQuiz.id);
           return;
         }
       }
@@ -206,7 +366,7 @@ Object.assign(window.app, {
         ? ` (активация ${data.usedCount} из ${data.maxUses})`
         : '';
       this.showToast(`Промокод принят${usageInfo}! Теперь можно создать свой интерактив`, '🎟️');
-      this.openCreateOwnedQuiz();
+      this.openCreateOwnedQuiz(data.code || code);
     } catch {
       this.showToast('Ошибка сети при проверке кода', '⚠️');
     } finally {
@@ -619,14 +779,11 @@ Object.assign(window.app, {
     return questions;
   },
 
-  openCreateOwnedQuiz() {
-    const sess = this.state.ownerSession;
+  openCreateOwnedQuiz(preferredCode = null) {
+    const sess = this.findUnusedOwnerSession(preferredCode);
     if (!sess?.ownerToken) return this.openInviteModal();
-    if (sess.ownedQuizId) {
-      this.showToast('Лимит кода: 1 интерактив. Вы можете редактировать уже созданный!', 'ℹ️');
-      return this.openEditOwnedQuiz();
-    }
 
+    this.state.ownerSession = sess;
     this.state.editingQuizId = null;
     this.state.builderDefaultOptionCount = 4;
     this.clearOwnerBuilderUndo();
@@ -646,21 +803,30 @@ Object.assign(window.app, {
     this.syncBodyScrollLock();
   },
 
-  openEditOwnedQuiz() {
-    const sess = this.state.ownerSession;
-    const quiz = this.state.activeQuiz || (sess && this.state.quizzes.find(q => q.id === sess.ownedQuizId));
-    if (!sess?.ownerToken || !quiz || sess.ownedQuizId !== quiz.id) {
+  openEditOwnedQuiz(quizId = null) {
+    const targetId = quizId || this.state.activeQuiz?.id || this.state.ownerSession?.ownedQuizId || null;
+    const quiz =
+      (targetId && this.state.myQuizzes?.find(q => q.id === targetId)) ||
+      (targetId && this.state.quizzes?.find(q => q.id === targetId)) ||
+      this.state.activeQuiz ||
+      null;
+
+    if (!quiz || !this.canEditQuiz(quiz)) {
       this.showToast('Редактировать интерактив может только его владелец', '🔒');
       return;
     }
 
+    const sess = this.findOwnerSessionForQuiz(quiz.id);
     this.state.editingQuizId = quiz.id;
     this.clearOwnerBuilderUndo();
     const inferredOpts = window.QuizBuilderModel
       ? window.QuizBuilderModel.inferCommonOptionCount(quiz.questions || [], 4)
       : 4;
     this.state.builderDefaultOptionCount = inferredOpts || 4;
-    document.getElementById('creator-mode-badge').textContent = `✏️ Владелец (${sess.code})`;
+    const badgeLabel = sess?.code
+      ? `✏️ Владелец (${sess.code})`
+      : '✈️ Владелец (Telegram)';
+    document.getElementById('creator-mode-badge').textContent = badgeLabel;
     document.getElementById('creator-modal-title').textContent = 'Редактировать свой интерактив';
     document.getElementById('owner-quiz-save-btn').textContent = 'Сохранить изменения 💾';
     document.getElementById('owner-quiz-title').value = quiz.title || '';
@@ -722,8 +888,21 @@ Object.assign(window.app, {
   },
 
   async handleSaveOwnedQuiz() {
-    const sess = this.state.ownerSession;
-    if (!sess?.ownerToken) {
+    const isEditing = Boolean(this.state.editingQuizId);
+    const editingId = this.state.editingQuizId;
+    const initData = this.getTelegramInitDataForApi();
+
+    const sess = isEditing
+      ? this.findOwnerSessionForQuiz(editingId)
+      : (this.state.ownerSession && !this.state.ownerSession.ownedQuizId
+          ? this.state.ownerSession
+          : this.findUnusedOwnerSession());
+
+    if (!isEditing && !sess?.ownerToken) {
+      this.showToast('Сессия промокода не найдена', '🔒');
+      return;
+    }
+    if (isEditing && !sess?.ownerToken && !initData) {
       this.showToast('Сессия владельца не найдена', '🔒');
       return;
     }
@@ -740,23 +919,30 @@ Object.assign(window.app, {
 
     const saveBtn = document.getElementById('owner-quiz-save-btn');
     saveBtn.disabled = true;
-    const isEditing = Boolean(this.state.editingQuizId);
 
     try {
-      const initData = this.getTelegramInitDataForApi();
+      const requestBody = isEditing
+        ? {
+            ...(sess?.ownerToken ? { ownerToken: sess.ownerToken } : {}),
+            ...(initData ? { initData } : {}),
+            quiz: { id: editingId, ...quizPayload }
+          }
+        : {
+            inviteCode: sess.code,
+            ownerToken: sess.ownerToken,
+            ...(initData ? { initData } : {}),
+            quiz: quizPayload
+          };
+
       const res = await fetch('/api/quizzes', {
         method: isEditing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          isEditing
-            ? { ownerToken: sess.ownerToken, ...(initData ? { initData } : {}), quiz: { id: this.state.editingQuizId, ...quizPayload } }
-            : { inviteCode: sess.code, ownerToken: sess.ownerToken, ...(initData ? { initData } : {}), quiz: quizPayload }
-        )
+        body: JSON.stringify(requestBody)
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.quiz) {
-        if (res.status === 401 || res.status === 403) {
-          this.saveOwnerSession(null);
+        if ((res.status === 401 || res.status === 403) && sess?.ownerToken) {
+          this.removeOwnerSessionByToken(sess.ownerToken);
           this.closeCreatorModal();
           document.getElementById('lobby-edit-owner-btn')?.classList.add('hidden');
         }
@@ -768,27 +954,459 @@ Object.assign(window.app, {
         this.state.quizzes = data.quizzes;
         this.saveQuizzes();
       }
-      if (!isEditing) {
+      if (!isEditing && sess) {
         this.saveOwnerSession({ ...sess, ownedQuizId: data.quiz.id });
       }
 
       this.closeCreatorModal();
-      this.openLobby(data.quiz.id);
+      await this.fetchMyQuizzes();
+
+      if (this.isViewVisible('view-my-quizzes')) {
+        this.renderMyQuizzes();
+      } else {
+        this.openLobby(data.quiz.id);
+      }
+
       this.showToast(
-        isEditing ? 'Изменения в вашем интерактиве сохранены!' : 'Ваш интерактив создан! Теперь можно редактировать только его',
+        isEditing ? 'Изменения в вашем интерактиве сохранены!' : 'Ваш интерактив создан! Он доступен во вкладке «Мои квизы»',
         '🎄'
       );
+
+      // For web-only authors without Telegram linked, proactively offer Telegram linking right after creation
+      if (!isEditing && !this.state.isTelegramMiniApp && !data.quiz.authorTelegramId) {
+        setTimeout(() => {
+          this.openTelegramLinkModal(data.quiz.id);
+        }, 350);
+      }
     } catch {
       this.showToast('Ошибка сети при сохранении', '⚠️');
     } finally {
       saveBtn.disabled = false;
+    }
+  },
+
+  async fetchMyQuizzes(options = {}) {
+    const initData = this.getTelegramInitDataForApi();
+    const sessions = (this.state.ownerSessions || []).map(s => ({
+      code: s.code,
+      ownerToken: s.ownerToken
+    }));
+
+    if (!initData && sessions.length === 0) {
+      this.state.myQuizzes = [];
+      this.state.myUnusedSessions = [];
+      this.updateInviteNavButton();
+      if (this.isViewVisible('view-my-quizzes')) this.renderMyQuizzes();
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/quizzes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'my_quizzes',
+          ...(initData ? { initData } : {}),
+          sessions
+        })
+      });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      if (!data?.ok) return;
+
+      this.state.myQuizzes = Array.isArray(data.quizzes) ? data.quizzes : [];
+      this.state.myUnusedSessions = Array.isArray(data.unusedSessions) ? data.unusedSessions : [];
+      if (data.botUsername) {
+        this.state.telegramBotUsername = data.botUsername;
+      }
+
+      // Sync global quizzes list with freshly linked Telegram metadata if present
+      if (Array.isArray(this.state.quizzes) && this.state.myQuizzes.length > 0) {
+        const myMap = new Map(this.state.myQuizzes.map(q => [q.id, q]));
+        this.state.quizzes = this.state.quizzes.map(q => {
+          const mine = myMap.get(q.id);
+          return mine ? { ...q, authorTelegramId: mine.authorTelegramId, authorTelegramUsername: mine.authorTelegramUsername, authorTelegramName: mine.authorTelegramName } : q;
+        });
+      }
+
+      // If the user just returned from Telegram after linking a quiz, celebrate and close the modal
+      if (this.state.linkingQuizId) {
+        const linkedQuiz = this.state.myQuizzes.find(q => q.id === this.state.linkingQuizId);
+        if (linkedQuiz?.authorTelegramId) {
+          this.closeTelegramLinkModal();
+          this.triggerHaptic?.('notification', 'success');
+          this.showToast('Telegram успешно подключён к вашему интерактиву! ✈️', '✅');
+        }
+      }
+
+      this.updateInviteNavButton();
+
+      if (this.isViewVisible('view-my-quizzes')) {
+        this.renderMyQuizzes();
+      }
+      if (this.state.activeQuiz && this.isViewVisible('view-lobby')) {
+        const editBtn = document.getElementById('lobby-edit-owner-btn');
+        if (editBtn) editBtn.classList.toggle('hidden', !this.canEditQuiz(this.state.activeQuiz));
+      }
+      if (options.showToastOnRefresh) {
+        this.showToast('Список ваших интерактивов обновлён', '🔄');
+      }
+    } catch {}
+  },
+
+  showMyQuizzes() {
+    this.stopQuizTimer?.();
+    this.setQuizActiveChrome?.(false);
+    this.syncUrlForHome?.();
+    document.title = 'Мои квизы — Уютные интерактивы';
+    this.switchView('view-my-quizzes');
+    this.renderMyQuizzes();
+    this.fetchMyQuizzes();
+  },
+
+  renderMyQuizzes() {
+    const accountBanner = document.getElementById('my-quizzes-account-banner');
+    const unusedSection = document.getElementById('my-unused-invites-section');
+    const unusedList = document.getElementById('my-unused-invites-list');
+    const quizzesList = document.getElementById('my-quizzes-list');
+    if (!quizzesList) return;
+
+    if (accountBanner) {
+      const tgUser = this.state.telegramUser;
+      if (tgUser?.telegramId) {
+        const handle = tgUser.telegramUsername ? ` (@${tgUser.telegramUsername})` : '';
+        accountBanner.className = 'text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl border bg-sky-500/10 border-sky-400/25 text-sky-100';
+        accountBanner.textContent = `✈️ Вход через Telegram${handle} — все привязанные квизы синхронизируются автоматически, а отзывы игроков приходят лично вам в Telegram.`;
+      } else {
+        accountBanner.className = 'text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl border bg-amber-500/10 border-amber-300/25 text-amber-100/90';
+        accountBanner.textContent = '🌐 Вы на сайте без Telegram. Подключите Telegram к своим квизам, чтобы получать отзывы в личку и редактировать их с любого устройства.';
+      }
+    }
+
+    const unusedLocal = (this.state.ownerSessions || []).filter(s => !s.ownedQuizId);
+    if (unusedSection && unusedList) {
+      if (unusedLocal.length > 0) {
+        unusedSection.classList.remove('hidden');
+        unusedList.innerHTML = unusedLocal.map(sess => `
+          <div class="cozy-card rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-mono font-bold text-emerald-300 truncate">🎟️ ${this.escapeHtml(sess.code)}</div>
+              <div class="text-xs text-amber-100/65 mt-0.5">Промокод активирован — можно создать 1 интерактив</div>
+            </div>
+            <button
+              type="button"
+              onclick="app.openCreateOwnedQuiz('${this.escapeHtml(sess.code)}')"
+              class="cozy-btn min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer shrink-0"
+            >
+              ✨ Создать
+            </button>
+          </div>
+        `).join('');
+      } else {
+        unusedSection.classList.add('hidden');
+        unusedList.innerHTML = '';
+      }
+    }
+
+    const myQuizzes = Array.isArray(this.state.myQuizzes) ? this.state.myQuizzes : [];
+    if (myQuizzes.length === 0) {
+      quizzesList.innerHTML = `
+        <div class="cozy-card rounded-3xl p-6 sm:p-8 text-center space-y-3">
+          <div class="text-3xl">🕯️</div>
+          <div class="font-serif text-lg font-bold text-amber-100">Пока нет созданных интерактивов</div>
+          <p class="text-xs sm:text-sm text-amber-100/65 max-w-md mx-auto">
+            Активируйте промокод и создайте свой первый квиз — он сразу появится здесь для редактирования и просмотра отзывов.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    quizzesList.innerHTML = myQuizzes.map(quiz => {
+      const hasTg = Boolean(quiz.authorTelegramId);
+      const tgLabel = hasTg
+        ? (quiz.authorTelegramUsername ? `✈️ Telegram: @${quiz.authorTelegramUsername}` : '✈️ Telegram подключён')
+        : '🌐 Без Telegram (отзывы только в ящике сайта)';
+      const tgBadgeClass = hasTg
+        ? 'bg-sky-500/15 border-sky-400/30 text-sky-200'
+        : 'bg-amber-500/12 border-amber-300/25 text-amber-200';
+      const giftCount = Number(quiz.giftCount) || 0;
+      const hasLocalToken = Boolean(this.findOwnerSessionForQuiz(quiz.id));
+      const safeId = this.escapeHtml(quiz.id);
+
+      return `
+        <article class="cozy-card rounded-3xl p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2.5">
+            <div class="min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="cozy-badge px-2.5 py-0.5 rounded-full text-[11px] font-semibold">${this.escapeHtml(quiz.badge || '🍂 Осенний вечер')}</span>
+                <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${tgBadgeClass}">${this.escapeHtml(tgLabel)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/[0.04] border border-amber-200/10 text-[11px] text-amber-100/65">${Array.isArray(quiz.questions) ? quiz.questions.length : 0} вопр.</span>
+              </div>
+              <h3 class="font-serif text-lg sm:text-xl font-bold text-amber-50 break-words">${this.escapeHtml(quiz.title)}</h3>
+              <p class="text-xs sm:text-sm text-amber-100/65 line-clamp-2">${this.escapeHtml(quiz.description || '')}</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-amber-200/10">
+            <button
+              type="button"
+              onclick="app.openEditOwnedQuiz('${safeId}')"
+              class="cozy-btn min-h-[44px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              ✏️ Редактировать
+            </button>
+            <button
+              type="button"
+              onclick="app.openGiftsInboxModal('${safeId}')"
+              class="cozy-tap cozy-btn-soft min-h-[44px] px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold text-amber-100 cursor-pointer"
+            >
+              🎁 Отзывы${giftCount > 0 ? ` (${giftCount})` : ''}
+            </button>
+            <button
+              type="button"
+              onclick="app.openLobby('${safeId}')"
+              class="cozy-tap cozy-btn-soft min-h-[44px] px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-medium cursor-pointer"
+            >
+              🏆 Открыть
+            </button>
+            <button
+              type="button"
+              onclick="app.copyQuizLink('${safeId}')"
+              class="cozy-tap cozy-btn-soft min-h-[44px] px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-medium cursor-pointer"
+            >
+              🔗 Ссылка
+            </button>
+            ${!hasTg ? `
+              <button
+                type="button"
+                onclick="app.openTelegramLinkModal('${safeId}')"
+                class="cozy-tap min-h-[44px] px-3.5 py-2 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs sm:text-sm font-semibold cursor-pointer"
+              >
+                ✈️ Подключить Telegram
+              </button>
+            ` : ''}
+            ${hasLocalToken ? `
+              <button
+                type="button"
+                onclick="app.copyOwnerRecoveryLink('${safeId}')"
+                title="Скопировать секретную ссылку владельца для доступа с другого устройства"
+                class="cozy-tap cozy-btn-soft min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-medium text-amber-200/85 cursor-pointer"
+              >
+                🔑 Ссылка владельца
+              </button>
+            ` : ''}
+          </div>
+        </article>
+      `;
+    }).join('');
+  },
+
+  async openGiftsInboxModal(quizId) {
+    const modal = document.getElementById('gifts-inbox-modal');
+    const listEl = document.getElementById('gifts-inbox-list');
+    const titleEl = document.getElementById('gifts-inbox-quiz-title');
+    const hintEl = document.getElementById('gifts-inbox-tg-hint');
+    const connectBtn = document.getElementById('gifts-inbox-connect-tg-btn');
+    if (!modal || !listEl) return;
+
+    this.state.inboxQuizId = quizId;
+    const quiz = this.state.myQuizzes?.find(q => q.id === quizId) || this.state.quizzes?.find(q => q.id === quizId);
+    if (titleEl) titleEl.textContent = quiz?.title || 'Ваш интерактив';
+    hintEl?.classList.add('hidden');
+    listEl.innerHTML = '<div class="text-center py-8 text-sm text-amber-100/60">Загружаем отзывы и подарки...</div>';
+
+    modal.classList.remove('hidden');
+    this.syncBodyScrollLock();
+
+    try {
+      const initData = this.getTelegramInitDataForApi();
+      const sess = this.findOwnerSessionForQuiz(quizId);
+      const res = await fetch('/api/send-gift', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'list_inbox',
+          quizId,
+          ...(initData ? { initData } : {}),
+          ...(sess?.ownerToken ? { ownerToken: sess.ownerToken } : {})
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        listEl.innerHTML = `<div class="text-center py-8 text-sm text-rose-200">${this.escapeHtml(data?.error || 'Не удалось загрузить отзывы')}</div>`;
+        return;
+      }
+
+      if (hintEl && !data.authorTelegramLinked) {
+        hintEl.classList.remove('hidden');
+        if (connectBtn) {
+          connectBtn.onclick = () => {
+            this.closeGiftsInboxModal();
+            this.openTelegramLinkModal(quizId);
+          };
+        }
+      }
+
+      const gifts = Array.isArray(data.gifts) ? data.gifts : [];
+      if (gifts.length === 0) {
+        listEl.innerHTML = `
+          <div class="cozy-surface-inset rounded-2xl p-6 text-center space-y-2">
+            <div class="text-2xl">📭</div>
+            <div class="text-sm font-semibold text-amber-100">Пока нет отзывов и подарков</div>
+            <p class="text-xs text-amber-100/60">Когда игроки пройдут ваш квиз и отправят сообщение, оно появится здесь.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = gifts.map(item => {
+        const dt = item.createdAt
+          ? new Date(item.createdAt).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+          : '';
+        return `
+          <div class="cozy-surface-inset rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <strong class="text-amber-100 font-bold truncate">👤 ${this.escapeHtml(item.senderName || 'Гость')}</strong>
+              <span class="text-amber-100/50 shrink-0">${this.escapeHtml(dt)}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2 py-0.5 rounded-lg bg-amber-400/15 text-amber-200 font-semibold">${this.escapeHtml(item.rating || '5')} / 5 ⭐</span>
+              <span class="px-2 py-0.5 rounded-lg bg-white/[0.05] text-amber-100/90">${this.escapeHtml(item.gift || '☕ Какао')}</span>
+            </div>
+            <div class="text-[11px] text-amber-100/60">Результат: ${this.escapeHtml(item.score || '-')}</div>
+            <div class="text-xs sm:text-sm text-amber-50/95 bg-black/20 rounded-xl px-3 py-2.5 break-words leading-relaxed">
+              ${this.escapeHtml(item.message || '')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch {
+      listEl.innerHTML = '<div class="text-center py-8 text-sm text-rose-200">Ошибка сети при загрузке отзывов</div>';
+    }
+  },
+
+  closeGiftsInboxModal() {
+    document.getElementById('gifts-inbox-modal')?.classList.add('hidden');
+    this.state.inboxQuizId = null;
+    this.syncBodyScrollLock();
+  },
+
+  openTelegramLinkModal(quizId) {
+    const modal = document.getElementById('telegram-link-modal');
+    if (!modal || !quizId) return;
+
+    this.state.linkingQuizId = quizId;
+    const quiz = this.state.myQuizzes?.find(q => q.id === quizId) || this.state.quizzes?.find(q => q.id === quizId);
+    const nameEl = document.getElementById('telegram-link-quiz-name');
+    if (nameEl) nameEl.textContent = quiz?.title ? `«${quiz.title}»` : '';
+
+    document.getElementById('telegram-link-offer-step')?.classList.remove('hidden');
+    document.getElementById('telegram-link-warning-step')?.classList.add('hidden');
+    const statusBox = document.getElementById('telegram-link-status-box');
+    if (statusBox) {
+      statusBox.classList.add('hidden');
+      statusBox.textContent = '';
+    }
+    const titleEl = document.getElementById('telegram-link-modal-title');
+    if (titleEl) titleEl.textContent = 'Подключить Telegram к квизу?';
+
+    modal.classList.remove('hidden');
+    this.syncBodyScrollLock();
+  },
+
+  showTelegramLinkDeclineWarning() {
+    document.getElementById('telegram-link-offer-step')?.classList.add('hidden');
+    document.getElementById('telegram-link-warning-step')?.classList.remove('hidden');
+    const titleEl = document.getElementById('telegram-link-modal-title');
+    if (titleEl) titleEl.textContent = 'Уверены, что без Telegram?';
+  },
+
+  confirmSkipTelegramLink() {
+    this.closeTelegramLinkModal();
+    this.showToast('Хорошо! Подключить Telegram можно в любой момент во вкладке «Мои квизы»', 'ℹ️');
+  },
+
+  closeTelegramLinkModal() {
+    document.getElementById('telegram-link-modal')?.classList.add('hidden');
+    this.state.linkingQuizId = null;
+    this.syncBodyScrollLock();
+  },
+
+  async startTelegramLinkFlow() {
+    const quizId = this.state.linkingQuizId;
+    if (!quizId) return;
+
+    const sess = this.findOwnerSessionForQuiz(quizId);
+    const initData = this.getTelegramInitDataForApi();
+    const statusBox = document.getElementById('telegram-link-status-box');
+    const btn = document.getElementById('telegram-link-connect-btn');
+
+    document.getElementById('telegram-link-offer-step')?.classList.remove('hidden');
+    document.getElementById('telegram-link-warning-step')?.classList.add('hidden');
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Создаём ссылку...';
+    }
+
+    try {
+      const res = await fetch('/api/quizzes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create_telegram_link',
+          quizId,
+          ...(sess?.ownerToken ? { ownerToken: sess.ownerToken } : {}),
+          ...(initData ? { initData } : {})
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.deepLink) {
+        this.showToast(data?.error || 'Не удалось создать ссылку для Telegram', '⚠️');
+        return;
+      }
+
+      if (statusBox) {
+        statusBox.textContent = '✈️ Открыли Telegram-бота! Нажмите «Запустить» (Start) в боте, а затем вернитесь на эту страницу — привязка обновится автоматически.';
+        statusBox.classList.remove('hidden');
+      }
+
+      const opened = window.open(data.deepLink, '_blank', 'noopener,noreferrer');
+      if (!opened) {
+        window.location.href = data.deepLink;
+      }
+    } catch {
+      this.showToast('Ошибка сети при создании ссылки Telegram', '⚠️');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '✈️ Подключить Telegram';
+      }
+    }
+  },
+
+  async copyOwnerRecoveryLink(quizId = null) {
+    const targetId = quizId || this.state.linkingQuizId || this.state.activeQuiz?.id;
+    const sess = targetId ? this.findOwnerSessionForQuiz(targetId) : this.state.ownerSession;
+    if (!sess?.code || !sess?.ownerToken) {
+      this.showToast('Токен владельца не найден в этом браузере', '🔒');
+      return;
+    }
+
+    const url = `${window.location.origin}/?owner=${encodeURIComponent(`${sess.code}:${sess.ownerToken}`)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      this.showToast('Секретная ссылка владельца скопирована! Сохраните её в надёжном месте', '🔑');
+    } catch {
+      window.prompt('Сохраните секретную ссылку владельца:', url);
     }
   }
 });
 
 if (typeof MutationObserver !== 'undefined') {
   const lockObserver = new MutationObserver(() => window.app.syncBodyScrollLock());
-  ['creator-modal', 'invite-modal', 'name-modal'].forEach(id => {
+  ['creator-modal', 'invite-modal', 'name-modal', 'gifts-inbox-modal', 'telegram-link-modal'].forEach(id => {
     const el = document.getElementById(id);
     if (el) lockObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
   });
