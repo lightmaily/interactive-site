@@ -3,7 +3,8 @@
 
   const SFX_STORAGE_KEY = 'cozy_sound_enabled';
   const MUSIC_STORAGE_KEY = 'cozy_music_enabled';
-  const BG_MUSIC_URL = '/audio/bg-music.m4a';
+  const BG_MUSIC_URL = '/audio/bg-music.m4a?v=2';
+  const BG_MUSIC_VOLUME = 0.55;
   const SFX_SAMPLE_RATE = 22050;
 
   let cachedSfx = null;
@@ -11,6 +12,7 @@
   let musicAudioEl = null;
   let musicPlaying = false;
   let wrongVariantIdx = 0;
+  let gestureListenersAttached = false;
 
   function isEnabled() {
     try {
@@ -246,9 +248,10 @@
     musicAudioEl.loop = true;
     musicAudioEl.preload = 'auto';
     musicAudioEl.setAttribute?.('playsinline', '');
-    musicAudioEl.volume = 0.22;
+    musicAudioEl.volume = BG_MUSIC_VOLUME;
     musicAudioEl.addEventListener('play', () => {
       musicPlaying = true;
+      removeGestureListeners();
       root.app?.syncMusicButton?.();
     });
     musicAudioEl.addEventListener('pause', () => {
@@ -271,29 +274,35 @@
     if (!isMusicEnabled()) return false;
     const el = ensureMusicElement();
     if (!el) return false;
+    if (isMusicPlaying()) return true;
     try {
-      el.volume = 0.22;
+      el.volume = BG_MUSIC_VOLUME;
       const p = el.play();
       if (p && typeof p.then === 'function') {
         p.then(() => {
           musicPlaying = true;
+          removeGestureListeners();
           root.app?.syncMusicButton?.();
         }).catch(() => {
           musicPlaying = false;
+          attachGestureListeners();
           root.app?.syncMusicButton?.();
         });
       } else {
         musicPlaying = true;
+        removeGestureListeners();
         root.app?.syncMusicButton?.();
       }
       return true;
     } catch {
+      attachGestureListeners();
       return false;
     }
   }
 
   function stopMusic() {
     musicPlaying = false;
+    removeGestureListeners();
     if (musicAudioEl) {
       try {
         musicAudioEl.pause();
@@ -344,20 +353,54 @@
     return true;
   }
 
-  // Auto-start background music on the first user gesture anywhere (except the music toggle button itself)
-  if (root && typeof root.addEventListener === 'function') {
-    const onFirstTap = (e) => {
-      if (e?.target?.closest?.('#header-music-btn')) return;
-      if (isMusicEnabled() && !isMusicPlaying()) {
-        startMusic();
-      }
-      root.removeEventListener('pointerdown', onFirstTap, true);
-      root.removeEventListener('touchstart', onFirstTap, true);
-      root.removeEventListener('click', onFirstTap, true);
-    };
-    root.addEventListener('pointerdown', onFirstTap, { capture: true, passive: true });
-    root.addEventListener('touchstart', onFirstTap, { capture: true, passive: true });
-    root.addEventListener('click', onFirstTap, { capture: true, passive: true });
+  const onGestureStart = (e) => {
+    if (e?.target?.closest?.('#header-music-btn')) return;
+    if (!isMusicEnabled()) {
+      removeGestureListeners();
+      return;
+    }
+    if (!isMusicPlaying()) {
+      startMusic();
+    } else {
+      removeGestureListeners();
+    }
+  };
+
+  function attachGestureListeners() {
+    if (gestureListenersAttached || !root || typeof root.addEventListener !== 'function') return;
+    gestureListenersAttached = true;
+    root.addEventListener('touchend', onGestureStart, { capture: true, passive: true });
+    root.addEventListener('pointerup', onGestureStart, { capture: true, passive: true });
+    root.addEventListener('click', onGestureStart, { capture: true, passive: true });
+    root.addEventListener('keydown', onGestureStart, { capture: true, passive: true });
+  }
+
+  function removeGestureListeners() {
+    if (!gestureListenersAttached || !root || typeof root.removeEventListener !== 'function') return;
+    gestureListenersAttached = false;
+    root.removeEventListener('touchend', onGestureStart, true);
+    root.removeEventListener('pointerup', onGestureStart, true);
+    root.removeEventListener('click', onGestureStart, true);
+    root.removeEventListener('keydown', onGestureStart, true);
+  }
+
+  // Try starting background music immediately on open; if the WebView blocks autoplay,
+  // keep retrying on valid media-activation gestures (touchend/pointerup/click/keydown)
+  // until playback actually starts.
+  const tryInitialAutoplay = () => {
+    if (!isMusicEnabled()) return;
+    attachGestureListeners();
+    startMusic();
+  };
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', tryInitialAutoplay, { once: true });
+    } else {
+      tryInitialAutoplay();
+    }
+  } else {
+    attachGestureListeners();
   }
 
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
