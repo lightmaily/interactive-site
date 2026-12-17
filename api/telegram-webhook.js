@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { getData, setData } from './_storage.js';
 import { classifyTelegramGiftError, formatTelegramTestGiftText } from './send-gift.js';
 import { normalizeTelegramUsername } from './_telegram-gifts.js';
+import { isTelegramAdminUser } from './telegram-auth.js';
 
 function verifyWebhookSecret(headerValue, expectedSecret) {
   if (typeof headerValue !== 'string' || typeof expectedSecret !== 'string') {
@@ -436,6 +437,49 @@ function createWebhookHandler({
           return res.status(502).json({ ok: false, error: 'Не удалось отправить ответ в Telegram' });
         }
         return res.status(200).json({ ok: true, linked, quizId: linkedQuizId });
+      } catch {
+        return res.status(502).json({ ok: false, error: 'Не удалось связаться с Telegram API' });
+      }
+    }
+
+    // 3.5 Handle /admin strictly for the configured admin Telegram user (silently ignored for everyone else)
+    if (/^\/admin(?:@[A-Za-z0-9_]+)?$/i.test(text.trim())) {
+      const sender = message?.from || {};
+      const isAdminSender = isTelegramAdminUser(
+        { telegramId: sender.id, telegramUsername: sender.username },
+        env
+      );
+      if (!isAdminSender) {
+        return res.status(200).json({ ok: true, ignored: true });
+      }
+      if (!botToken) {
+        return res.status(503).json({ ok: false, error: 'Telegram бот не настроен на сервере' });
+      }
+      const miniAppUrl = normalizeMiniAppUrl(env?.TELEGRAM_MINI_APP_URL);
+      const replyPayload = miniAppUrl
+        ? {
+            text: '⚙️ Админ-панель «Уютных интерактивов». Нажмите кнопку ниже, чтобы открыть управление квизами и промокодами:',
+            reply_markup: {
+              inline_keyboard: [[{
+                text: '⚙️ Открыть админ-панель',
+                web_app: { url: `${miniAppUrl}/admin.html` }
+              }]]
+            }
+          }
+        : {
+            text: '⚙️ Админ-доступ подтверждён! Добавьте TELEGRAM_MINI_APP_URL в Vercel, чтобы открывать /admin.html по кнопке прямо из бота.'
+          };
+      try {
+        const response = await fetchImpl(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: chatId, ...replyPayload })
+        });
+        const responseData = await response.json().catch(() => null);
+        if (!response.ok || (responseData && responseData.ok === false)) {
+          return res.status(502).json({ ok: false, error: 'Не удалось отправить ответ в Telegram' });
+        }
+        return res.status(200).json({ ok: true, adminMenu: true });
       } catch {
         return res.status(502).json({ ok: false, error: 'Не удалось связаться с Telegram API' });
       }

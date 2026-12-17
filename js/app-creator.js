@@ -1054,11 +1054,14 @@ Object.assign(window.app, {
     } catch {}
   },
 
-  showMyQuizzes() {
+  showMyQuizzes(options = {}) {
     this.stopQuizTimer?.();
     this.setQuizActiveChrome?.(false);
-    this.syncUrlForHome?.();
-    document.title = 'Мои квизы — Уютные интерактивы';
+    if (!options.skipHistory) {
+      this.syncUrlForPath?.('/my-quizzes', 'Мои квизы — Уютные интерактивы', Boolean(options.replaceHistory));
+    } else {
+      document.title = 'Мои квизы — Уютные интерактивы';
+    }
     this.switchView('view-my-quizzes');
     this.renderMyQuizzes();
     this.fetchMyQuizzes();

@@ -33,6 +33,7 @@ window.app = {
     builderDefaultOptionCount: 4,
     builderUndoSnapshot: null,
     isAdminUnlocked: false,
+    isTelegramAdmin: false,
     adminPasscode: '',
     secretTapCount: 0,
     secretTapTimer: null,
@@ -58,20 +59,20 @@ window.app = {
   },
 
   handleLogoSecretTap() {
-    this.state.secretTapCount++;
-    clearTimeout(this.state.secretTapTimer);
-    if (this.state.secretTapCount >= 5) {
-      this.state.secretTapCount = 0;
-      window.location.href = '/admin.html';
-      return;
-    }
-    this.state.secretTapTimer = setTimeout(() => {
-      this.state.secretTapCount = 0;
-    }, 1500);
+    this.showHome();
   },
 
-  toggleAdminModal() {
-    window.location.href = '/admin.html';
+  getRouteFromUrl() {
+    try {
+      const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (pathname === '/quizzes') return { view: 'quizzes', quizId: null };
+      if (pathname === '/my-quizzes') return { view: 'my-quizzes', quizId: null };
+      const quizId = this.getQuizIdFromUrl();
+      if (quizId) return { view: 'quiz', quizId };
+      return { view: 'home', quizId: null };
+    } catch {
+      return { view: 'home', quizId: null };
+    }
   },
 
   getQuizIdFromUrl() {
@@ -96,11 +97,30 @@ window.app = {
     return `${window.location.origin}/quiz/${encodeURIComponent(quizId)}`;
   },
 
-  syncUrlForHome(replace = false) {
-    if (window.location.pathname !== '/' || window.location.search) {
-      history[replace ? 'replaceState' : 'pushState']({ view: 'home' }, '', '/');
+  getPreferredShareQuizUrl(quizId) {
+    const id = String(quizId || '').trim();
+    if (!id) return window.location.href;
+    const shell = window.TelegramShell;
+    const bot = this.state.telegramBotUsername;
+    if (bot) {
+      const deepLink = shell
+        ? shell.buildTelegramDeepLink(bot, id)
+        : `https://t.me/${String(bot).replace(/^@+/, '')}?startapp=${encodeURIComponent(id)}`;
+      if (deepLink) return deepLink;
     }
-    document.title = 'Уютные интерактивы';
+    return this.getQuizUrl(id);
+  },
+
+  syncUrlForPath(targetPath, title = 'Уютные интерактивы', replace = false) {
+    const cleanPath = targetPath || '/';
+    if (window.location.pathname !== cleanPath || window.location.search) {
+      history[replace ? 'replaceState' : 'pushState']({ path: cleanPath }, '', cleanPath);
+    }
+    document.title = title;
+  },
+
+  syncUrlForHome(replace = false) {
+    this.syncUrlForPath('/', 'Уютные интерактивы', replace);
   },
 
   syncUrlForQuiz(quizId, replace = false) {
@@ -113,10 +133,14 @@ window.app = {
   async copyQuizLink(quizId = null) {
     const id = quizId || this.state.activeQuiz?.id;
     if (!id) return;
-    const url = this.getQuizUrl(id);
+    const url = this.getPreferredShareQuizUrl(id);
+    const isBotLink = url.startsWith('https://t.me/');
     try {
       await navigator.clipboard.writeText(url);
-      this.showToast('Ссылка на страницу интерактива скопирована!', '🔗');
+      this.showToast(
+        isBotLink ? 'Ссылка на интерактив в Telegram-боте скопирована!' : 'Ссылка на страницу интерактива скопирована!',
+        isBotLink ? '✈️' : '🔗'
+      );
     } catch {
       window.prompt('Скопируйте ссылку на интерактив:', url);
     }
@@ -127,11 +151,7 @@ window.app = {
     const quiz = (targetId && this.state.quizzes.find(q => q.id === targetId)) || this.state.activeQuiz || null;
     const shell = window.TelegramShell;
     const webApp = this.getTelegramWebApp();
-    const webUrl = quiz ? this.getQuizUrl(quiz.id) : window.location.href;
-    const deepLink = shell && this.state.isTelegramMiniApp && quiz?.id && this.state.telegramBotUsername
-      ? shell.buildTelegramDeepLink(this.state.telegramBotUsername, quiz.id)
-      : null;
-    const url = deepLink || webUrl;
+    const url = quiz?.id ? this.getPreferredShareQuizUrl(quiz.id) : window.location.href;
     const title = quiz?.title || document.title || 'Уютные интерактивы';
     const text = `🍂 Пройди интерактив «${title}» и зажги свою гирлянду!`;
 
@@ -240,7 +260,7 @@ window.app = {
   },
 
   getCurrentViewId() {
-    const views = ['view-home', 'view-lobby', 'view-quiz', 'view-results', 'view-my-quizzes'];
+    const views = ['view-home', 'view-quizzes', 'view-lobby', 'view-quiz', 'view-results', 'view-my-quizzes'];
     return views.find(id => this.isViewVisible(id)) || 'view-home';
   },
 
@@ -316,6 +336,8 @@ window.app = {
         displayName
       };
       this.state.telegramInitData = initData;
+      this.state.isTelegramAdmin = Boolean(data.isAdmin);
+      document.getElementById('header-admin-btn')?.classList.toggle('hidden', !this.state.isTelegramAdmin);
       if (typeof data.botUsername === 'string' && data.botUsername.trim()) {
         this.state.telegramBotUsername = data.botUsername.trim();
       }
@@ -357,13 +379,32 @@ window.app = {
     }, 3500);
   },
 
+  updateNavActiveState(viewId) {
+    const activeAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-amber-400/15 hover:bg-amber-400/22 border border-amber-300/25 text-amber-200 font-semibold cursor-pointer whitespace-nowrap truncate';
+    const idleAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-white/[0.03] lg:bg-transparent border border-transparent text-amber-100/80 hover:text-amber-100 hover:bg-white/[0.06] font-medium cursor-pointer whitespace-nowrap truncate';
+    const activeSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-sky-400/22 hover:bg-sky-400/28 border border-sky-300/40 text-sky-100 font-semibold cursor-pointer whitespace-nowrap truncate';
+    const idleSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-sky-400/10 hover:bg-sky-400/18 border border-sky-300/20 text-sky-200 font-semibold cursor-pointer whitespace-nowrap truncate';
+
+    const homeBtn = document.getElementById('nav-home-btn');
+    const quizzesBtn = document.getElementById('nav-quizzes-btn');
+    const myBtn = document.getElementById('nav-my-quizzes-btn');
+
+    if (homeBtn) homeBtn.className = viewId === 'view-home' ? activeAmber : idleAmber;
+    if (quizzesBtn) quizzesBtn.className = (viewId === 'view-quizzes' || viewId === 'view-lobby') ? activeAmber : idleAmber;
+    if (myBtn) {
+      const isHidden = myBtn.classList.contains('hidden');
+      myBtn.className = `${isHidden ? 'hidden ' : ''}${viewId === 'view-my-quizzes' ? activeSky : idleSky}`;
+    }
+  },
+
   switchView(viewId) {
-    ['view-home', 'view-lobby', 'view-quiz', 'view-results', 'view-my-quizzes'].forEach(id => {
+    ['view-home', 'view-quizzes', 'view-lobby', 'view-quiz', 'view-results', 'view-my-quizzes'].forEach(id => {
       document.getElementById(id)?.classList.toggle('hidden', id !== viewId);
     });
     const wrapper = document.getElementById('main-wrapper');
     wrapper.classList.toggle('max-w-7xl', viewId === 'view-quiz');
     wrapper.classList.toggle('max-w-4xl', viewId !== 'view-quiz');
+    this.updateNavActiveState(viewId);
     this.syncTelegramBackButton();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
@@ -375,18 +416,11 @@ window.app = {
       const data = await res.json();
       if (!Array.isArray(data.quizzes)) return;
 
+      if (typeof data.botUsername === 'string' && data.botUsername.trim()) {
+        this.state.telegramBotUsername = data.botUsername.trim();
+      }
       this.state.quizzes = data.quizzes;
       this.saveQuizzes();
-
-      if (this.state.ownerSession?.ownedQuizId) {
-        const stillExists = this.state.quizzes.some(q => q.id === this.state.ownerSession.ownedQuizId);
-        if (!stillExists) {
-          this.saveOwnerSession({
-            ...this.state.ownerSession,
-            ownedQuizId: null
-          });
-        }
-      }
 
       if (this.state.initialRouteQuizId) {
         const targetId = this.state.initialRouteQuizId;
@@ -400,7 +434,7 @@ window.app = {
         this.syncUrlForHome(true);
       }
 
-      if (this.isViewVisible('view-home')) this.renderHome();
+      if (this.isViewVisible('view-home') || this.isViewVisible('view-quizzes')) this.renderHome();
       if (this.state.activeQuiz) {
         const refreshed = this.state.quizzes.find(q => q.id === this.state.activeQuiz.id);
         if (refreshed) {
@@ -625,15 +659,24 @@ window.app = {
       }
     });
 
-    window.addEventListener('hashchange', () => {
-      if (window.location.hash === '#admin') this.toggleAdminModal();
-    });
-
     window.addEventListener('popstate', () => {
-      const routeQuizId = this.getQuizIdFromUrl();
-      const quiz = routeQuizId ? this.state.quizzes.find(q => q.id === routeQuizId) : null;
-      if (quiz) this.openLobby(quiz.id, { skipHistory: true });
-      else this.showHome({ skipHistory: true });
+      const route = this.getRouteFromUrl();
+      if (route.view === 'quiz' && route.quizId) {
+        const quiz = this.state.quizzes.find(q => q.id === route.quizId);
+        if (quiz) {
+          this.openLobby(quiz.id, { skipHistory: true });
+          return;
+        }
+      }
+      if (route.view === 'quizzes') {
+        this.goToQuizzes({ skipHistory: true });
+        return;
+      }
+      if (route.view === 'my-quizzes') {
+        this.showMyQuizzes({ skipHistory: true });
+        return;
+      }
+      this.showHome({ skipHistory: true });
     });
 
     document.querySelectorAll('.rating-btn').forEach(btn => {
@@ -683,11 +726,7 @@ window.app = {
     this.loadOwnerSession();
     this.bindEvents();
 
-    if (window.location.hash === '#admin') {
-      this.toggleAdminModal();
-      return;
-    }
-
+    const route = this.getRouteFromUrl();
     const routeQuizId = this.getInitialQuizId();
     this.state.initialRouteQuizId = routeQuizId;
     this.renderHome();
@@ -695,6 +734,12 @@ window.app = {
     if (routeQuizId) {
       const localQuiz = this.state.quizzes.find(q => q.id === routeQuizId);
       if (localQuiz) this.openLobby(localQuiz.id, { replaceHistory: true });
+    } else if (route.view === 'quizzes') {
+      this.goToQuizzes({ skipHistory: true });
+    } else if (route.view === 'my-quizzes') {
+      this.showMyQuizzes({ skipHistory: true });
+    } else {
+      this.updateNavActiveState('view-home');
     }
 
     this.verifyOwnerSession();

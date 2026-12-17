@@ -3,6 +3,14 @@
     {
       "source": "/quiz/:id",
       "destination": "/api/quiz-page?id=:id"
+    },
+    {
+      "source": "/quizzes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/my-quizzes",
+      "destination": "/index.html"
     }
   ]
 }

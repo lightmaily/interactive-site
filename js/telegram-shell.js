@@ -77,7 +77,7 @@
         : { type: 'view', target: 'view-home', stopQuiz: false };
     }
 
-    if (currentView === 'view-lobby' || currentView === 'view-my-quizzes') {
+    if (currentView === 'view-lobby' || currentView === 'view-quizzes' || currentView === 'view-my-quizzes') {
       return { type: 'view', target: 'view-home', stopQuiz: false };
     }
 

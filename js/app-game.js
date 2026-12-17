@@ -171,10 +171,22 @@ Object.assign(window.app, {
     this.switchView('view-home');
   },
 
-  goToQuizzes() {
-    this.showHome();
-    document.getElementById('quizzes-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    this.showToast('Список интерактивов открыт', '🍂');
+  goToQuizzes(options = {}) {
+    this.stopQuizTimer();
+    this.setQuizActiveChrome(false);
+    if (!options.skipHistory) this.syncUrlForPath('/quizzes', 'Квизы — Уютные интерактивы', Boolean(options.replaceHistory));
+    else document.title = 'Квизы — Уютные интерактивы';
+
+    this.renderHome();
+    this.fetchGlobalQuizzes();
+    this.fetchGlobalLeaderboards();
+    this.switchView('view-quizzes');
+  },
+
+  refreshQuizzesCatalog() {
+    this.fetchGlobalQuizzes();
+    this.fetchGlobalLeaderboards();
+    this.showToast('Список интерактивов обновлён', '🍂');
   },
 
   refreshActiveLeaderboardViews(quizId) {
@@ -305,7 +317,73 @@ Object.assign(window.app, {
     return { author, createdAtText: createdAtText || 'осенью 2026' };
   },
 
+  createQuizCardElement(quiz) {
+    const medals = ['🥇', '🥈', '🥉'];
+    const ranked = this.getRankedLeaderboard(quiz.id);
+    const podiumParts = [1, 2, 3].map(pos => {
+      const item = ranked.find(r => r.position === pos);
+      if (!item) return '';
+      const timeTag = typeof item.durationSec === 'number' ? ` ⚡${item.durationSec.toFixed(1)}с` : '';
+      return `<span class="inline-flex items-center gap-1 whitespace-nowrap">${medals[pos - 1]} <strong class="text-amber-300">${this.escapeHtml(item.name)}</strong> (${item.score}/${item.total}${timeTag})</span>`;
+    }).filter(Boolean);
+
+    const topSummary = podiumParts.length
+      ? `<div class="flex flex-wrap items-center gap-x-3 gap-y-1">${podiumParts.join('<span class="text-amber-500/40">•</span>')}</div>`
+      : '✨ В таблице лидеров пока никого нет';
+
+    const meta = this.getQuizMeta(quiz);
+    const timerSec = Number(quiz.timerSeconds) || 0;
+    const card = document.createElement('div');
+    card.className = 'cozy-card cozy-quiz-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-4 group';
+    card.innerHTML = `
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="cozy-badge px-3 py-1 rounded-full text-xs font-semibold truncate">${this.escapeHtml(quiz.badge)}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${timerSec > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-400/12 border border-amber-300/25 text-[11px] font-semibold text-amber-200">⏳ ${timerSec}с</span>` : ''}
+            <span class="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-amber-200/10 text-[11px] font-medium text-amber-100/65">${quiz.questions.length} вопр.</span>
+          </div>
+        </div>
+        <h3 class="font-serif text-xl sm:text-[1.4rem] leading-snug font-bold text-amber-50 group-hover:text-amber-200 transition mb-2">${this.escapeHtml(quiz.title)}</h3>
+        <p class="text-amber-100/65 text-sm mb-3 line-clamp-2 leading-relaxed">${this.escapeHtml(quiz.description)}</p>
+        <div class="text-[11px] text-amber-100/50 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span>✍️ <strong class="text-amber-100/80 font-medium">${this.escapeHtml(meta.author)}</strong></span>
+          <span>•</span>
+          <span>📅 ${this.escapeHtml(meta.createdAtText)}</span>
+        </div>
+      </div>
+      <div class="space-y-3 pt-3 border-t border-amber-200/10">
+        <div class="cozy-surface-inset px-3.5 py-2.5 rounded-2xl text-xs text-amber-100/75 min-w-0">${topSummary}</div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="event.stopPropagation(); app.copyQuizLink('${this.escapeHtml(quiz.id)}')" title="Скопировать ссылку на интерактив в Telegram-боте" aria-label="Скопировать ссылку" class="cozy-tap cozy-btn-soft min-w-[48px] min-h-[48px] inline-flex items-center justify-center rounded-2xl text-sm cursor-pointer shrink-0">🔗</button>
+          <button type="button" onclick="app.openLobby('${this.escapeHtml(quiz.id)}')" class="cozy-btn flex-1 min-h-[48px] font-extrabold px-4 py-2.5 rounded-2xl text-sm cursor-pointer">Открыть →</button>
+        </div>
+      </div>
+    `;
+    return card;
+  },
+
   renderHome() {
+    const totalEl = document.getElementById('home-quizzes-total');
+    if (totalEl) totalEl.textContent = String(this.state.quizzes.length);
+
+    const featuredGrid = document.getElementById('home-featured-grid');
+    if (featuredGrid) {
+      featuredGrid.innerHTML = '';
+      const featured = this.state.quizzes.slice(0, 4);
+      if (featured.length === 0) {
+        featuredGrid.innerHTML = `
+          <div class="col-span-full cozy-card rounded-3xl p-8 text-center">
+            <div class="text-4xl mb-3">🕯️</div>
+            <h3 class="font-serif text-xl font-bold text-amber-200 mb-2">Интерактивы скоро появятся</h3>
+            <p class="text-amber-200/70 text-sm max-w-md mx-auto">Автор ещё готовит вопросы для этого вечера. Загляни чуть позже!</p>
+          </div>
+        `;
+      } else {
+        featured.forEach(quiz => featuredGrid.appendChild(this.createQuizCardElement(quiz)));
+      }
+    }
+
     const grid = document.getElementById('quizzes-grid');
     const tagsContainer = document.getElementById('home-tag-filters');
     if (!grid) return;
@@ -339,51 +417,7 @@ Object.assign(window.app, {
       return;
     }
 
-    const medals = ['🥇', '🥈', '🥉'];
-    visible.forEach(quiz => {
-      const ranked = this.getRankedLeaderboard(quiz.id);
-      const podiumParts = [1, 2, 3].map(pos => {
-        const item = ranked.find(r => r.position === pos);
-        if (!item) return '';
-        const timeTag = typeof item.durationSec === 'number' ? ` ⚡${item.durationSec.toFixed(1)}с` : '';
-        return `<span class="inline-flex items-center gap-1 whitespace-nowrap">${medals[pos - 1]} <strong class="text-amber-300">${this.escapeHtml(item.name)}</strong> (${item.score}/${item.total}${timeTag})</span>`;
-      }).filter(Boolean);
-
-      const topSummary = podiumParts.length
-        ? `<div class="flex flex-wrap items-center gap-x-3 gap-y-1">${podiumParts.join('<span class="text-amber-500/40">•</span>')}</div>`
-        : '✨ В таблице лидеров пока никого нет';
-
-      const meta = this.getQuizMeta(quiz);
-      const timerSec = Number(quiz.timerSeconds) || 0;
-      const card = document.createElement('div');
-      card.className = 'cozy-card cozy-quiz-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-4 group';
-      card.innerHTML = `
-        <div>
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <span class="cozy-badge px-3 py-1 rounded-full text-xs font-semibold truncate">${this.escapeHtml(quiz.badge)}</span>
-            <div class="flex items-center gap-1.5 shrink-0">
-              ${timerSec > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-400/12 border border-amber-300/25 text-[11px] font-semibold text-amber-200">⏳ ${timerSec}с</span>` : ''}
-              <span class="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-amber-200/10 text-[11px] font-medium text-amber-100/65">${quiz.questions.length} вопр.</span>
-            </div>
-          </div>
-          <h3 class="font-serif text-xl sm:text-[1.4rem] leading-snug font-bold text-amber-50 group-hover:text-amber-200 transition mb-2">${this.escapeHtml(quiz.title)}</h3>
-          <p class="text-amber-100/65 text-sm mb-3 line-clamp-2 leading-relaxed">${this.escapeHtml(quiz.description)}</p>
-          <div class="text-[11px] text-amber-100/50 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span>✍️ <strong class="text-amber-100/80 font-medium">${this.escapeHtml(meta.author)}</strong></span>
-            <span>•</span>
-            <span>📅 ${this.escapeHtml(meta.createdAtText)}</span>
-          </div>
-        </div>
-        <div class="space-y-3 pt-3 border-t border-amber-200/10">
-          <div class="cozy-surface-inset px-3.5 py-2.5 rounded-2xl text-xs text-amber-100/75 min-w-0">${topSummary}</div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="event.stopPropagation(); app.copyQuizLink('${this.escapeHtml(quiz.id)}')" title="Скопировать ссылку на страницу интерактива" aria-label="Скопировать ссылку" class="cozy-tap cozy-btn-soft min-w-[48px] min-h-[48px] inline-flex items-center justify-center rounded-2xl text-sm cursor-pointer shrink-0">🔗</button>
-            <button type="button" onclick="app.openLobby('${this.escapeHtml(quiz.id)}')" class="cozy-btn flex-1 min-h-[48px] font-extrabold px-4 py-2.5 rounded-2xl text-sm cursor-pointer">Открыть →</button>
-          </div>
-        </div>
-      `;
-      grid.appendChild(card);
-    });
+    visible.forEach(quiz => grid.appendChild(this.createQuizCardElement(quiz)));
   },
 
   handlePlayClick(quizId) {

@@ -191,6 +191,44 @@ function getConfiguredBotUsername() {
   return raw || null;
 }
 
+function isTelegramAdminUser(user, env = process.env) {
+  if (!user || typeof user !== 'object') return false;
+
+  const userId = String(user.telegramId ?? user.id ?? '').trim().replace(/^tg:/i, '');
+  if (/^[1-9]\d*$/.test(userId)) {
+    const idCandidates = [
+      env?.TELEGRAM_ADMIN_CHAT_ID,
+      env?.TELEGRAM_GIFT_RECIPIENT_ID,
+      env?.TELEGRAM_TEST_GIFT_RECIPIENT_ID
+    ];
+    for (const rawId of idCandidates) {
+      const cleaned = String(rawId || '').trim().replace(/^tg:/i, '');
+      if (/^[1-9]\d*$/.test(cleaned) && cleaned === userId) {
+        return true;
+      }
+    }
+  }
+
+  const username = sanitizeUsername(user.telegramUsername ?? user.username);
+  if (username) {
+    const lowerUser = username.toLowerCase();
+    const usernameCandidates = [
+      env?.TELEGRAM_ADMIN_USERNAME,
+      env?.ADMIN_TELEGRAM_USERNAME,
+      env?.TELEGRAM_GIFT_RECIPIENT_USERNAME,
+      env?.TELEGRAM_TEST_GIFT_RECIPIENT_USERNAME
+    ];
+    for (const rawName of usernameCandidates) {
+      const cleaned = sanitizeUsername(rawName);
+      if (cleaned && cleaned.toLowerCase() === lowerUser) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -217,9 +255,11 @@ export default async function handler(req, res) {
     return res.status(status).json({ ok: false, error: result.error });
   }
 
+  const isAdmin = isTelegramAdminUser(result.user);
   return res.status(200).json({
     ok: true,
     botUsername: getConfiguredBotUsername(),
+    ...(isAdmin ? { isAdmin: true } : {}),
     user: {
       telegramId: result.user.telegramId,
       telegramUsername: result.user.telegramUsername,
@@ -230,5 +270,6 @@ export default async function handler(req, res) {
 
 export {
   formatTelegramDisplayName,
-  verifyTelegramInitData
+  verifyTelegramInitData,
+  isTelegramAdminUser
 };

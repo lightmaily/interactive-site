@@ -7,6 +7,7 @@ import path from 'path';
 
 import { createSendGiftHandler } from '../api/send-gift.js';
 import { createWebhookHandler, parseLinkStartToken } from '../api/telegram-webhook.js';
+import { isTelegramAdminUser } from '../api/telegram-auth.js';
 import quizzesHandler from '../api/quizzes.js';
 import invitesHandler, { hashToken } from '../api/invites.js';
 
@@ -381,5 +382,62 @@ describe('My Quizzes, Telegram owner editing & web-to-Telegram linking', () => {
     });
     assert.equal(reuseRes.statusCode, 200);
     assert.equal(reuseRes.body.linked, false);
+  });
+
+  test('Admin detection by Telegram ID/username and /admin bot command privacy', async () => {
+    const env = {
+      TELEGRAM_BOT_TOKEN: BOT_TOKEN,
+      TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET,
+      TELEGRAM_ADMIN_CHAT_ID: '123456',
+      TELEGRAM_GIFT_RECIPIENT_USERNAME: '@im_iakovan',
+      TELEGRAM_MINI_APP_URL: 'https://cozy.example.com'
+    };
+
+    assert.equal(isTelegramAdminUser({ telegramId: '123456', telegramUsername: 'other' }, env), true);
+    assert.equal(isTelegramAdminUser({ telegramId: '999999', telegramUsername: 'IM_IAKOVAN' }, env), true);
+    assert.equal(isTelegramAdminUser({ telegramId: '999999', telegramUsername: 'stranger' }, env), false);
+
+    const botReplies = [];
+    const webhook = createWebhookHandler({
+      fetchImpl: async (url, opts) => {
+        botReplies.push({ url, body: JSON.parse(opts.body) });
+        return { ok: true, json: async () => ({ ok: true }) };
+      },
+      env
+    });
+
+    // Stranger sending /admin gets silently ignored
+    const strangerRes = await callHandler(webhook, {
+      headers: { 'x-telegram-bot-api-secret-token': WEBHOOK_SECRET },
+      body: {
+        message: {
+          chat: { id: 999999 },
+          from: { id: 999999, username: 'stranger' },
+          text: '/admin'
+        }
+      }
+    });
+    assert.equal(strangerRes.statusCode, 200);
+    assert.equal(strangerRes.body.ignored, true);
+    assert.equal(botReplies.length, 0);
+
+    // Owner sending /admin receives WebApp admin button
+    const ownerRes = await callHandler(webhook, {
+      headers: { 'x-telegram-bot-api-secret-token': WEBHOOK_SECRET },
+      body: {
+        message: {
+          chat: { id: 777777 },
+          from: { id: 777777, username: 'im_iakovan' },
+          text: '/admin'
+        }
+      }
+    });
+    assert.equal(ownerRes.statusCode, 200);
+    assert.equal(ownerRes.body.adminMenu, true);
+    assert.equal(botReplies.length, 1);
+    assert.equal(
+      botReplies[0].body.reply_markup.inline_keyboard[0][0].web_app.url,
+      'https://cozy.example.com/admin.html'
+    );
   });
 });

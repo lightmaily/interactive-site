@@ -104,6 +104,7 @@ export default async function handler(req, res) {
     const filtered = includeHidden ? quizzes : quizzes.filter(q => !q.hidden);
     return res.status(200).json({
       quizzes: filtered.map(stripSecrets),
+      botUsername: normalizeTelegramUsername(process.env.TELEGRAM_BOT_USERNAME),
       storage: getStorageStatus()
     });
   }
