@@ -468,6 +468,17 @@ Object.assign(window.app, {
       editBtn.classList.toggle('hidden', !canEdit);
     }
 
+    const challengeBanner = document.getElementById('lobby-challenge-banner');
+    if (challengeBanner) {
+      const ch = this.state.incomingChallenge;
+      if (ch) {
+        challengeBanner.textContent = `⚔️ ${ch.challenger} бросил(а) тебе вызов: попробуй побить результат ${ch.score} из ${ch.total} лампочек!`;
+        challengeBanner.classList.remove('hidden');
+      } else {
+        challengeBanner.classList.add('hidden');
+      }
+    }
+
     this.setPlayMode(this.state.playMode || 'relaxed', { silent: true });
     this.renderLeaderboard(quiz.id, 'lobby-leaderboard');
     this.fetchGlobalLeaderboards(quiz.id);
@@ -604,6 +615,27 @@ Object.assign(window.app, {
     document.getElementById('quiz-score-live').textContent = `Верно: ${this.state.currentScore}`;
     document.getElementById('question-text').textContent = qData.q;
 
+    const imgWrap = document.getElementById('question-image-wrap');
+    const imgEl = document.getElementById('question-image');
+    if (imgWrap && imgEl) {
+      const safeImg = typeof qData.imageUrl === 'string' && /^https?:\/\//i.test(qData.imageUrl.trim())
+        ? qData.imageUrl.trim()
+        : '';
+      if (safeImg) {
+        imgEl.onerror = () => imgWrap.classList.add('hidden');
+        imgEl.src = safeImg;
+        imgWrap.classList.remove('hidden');
+      } else {
+        imgEl.removeAttribute('src');
+        imgWrap.classList.add('hidden');
+      }
+    }
+
+    const explBox = document.getElementById('question-explanation-box');
+    const explText = document.getElementById('question-explanation-text');
+    if (explBox) explBox.classList.add('hidden');
+    if (explText) explText.textContent = '';
+
     const feedbackEl = document.getElementById('quiz-bonus-feedback');
     if (feedbackEl) {
       feedbackEl.classList.add('hidden');
@@ -669,18 +701,28 @@ Object.assign(window.app, {
       this.state.currentScore++;
       if (clickedBtn) clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.correct;
       document.getElementById('quiz-score-live').textContent = `Верно: ${this.state.currentScore}`;
+      window.CozySound?.playCorrect();
       this.triggerHaptic?.('notification', 'success');
     } else {
       if (clickedBtn) clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.wrong;
       if (allBtns[qData.correct]) {
         allBtns[qData.correct].className = QUIZ_OPTION_STATE_CLASSES.revealCorrect;
       }
+      window.CozySound?.playWrong();
       this.triggerHaptic?.('notification', 'error');
     }
 
     this.updateLiveBonusHud();
     if (this.state.runScoreState?.lastAnswer) {
       this.showQuestionBonusFeedback(this.state.runScoreState.lastAnswer);
+    }
+
+    const explanation = typeof qData.explanation === 'string' ? qData.explanation.trim() : '';
+    const explBox = document.getElementById('question-explanation-box');
+    const explText = document.getElementById('question-explanation-text');
+    if (explanation && explBox && explText) {
+      explText.textContent = explanation;
+      explBox.classList.remove('hidden');
     }
 
     if (window.GarlandModel) {
@@ -694,13 +736,24 @@ Object.assign(window.app, {
     if (this.state.answerAdvanceTimerId) {
       clearTimeout(this.state.answerAdvanceTimerId);
     }
+    const advanceDelay = explanation ? 3800 : (timedOut ? 1100 : (isCorrect ? 950 : 750));
     this.state.answerAdvanceTimerId = setTimeout(() => {
+      this.advanceToNextQuestionNow();
+    }, advanceDelay);
+  },
+
+  advanceToNextQuestionNow() {
+    if (this.state.answerAdvanceTimerId) {
+      clearTimeout(this.state.answerAdvanceTimerId);
       this.state.answerAdvanceTimerId = null;
-      if (!this.isViewVisible('view-quiz')) return;
-      this.state.currentQuestionIndex++;
-      if (this.state.currentQuestionIndex < quiz.questions.length) this.renderQuestion();
-      else this.finishQuiz();
-    }, timedOut ? 1100 : (isCorrect ? 950 : 750));
+    }
+    if (!this.isViewVisible('view-quiz') || !this.state.activeQuiz) return;
+    this.state.currentQuestionIndex++;
+    if (this.state.currentQuestionIndex < this.state.activeQuiz.questions.length) {
+      this.renderQuestion();
+    } else {
+      this.finishQuiz();
+    }
   },
 
   finishQuiz() {
@@ -810,7 +863,39 @@ Object.assign(window.app, {
     this.renderLeaderboard(quiz.id, 'results-leaderboard');
     this.fetchTelegramGiftCatalog?.(quiz.id);
     document.getElementById('post-gift-bot-cta')?.classList.add('hidden');
+    window.CozySound?.playFinish(total > 0 ? score / total : 1);
     this.switchView('view-results');
+  },
+
+  challengeFriendTelegram() {
+    const quiz = this.state.activeQuiz;
+    if (!quiz) return;
+    const playerName = (this.state.username || 'Твой друг').trim();
+    const score = this.state.currentScore || 0;
+    const total = quiz.questions?.length || 10;
+    const points = this.state.runScoreState?.totalPoints || score * 100;
+    const timeNote = this.state.playMode === 'speed' && this.state.quizElapsedSec
+      ? ` за ${this.state.quizElapsedSec.toFixed(1)}с`
+      : '';
+
+    const shell = window.TelegramShell;
+    const webApp = this.getTelegramWebApp?.();
+    const baseUrl = this.getPreferredShareQuizUrl ? this.getPreferredShareQuizUrl(quiz.id) : this.getQuizUrl(quiz.id);
+    const url = baseUrl.startsWith('https://t.me/')
+      ? baseUrl
+      : `${baseUrl}?challenge=${encodeURIComponent(`${playerName}:${score}:${total}`)}`;
+    const text = `⚔️ ${playerName} бросает тебе вызов в интерактиве «${quiz.title}»!\n🎄 Мой результат: ${score} из ${total} лампочек (${points} очков${timeNote}).\nПопробуй побить мой рекорд! 👇`;
+
+    if (shell) {
+      const shareUrl = shell.buildTelegramShareUrl({ url, text });
+      shell.openTelegramShare(webApp, shareUrl, window);
+    } else {
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+      const opened = window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      if (!opened) window.location.href = shareUrl;
+    }
+    this.triggerHaptic?.('impact', 'medium');
+    this.showToast('Вызов готов — выберите друга в Telegram!', '⚔️');
   },
 
   showPostGiftBotCta() {

@@ -479,7 +479,12 @@ Object.assign(window.app, {
         : Array.from({ length: this.state.builderDefaultOptionCount || 4 }, () => '');
       const correct = Number.isNaN(rawCorrect) ? 0 : Math.min(Math.max(0, rawCorrect), safeOptions.length - 1);
 
-      draft.push({ q: qEl.value, options: safeOptions, correct });
+      const explanationEl = document.getElementById(`${idPrefix}-expl-${i}`);
+      const imageEl = document.getElementById(`${idPrefix}-img-${i}`);
+      const item = { q: qEl.value, options: safeOptions, correct };
+      if (explanationEl && explanationEl.value) item.explanation = explanationEl.value;
+      if (imageEl && imageEl.value) item.imageUrl = imageEl.value;
+      draft.push(item);
     }
     return draft;
   },
@@ -763,6 +768,36 @@ Object.assign(window.app, {
             + Добавить вариант ${OPTION_LETTERS[rawOpts.length]}
           </button>
         ` : ''}
+
+        <details ${(question?.explanation || question?.imageUrl) ? 'open' : ''} class="pt-1">
+          <summary class="text-[11px] font-semibold text-amber-200/70 hover:text-amber-200 cursor-pointer select-none">
+            ✨ Дополнительно: факт после ответа и картинка (по желанию)
+          </summary>
+          <div class="mt-2.5 space-y-2.5 pl-1 border-l-2 border-amber-300/20">
+            <div>
+              <label class="block text-[11px] text-amber-100/65 mb-1">💬 Факт / комментарий автора после ответа <span class="text-amber-100/45">(покажется игроку сразу после выбора ответа)</span></label>
+              <input
+                type="text"
+                id="${idPrefix}-expl-${index}"
+                value="${this.escapeHtml(question?.explanation || '')}"
+                maxlength="260"
+                placeholder="Например: На самом деле это случилось в 2023 году..."
+                class="cozy-input w-full min-h-[42px] px-3 py-2 rounded-xl text-base sm:text-xs"
+              >
+            </div>
+            <div>
+              <label class="block text-[11px] text-amber-100/65 mb-1">🖼️ Ссылка на картинку к вопросу <span class="text-amber-100/45">(https://... — покажется над текстом вопроса)</span></label>
+              <input
+                type="url"
+                id="${idPrefix}-img-${index}"
+                value="${this.escapeHtml(question?.imageUrl || '')}"
+                maxlength="500"
+                placeholder="https://example.com/photo.jpg"
+                class="cozy-input w-full min-h-[42px] px-3 py-2 rounded-xl text-base sm:text-xs"
+              >
+            </div>
+          </div>
+        </details>
       </div>
     `;
   },
@@ -776,13 +811,152 @@ Object.assign(window.app, {
         if (!optEl) break;
         options.push(optEl.value.trim());
       }
-      questions.push({
+      const explanation = (document.getElementById(`${idPrefix}-expl-${i}`)?.value || '').trim();
+      const imageUrl = (document.getElementById(`${idPrefix}-img-${i}`)?.value || '').trim();
+      const qObj = {
         q: document.getElementById(`${idPrefix}-text-${i}`).value.trim(),
         options,
         correct: parseInt(document.getElementById(`${idPrefix}-correct-${i}`).value, 10) || 0
-      });
+      };
+      if (explanation) qObj.explanation = explanation;
+      if (imageUrl) qObj.imageUrl = imageUrl;
+      questions.push(qObj);
     }
     return questions;
+  },
+
+  applyQuizTemplate(templateKey) {
+    const authorName = (document.getElementById('owner-quiz-author')?.value || this.state.username || 'я').trim();
+    const templates = {
+      know_me: {
+        title: `Насколько хорошо ты знаешь ${authorName === 'я' ? 'меня' : authorName}?`,
+        badge: '☕ Уютные посиделки',
+        description: 'Тёплый дружеский квиз о моих привычках, любимых вещах и забавных фактах. Проверим, кто знает меня лучше всех!',
+        questions: [
+          {
+            q: 'Какой напиток я чаще всего выбираю уютным вечером?',
+            options: ['Горячий какао с маршмеллоу', 'Латте / капучино', 'Чай с лимоном или мятой', 'Матча или что-то необычное'],
+            correct: 0,
+            explanation: 'Поменяйте верный вариант и напишите пару слов о своём любимом напитке!'
+          },
+          {
+            q: 'Какое время года мне ближе всего по настроению?',
+            options: ['Золотая осень', 'Снежная зима', 'Тёплая весна', 'Жаркое лето'],
+            correct: 0,
+            explanation: 'У каждого сезона свой вайб — здесь можно добавить короткий факт про себя.'
+          },
+          {
+            q: 'Как я обычно провожу идеальный выходной?',
+            options: ['Под пледом с фильмом или сериалом', 'Гуляю с друзьями по городу', 'Сплю до обеда и никуда не спешу', 'Учусь чему-то новому или делаю проект'],
+            correct: 0,
+            explanation: 'Напишите здесь, какой выходной для вас правда идеальный!'
+          },
+          {
+            q: 'Что гарантированно поднимет мне настроение?',
+            options: ['Вкусная еда или десерт', 'Любимая музыка в наушниках', 'Тёплое сообщение от близкого человека', 'Неожиданное маленькое путешествие'],
+            correct: 2,
+            explanation: 'Искренние мелочи всегда работают лучше всего.'
+          },
+          {
+            q: 'Я скорее сова или жаворонок?',
+            options: ['100% сова — оживаю ближе к ночи', 'Жаворонок — люблю раннее утро', 'Зависит от дня и количества кофе', 'Голубь — просто хочу спать всегда'],
+            correct: 0,
+            explanation: 'Поставьте верную букву слева и подправьте шутку под себя!'
+          },
+          {
+            q: 'Какой жанр фильмов или сериалов я пересматриваю чаще всего?',
+            options: ['Уютные комедии и ситкомы', 'Фантастика и приключения', 'Детективы и триллеры', 'Аниме / мультфильмы'],
+            correct: 1,
+            explanation: 'Можно упомянуть свой самый любимый фильм!'
+          },
+          {
+            q: 'Что я почти никогда не забываю взять с собой, выходя из дома?',
+            options: ['Наушники', 'Зарядку / пауэрбанк', 'Бальзам для губ или крем', 'Блокнот / ключи на любимом брелоке'],
+            correct: 0,
+            explanation: 'Без музыки на улице — вообще не то!'
+          },
+          {
+            q: 'Куда бы я с радостью уехал(а) на неделю прямо сейчас?',
+            options: ['В домик в горах с камином', 'К морю и тёплому песку', 'В большой красивый мегаполис', 'В уютный европейский городок'],
+            correct: 0,
+            explanation: 'А вы бы поехали со мной? Напишите в отзыве в конце!'
+          }
+        ]
+      },
+      year_review: {
+        title: 'Итоги года: уютный квиз 🎄',
+        badge: '🎄 Новогодний квиз',
+        description: 'Вспоминаем самые яркие моменты, открытия, тренды и тёплые события уходящего года!',
+        questions: [
+          {
+            q: 'Какое событие стало главным хайлайтом этого года?',
+            options: ['Долгожданная поездка / путешествие', 'Новый важный проект или достижение', 'Незабываемая встреча с друзьями', 'Спокойный год перезагрузки'],
+            correct: 0,
+            explanation: 'Замените варианты на реальные события вашего года или компании друзей!'
+          },
+          {
+            q: 'Какую песню или исполнителя мы слушали на репите чаще всего?',
+            options: ['Главный хит лета', 'Ностальгический трек прошлых лет', 'Уютный инди / lo-fi плейлист', 'Саундтрек из любимого фильма'],
+            correct: 0,
+            explanation: 'Впишите сюда настоящие треки из вашего плейлиста года!'
+          },
+          {
+            q: 'Какое блюдо или напиток стало главным открытием года?',
+            options: ['Домашняя выпечка / имбирное печенье', 'Новый рецепт пасты или рамена', 'Авторский раф / какао', 'Классический оливье вне конкуренции'],
+            correct: 0,
+            explanation: 'Хорошая еда — половина уюта всего года.'
+          },
+          {
+            q: 'Какой фильм или сериал этого года запомнился сильнее всего?',
+            options: ['Громкая премьера года', 'Тёплая новогодняя классика', 'Сериал, который посмотрели за выходные', 'Документалка или аниме'],
+            correct: 2,
+            explanation: 'Добавьте конкретное название, чтобы друзья угадали!'
+          },
+          {
+            q: 'Какая привычка или покупка оказалась самой полезной в этом году?',
+            options: ['Ранний сон / прогулки перед сном', 'Уютная лампа или гирлянда для комнаты', 'Новый гаджет, который спас кучу времени', 'Ведение заметок и списков дел'],
+            correct: 1,
+            explanation: 'Маленькие перемены часто приносят больше всего радости.'
+          },
+          {
+            q: 'Самый смешной или нелепый момент года произошёл...',
+            options: ['В дороге или на вокзале', 'На празднике с друзьями', 'На работе или учёбе в самый неподходящий момент', 'Просто дома на ровном месте'],
+            correct: 1,
+            explanation: 'Здесь отлично зайдёт ваша локальная история!'
+          },
+          {
+            q: 'Какое слово лучше всего описывает этот год?',
+            options: ['Перемены', 'Уют', 'Приключение', 'Рост'],
+            correct: 1,
+            explanation: 'А каким словом вы бы описали свой год?'
+          },
+          {
+            q: 'Главное желание на следующий год?',
+            options: ['Больше путешествий и новых городов', 'Спокойствия, здоровья и тёплых встреч', 'Запустить проект мечты', 'Всё и сразу!'],
+            correct: 3,
+            explanation: 'Пусть в новом году всё загаданное обязательно сбудется ✨'
+          }
+        ]
+      }
+    };
+
+    const tpl = templates[templateKey];
+    if (!tpl) return;
+
+    const currentPayload = this.collectCreatorDraftPayload();
+    if (this.hasMeaningfulCreatorDraft(currentPayload)) {
+      this.setOwnerBuilderUndo(currentPayload.questions || [], 'Применён шаблон — можно вернуть ваши предыдущие вопросы');
+    }
+
+    document.getElementById('owner-quiz-title').value = tpl.title;
+    document.getElementById('owner-quiz-badge').value = tpl.badge;
+    document.getElementById('owner-quiz-desc').value = tpl.description;
+    this.state.builderDefaultOptionCount = 4;
+    this.setOwnerCountControls(tpl.questions.length);
+    this.renderOwnerQuestionInputs(tpl.questions);
+    this.saveActiveCreatorDraft();
+    this.triggerHaptic?.('notification', 'success');
+    this.showToast(`Шаблон «${tpl.title}» загружен! Отредактируйте вопросы под себя ✨`, '📋');
   },
 
   getCreatorDraftKey() {
@@ -969,6 +1143,7 @@ Object.assign(window.app, {
     this.setOwnerCountControls(10);
     this.renderOwnerQuestionInputs([]);
     this.setCreatorDraftBanner(null);
+    document.getElementById('creator-templates-bar')?.classList.remove('hidden');
 
     const draftKey = this.getCreatorDraftKey();
     const savedDraft = !options.ignoreDraft ? this.loadCreatorDraftMap()[draftKey] : null;
@@ -1024,6 +1199,7 @@ Object.assign(window.app, {
     this.setOwnerCountControls(qLen);
     this.renderOwnerQuestionInputs(quiz.questions || []);
     this.setCreatorDraftBanner(null);
+    document.getElementById('creator-templates-bar')?.classList.add('hidden');
 
     const draftKey = this.getCreatorDraftKey();
     const savedDraft = !options.ignoreDraft ? this.loadCreatorDraftMap()[draftKey] : null;
@@ -1335,6 +1511,23 @@ Object.assign(window.app, {
       const giftCount = Number(quiz.giftCount) || 0;
       const hasLocalToken = Boolean(this.findOwnerSessionForQuiz(quiz.id));
       const safeId = this.escapeHtml(quiz.id);
+      const stats = quiz.stats || null;
+      const statsParts = [];
+      if (stats) {
+        statsParts.push(`👥 Прошли: <strong class="text-amber-100">${stats.playsCount || 0}</strong>`);
+        if (stats.avgScore !== null && stats.avgScore !== undefined) {
+          statsParts.push(`📊 Средний: <strong class="text-amber-100">${stats.avgScore}/${stats.totalQuestions}</strong>`);
+        }
+        if (stats.avgRating !== null && stats.avgRating !== undefined) {
+          statsParts.push(`⭐ <strong class="text-amber-200">${stats.avgRating}</strong>`);
+        }
+        if (stats.topPlayer?.name) {
+          statsParts.push(`🥇 <strong class="text-amber-200">${this.escapeHtml(stats.topPlayer.name)}</strong> (${stats.topPlayer.score}/${stats.topPlayer.total})`);
+        }
+      }
+      const statsStripHtml = statsParts.length > 0
+        ? `<div class="cozy-surface-inset px-3.5 py-2 rounded-2xl text-[11px] sm:text-xs text-amber-100/75 flex flex-wrap items-center gap-x-3 gap-y-1">${statsParts.join('<span class="text-amber-200/30">•</span>')}</div>`
+        : '';
 
       return `
         <article class="cozy-card rounded-3xl p-4 sm:p-6 space-y-4">
@@ -1349,6 +1542,7 @@ Object.assign(window.app, {
               <p class="text-xs sm:text-sm text-amber-100/65 line-clamp-2">${this.escapeHtml(quiz.description || '')}</p>
             </div>
           </div>
+          ${statsStripHtml}
 
           <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-amber-200/10">
             <button

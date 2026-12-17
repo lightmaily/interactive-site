@@ -41,7 +41,8 @@ window.app = {
     telegramBackUnsubscribe: null,
     telegramUser: null,
     telegramInitData: '',
-    telegramBotUsername: null
+    telegramBotUsername: null,
+    incomingChallenge: null
   },
 
   escapeHtml(str) {
@@ -176,6 +177,39 @@ window.app = {
       if (!opened) window.location.href = shareUrl;
     }
     this.showToast('Открываем Telegram для отправки приглашения...', '✈️');
+  },
+
+  syncSoundButton() {
+    const btn = document.getElementById('header-sound-btn');
+    if (!btn) return;
+    const enabled = window.CozySound ? window.CozySound.isEnabled() : false;
+    btn.textContent = enabled ? '🔊' : '🔇';
+    btn.title = enabled ? 'Звуковые эффекты: вкл' : 'Звуковые эффекты: выкл';
+  },
+
+  toggleCozySound() {
+    if (!window.CozySound) return;
+    const next = !window.CozySound.isEnabled();
+    window.CozySound.setEnabled(next);
+    this.syncSoundButton();
+    if (next) window.CozySound.playClick();
+    this.showToast(next ? 'Уютные звуки включены' : 'Звуки выключены', next ? '🔊' : '🔇');
+  },
+
+  parseIncomingChallengeFromUrl() {
+    try {
+      const raw = new URLSearchParams(window.location.search).get('challenge');
+      if (!raw) return null;
+      const parts = raw.split(':');
+      if (parts.length < 3) return null;
+      const challenger = String(parts[0] || '').trim().slice(0, 24);
+      const score = Number(parts[1]);
+      const total = Number(parts[2]);
+      if (!challenger || !Number.isFinite(score) || !Number.isFinite(total) || total <= 0) return null;
+      return { challenger, score: Math.max(0, Math.floor(score)), total: Math.max(1, Math.floor(total)) };
+    } catch {
+      return null;
+    }
   },
 
   updateUserDisplay() {
@@ -732,6 +766,8 @@ window.app = {
     this.initTelegramWebApp();
     this.state.telegramBotUsername = document.querySelector('meta[name="telegram-bot-username"]')?.content?.trim() || null;
     this.state.username = (localStorage.getItem('cozy_username') || '').trim().slice(0, 24);
+    this.state.incomingChallenge = this.parseIncomingChallengeFromUrl();
+    this.syncSoundButton();
     this.updateUserDisplay();
     this.createParticles();
     this.loadData();

@@ -7,7 +7,54 @@ import {
   withStorageLock
 } from './_storage.js';
 import { verifyTelegramInitData } from './telegram-auth.js';
+import { normalizeTelegramUserId } from './_telegram-gifts.js';
 import '../js/quiz-scoring-model.js';
+
+function escapeTgHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+async function notifyAuthorNewLeader({ quiz, leaderEntry, verifiedTelegramUser, env = process.env, fetchImpl = fetch }) {
+  const botToken = String(env?.TELEGRAM_BOT_TOKEN || '').trim();
+  const authorTgId = normalizeTelegramUserId(quiz?.authorTelegramId);
+  if (!botToken || !authorTgId || !leaderEntry) return false;
+
+  // Don't notify author about their own run
+  if (verifiedTelegramUser?.telegramId && String(verifiedTelegramUser.telegramId) === authorTgId) {
+    return false;
+  }
+
+  const ptsSuffix = Number(leaderEntry.points) > 0 ? ` (${Math.round(leaderEntry.points)} очков)` : '';
+  const timeSuffix = typeof leaderEntry.durationSec === 'number' && Number.isFinite(leaderEntry.durationSec)
+    ? ` ⚡ за ${leaderEntry.durationSec.toFixed(1)}с`
+    : '';
+  const text = [
+    '<b>🏆 Новый лидер в вашем интерактиве!</b>',
+    '',
+    `<b>Квиз:</b> ${escapeTgHtml(quiz.title || 'Интерактив')}`,
+    `<b>Игрок:</b> ${escapeTgHtml(leaderEntry.name || 'Гость')}`,
+    `<b>Результат:</b> ${leaderEntry.score} из ${leaderEntry.total}${ptsSuffix}${timeSuffix}`
+  ].join('\n');
+
+  try {
+    await fetchImpl(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: authorTgId,
+        text,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true
+      })
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function hasTelegramId(entry) {
   return entry?.telegramId !== undefined && entry?.telegramId !== null && String(entry.telegramId).trim().length > 0;
@@ -132,8 +179,10 @@ export default async function handler(req, res) {
       }
     }
 
+    let newTopLeader = null;
     const updatedList = await withStorageLock(`lb:${quizId}`, async () => {
       const list = [...(await getLeaderboard(quizId))];
+      const prevTop = sortEntries(list)[0] || null;
 
       const buildMergedEntry = (prev, baseEntry, extraFields = {}) => {
         if (!prev) {
@@ -208,8 +257,27 @@ export default async function handler(req, res) {
 
       const sorted = sortEntries(list).slice(0, 100);
       await setLeaderboard(quizId, sorted);
+
+      const nextTop = sorted[0] || null;
+      if (nextTop) {
+        const isCurrentPlayerTop = verifiedTelegramUser
+          ? String(nextTop.telegramId || '') === verifiedTelegramUser.telegramId
+          : (!hasTelegramId(nextTop) && String(nextTop.name || '').toLowerCase() === (submittedName || 'Гость').toLowerCase());
+        const strictlyImprovedTop = !prevTop || isBetterRun(nextTop, prevTop).better;
+        if (isCurrentPlayerTop && strictlyImprovedTop) {
+          newTopLeader = nextTop;
+        }
+      }
       return sorted;
     });
+
+    if (newTopLeader && storedQuiz) {
+      await notifyAuthorNewLeader({
+        quiz: storedQuiz,
+        leaderEntry: newTopLeader,
+        verifiedTelegramUser
+      });
+    }
 
     return res.status(200).json({
       leaderboard: updatedList,

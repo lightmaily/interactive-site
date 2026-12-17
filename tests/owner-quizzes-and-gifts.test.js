@@ -506,4 +506,60 @@ describe('My Quizzes, Telegram owner editing & web-to-Telegram linking', () => {
     assert.equal(second.statusCode, 429);
     assert.equal(second.body.code, 'rate_limited');
   });
+
+  test('Preserves optional question explanation and safe https imageUrl, rejects javascript: URLs, and computes my_quizzes stats', async () => {
+    const gen = await callHandler(invitesHandler, {
+      method: 'POST',
+      headers: { 'x-admin-passcode': 'admin-secret' },
+      body: { action: 'create', maxUses: 1 }
+    });
+    const code = gen.body.code;
+    const tgInitData = buildSignedInitData({ id: 606060, first_name: 'Лена', username: 'lena_cozy' });
+    const redeemed = await callHandler(invitesHandler, {
+      body: { action: 'redeem', code, initData: tgInitData }
+    });
+
+    const created = await callHandler(quizzesHandler, {
+      body: {
+        inviteCode: code,
+        ownerToken: redeemed.body.ownerToken,
+        initData: tgInitData,
+        quiz: {
+          title: 'Квиз с фактами и фото',
+          description: 'Описание',
+          author: 'Лена',
+          questions: [
+            {
+              q: 'Вопрос с фото',
+              options: ['Да', 'Нет'],
+              correct: 0,
+              explanation: 'Классный факт от автора!',
+              imageUrl: 'https://example.com/cozy.jpg'
+            },
+            {
+              q: 'Вопрос с плохой ссылкой',
+              options: ['A', 'B'],
+              correct: 1,
+              imageUrl: 'javascript:alert(1)'
+            },
+            { q: 'Обычный вопрос', options: ['1', '2'], correct: 0 }
+          ]
+        }
+      }
+    });
+    assert.equal(created.statusCode, 200);
+    const savedQuiz = created.body.quiz;
+    assert.equal(savedQuiz.questions[0].explanation, 'Классный факт от автора!');
+    assert.equal(savedQuiz.questions[0].imageUrl, 'https://example.com/cozy.jpg');
+    assert.equal(savedQuiz.questions[1].imageUrl, undefined);
+
+    const myRes = await callHandler(quizzesHandler, {
+      body: { action: 'my_quizzes', initData: tgInitData, sessions: [] }
+    });
+    assert.equal(myRes.statusCode, 200);
+    const found = myRes.body.quizzes.find(q => q.id === savedQuiz.id);
+    assert.ok(found);
+    assert.equal(found.stats.playsCount, 0);
+    assert.equal(found.stats.totalQuestions, 3);
+  });
 });

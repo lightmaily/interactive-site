@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import {
   getData,
   setData,
+  getLeaderboard,
   setLeaderboard,
   getStorageStatus,
   verifyAdminPasscode,
@@ -20,6 +21,19 @@ import {
 } from './invites.js';
 
 const TELEGRAM_LINK_TOKEN_TTL_MS = 30 * 60 * 1000;
+
+function sanitizeQuestionImageUrl(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().slice(0, 500);
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
 
 function sanitizeQuizPayload(rawQuiz, existingQuiz = null, { verifiedTelegramUser = null, isAdmin = false } = {}) {
   const title = String(rawQuiz.title || '').trim().slice(0, 120);
@@ -57,7 +71,12 @@ function sanitizeQuizPayload(rawQuiz, existingQuiz = null, { verifiedTelegramUse
     ) {
       return { error: `Проверьте заполнение вопроса #${i + 1} (нужно от 2 до 6 непустых вариантов)` };
     }
-    questions.push({ q, options: opts, correct });
+    const explanation = String(item.explanation || '').trim().slice(0, 260);
+    const imageUrl = sanitizeQuestionImageUrl(item.imageUrl);
+    const normalizedQ = { q, options: opts, correct };
+    if (explanation) normalizedQ.explanation = explanation;
+    if (imageUrl) normalizedQ.imageUrl = imageUrl;
+    questions.push(normalizedQ);
   }
 
   let authorTelegramId = existingQuiz?.authorTelegramId || null;
@@ -235,9 +254,37 @@ export default async function handler(req, res) {
         if (!isTelegramOwned && !isTokenOwned) continue;
 
         const giftsForQuiz = Array.isArray(safeInbox[q.id]) ? safeInbox[q.id] : [];
+        const lbEntries = await getLeaderboard(q.id);
+        const safeLb = Array.isArray(lbEntries) ? lbEntries : [];
+        const playsCount = safeLb.length;
+        const avgScore = playsCount > 0
+          ? Math.round((safeLb.reduce((sum, e) => sum + (Number(e?.score) || 0), 0) / playsCount) * 10) / 10
+          : null;
+        const sortedLb = [...safeLb].sort((a, b) => {
+          const sDiff = (Number(b?.score) || 0) - (Number(a?.score) || 0);
+          if (sDiff !== 0) return sDiff;
+          return (Number(b?.points) || 0) - (Number(a?.points) || 0);
+        });
+        const topEntry = sortedLb[0] || null;
+        const ratings = giftsForQuiz
+          .map(g => Number(g?.rating))
+          .filter(n => Number.isFinite(n) && n >= 1 && n <= 5);
+        const avgRating = ratings.length > 0
+          ? Math.round((ratings.reduce((sum, r) => sum + r, 0) / ratings.length) * 10) / 10
+          : null;
+
         ownedQuizzes.push({
           ...stripSecrets(q),
           giftCount: giftsForQuiz.length,
+          stats: {
+            playsCount,
+            avgScore,
+            totalQuestions: Array.isArray(q.questions) ? q.questions.length : 0,
+            avgRating,
+            topPlayer: topEntry
+              ? { name: String(topEntry.name || 'Игрок'), score: Number(topEntry.score) || 0, total: Number(topEntry.total) || (q.questions?.length || 0) }
+              : null
+          },
           accessSource: isTelegramOwned && isTokenOwned ? 'both' : (isTelegramOwned ? 'telegram' : 'token'),
           ownerCode: tokenMatch?.code || q.inviteCode || null
         });

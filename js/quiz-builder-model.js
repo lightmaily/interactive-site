@@ -79,7 +79,14 @@
       ? 0
       : Math.min(Math.max(0, rawCorrect), options.length - 1);
 
-    return { q, options, correct };
+    const out = { q, options, correct };
+    if (typeof question.explanation === 'string' && question.explanation.length > 0) {
+      out.explanation = question.explanation;
+    }
+    if (typeof question.imageUrl === 'string' && question.imageUrl.length > 0) {
+      out.imageUrl = question.imageUrl;
+    }
+    return out;
   }
 
   function cloneQuestionList(questions, defaultOptionCount = DEFAULT_OPTIONS) {
@@ -113,7 +120,7 @@
     }
     const nextCorrect = Math.min(Math.max(0, base.correct), target - 1);
     return {
-      q: base.q,
+      ...base,
       options: nextOptions,
       correct: nextCorrect
     };

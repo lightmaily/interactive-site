@@ -161,6 +161,28 @@
               🗑️ Сбросить черновик
             </button>
           </div>
+          <div id="creator-templates-bar" class="cozy-surface-inset p-3.5 rounded-2xl space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-amber-200">📋 Быстрый старт с готового шаблона</span>
+              <span class="text-[11px] text-amber-100/50 hidden sm:inline">Заполнит 8 вопросов — останется поправить под себя</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onclick="app.applyQuizTemplate('know_me')"
+                class="cozy-tap min-h-[42px] px-3.5 py-2 rounded-xl bg-amber-400/12 hover:bg-amber-400/22 border border-amber-300/25 text-amber-100 text-xs font-semibold cursor-pointer"
+              >
+                🤝 Насколько хорошо ты меня знаешь?
+              </button>
+              <button
+                type="button"
+                onclick="app.applyQuizTemplate('year_review')"
+                class="cozy-tap min-h-[42px] px-3.5 py-2 rounded-xl bg-sky-400/12 hover:bg-sky-400/22 border border-sky-300/25 text-sky-100 text-xs font-semibold cursor-pointer"
+              >
+                🎄 Итоги года
+              </button>
+            </div>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label class="block text-xs font-medium text-amber-100/70 mb-1.5">Название интерактива</label>
@@ -538,6 +560,16 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="header-sound-btn"
+          type="button"
+          onclick="app.toggleCozySound()"
+          title="Звуковые эффекты: вкл"
+          aria-label="Переключить звук"
+          class="cozy-tap cozy-btn-soft min-w-[44px] min-h-[44px] sm:min-w-[42px] sm:min-h-[42px] inline-flex items-center justify-center rounded-full text-sm cursor-pointer shrink-0"
+        >
+          🔊
+        </button>
         <a
           id="header-admin-btn"
           href="/admin.html"
@@ -749,6 +781,8 @@
           </div>
         </div>
 
+        <div id="lobby-challenge-banner" class="hidden px-4 py-3 rounded-2xl bg-orange-500/15 border border-orange-400/35 text-xs sm:text-sm text-orange-100 font-medium leading-relaxed"></div>
+
         <div class="pt-2 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
           <button
             type="button"
@@ -841,9 +875,36 @@
           </div>
         </div>
 
+        <div id="question-image-wrap" class="hidden overflow-hidden rounded-2xl border border-amber-200/15 bg-black/25">
+          <img
+            id="question-image"
+            src=""
+            alt="Иллюстрация к вопросу"
+            loading="lazy"
+            class="w-full max-h-64 sm:max-h-80 object-contain mx-auto"
+          />
+        </div>
         <h2 id="question-text" class="font-serif text-lg sm:text-2xl leading-snug font-bold text-amber-50"></h2>
         <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-0.5"></div>
         <div id="quiz-bonus-feedback" aria-live="polite" class="hidden text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-2xl text-center"></div>
+        <div id="question-explanation-box" class="hidden rounded-2xl p-3.5 sm:p-4 bg-amber-400/10 border border-amber-300/30 space-y-2.5">
+          <div class="flex items-start gap-2.5">
+            <span class="text-base shrink-0">💬</span>
+            <div class="min-w-0 space-y-0.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300/90">Факт от автора</div>
+              <p id="question-explanation-text" class="text-xs sm:text-sm text-amber-50/95 leading-relaxed break-words"></p>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button
+              type="button"
+              onclick="app.advanceToNextQuestionNow()"
+              class="cozy-tap min-h-[40px] px-4 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 text-xs font-bold cursor-pointer"
+            >
+              Дальше →
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="cozy-card rounded-3xl p-4 sm:p-5 space-y-3">
@@ -902,6 +963,13 @@
         </div>
 
         <div class="pt-3 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:justify-center sm:gap-3">
+          <button
+            type="button"
+            onclick="app.challengeFriendTelegram()"
+            class="cozy-tap w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/45 text-orange-100 font-extrabold text-sm cursor-pointer"
+          >
+            <span>⚔️ Бросить вызов другу</span>
+          </button>
           <button
             type="button"
             onclick="app.downloadGarlandCard()"
@@ -1102,6 +1170,7 @@
   </div>
 
   <script src="/js/telegram-shell.js"></script>
+  <script src="/js/cozy-sound.js"></script>
   <script src="/js/app-core.js"></script>
   <script src="/js/garland-model.js"></script>
   <script src="/js/quiz-builder-model.js"></script>
