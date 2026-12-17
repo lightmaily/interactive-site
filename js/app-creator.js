@@ -506,6 +506,7 @@ Object.assign(window.app, {
     this._preserveQuestionsScroll('owner-questions-list', () => {
       this.renderOwnerQuestionInputs(resized);
     });
+    this.scheduleCreatorDraftSave();
     this.triggerHaptic?.('selection');
   },
 
@@ -535,6 +536,7 @@ Object.assign(window.app, {
       this.setOwnerCountControls(nextDraft.length);
       this.renderOwnerQuestionInputs(nextDraft);
     });
+    this.scheduleCreatorDraftSave();
     this.triggerHaptic?.('selection');
   },
 
@@ -587,6 +589,7 @@ Object.assign(window.app, {
     this._preserveQuestionsScroll('owner-questions-list', () => {
       this.renderOwnerQuestionInputs(resized);
     });
+    this.scheduleCreatorDraftSave();
     this.triggerHaptic?.('selection');
   },
 
@@ -613,6 +616,7 @@ Object.assign(window.app, {
       badgeBtn.title = isSelected ? 'Верный ответ' : 'Сделать верным ответом';
       badgeBtn.textContent = isSelected ? `✓ ${OPTION_LETTERS[oIdx]}` : OPTION_LETTERS[oIdx];
     }
+    this.scheduleCreatorDraftSave();
     this.triggerHaptic?.('selection');
   },
 
@@ -634,6 +638,7 @@ Object.assign(window.app, {
     this._preserveQuestionsScroll('owner-questions-list', () => {
       this.renderOwnerQuestionInputs(draft);
     });
+    this.scheduleCreatorDraftSave();
     this.triggerHaptic?.('selection');
   },
 
@@ -659,6 +664,7 @@ Object.assign(window.app, {
     this._preserveQuestionsScroll('owner-questions-list', () => {
       this.renderOwnerQuestionInputs(draft);
     });
+    this.scheduleCreatorDraftSave();
     this.triggerHaptic?.('selection');
   },
 
@@ -779,7 +785,172 @@ Object.assign(window.app, {
     return questions;
   },
 
-  openCreateOwnedQuiz(preferredCode = null) {
+  getCreatorDraftKey() {
+    if (this.state.editingQuizId) {
+      return `edit:${this.state.editingQuizId}`;
+    }
+    const code = String(this.state.ownerSession?.code || 'default').trim().toUpperCase();
+    return `create:${code}`;
+  },
+
+  loadCreatorDraftMap() {
+    try {
+      const raw = localStorage.getItem('cozy_quiz_drafts_v1');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  },
+
+  saveCreatorDraftMap(map) {
+    try {
+      localStorage.setItem('cozy_quiz_drafts_v1', JSON.stringify(map || {}));
+    } catch {}
+  },
+
+  collectCreatorDraftPayload() {
+    const title = document.getElementById('owner-quiz-title')?.value || '';
+    const badge = document.getElementById('owner-quiz-badge')?.value || '🍂 Осенний вечер';
+    const author = document.getElementById('owner-quiz-author')?.value || '';
+    const description = document.getElementById('owner-quiz-desc')?.value || '';
+    const timerSeconds = Number(document.getElementById('owner-quiz-timer')?.value || 0);
+    const questions = this.collectQuestionDraftFromDom('owner-q');
+    const questionCount = this.getNormalizedOwnerCount(
+      document.getElementById('owner-quiz-count')?.value || questions.length || 10
+    );
+    return {
+      title,
+      badge,
+      author,
+      description,
+      timerSeconds,
+      questionCount,
+      defaultOptionCount: this.state.builderDefaultOptionCount || 4,
+      questions,
+      updatedAt: new Date().toISOString()
+    };
+  },
+
+  hasMeaningfulCreatorDraft(payload) {
+    if (!payload || typeof payload !== 'object') return false;
+    if (String(payload.title || '').trim() || String(payload.description || '').trim()) return true;
+    if (Array.isArray(payload.questions)) {
+      return payload.questions.some(q => {
+        if (!q || typeof q !== 'object') return false;
+        if (String(q.q || '').trim()) return true;
+        return Array.isArray(q.options) && q.options.some(o => String(o || '').trim());
+      });
+    }
+    return false;
+  },
+
+  isCreatorModalOpen() {
+    const modal = document.getElementById('creator-modal');
+    return Boolean(modal && !modal.classList.contains('hidden'));
+  },
+
+  setCreatorDraftBanner(draft = null, restored = false) {
+    const banner = document.getElementById('creator-draft-banner');
+    const textEl = document.getElementById('creator-draft-banner-text');
+    if (!banner || !textEl) return;
+
+    if (!draft) {
+      banner.classList.add('hidden');
+      return;
+    }
+
+    const timeStr = draft.updatedAt
+      ? new Date(draft.updatedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+      : '';
+    textEl.textContent = restored
+      ? `💾 Восстановлен черновик${timeStr ? ` (сохранён в ${timeStr})` : ''} — всё, что вы писали, на месте`
+      : `💾 Черновик сохранён${timeStr ? ` в ${timeStr}` : ''}`;
+    banner.classList.remove('hidden');
+  },
+
+  saveActiveCreatorDraft() {
+    if (!this.isCreatorModalOpen()) return false;
+    const key = this.getCreatorDraftKey();
+    const payload = this.collectCreatorDraftPayload();
+    const map = this.loadCreatorDraftMap();
+
+    if (!this.hasMeaningfulCreatorDraft(payload)) {
+      if (map[key]) {
+        delete map[key];
+        this.saveCreatorDraftMap(map);
+      }
+      return false;
+    }
+
+    map[key] = payload;
+    this.saveCreatorDraftMap(map);
+    this.setCreatorDraftBanner(payload, false);
+    return true;
+  },
+
+  scheduleCreatorDraftSave() {
+    if (!this.isCreatorModalOpen()) return;
+    clearTimeout(this.state.creatorDraftTimerId);
+    this.state.creatorDraftTimerId = setTimeout(() => {
+      this.saveActiveCreatorDraft();
+    }, 250);
+  },
+
+  clearCreatorDraft(key = null) {
+    const targetKey = key || this.getCreatorDraftKey();
+    const map = this.loadCreatorDraftMap();
+    if (map[targetKey]) {
+      delete map[targetKey];
+      this.saveCreatorDraftMap(map);
+    }
+    this.setCreatorDraftBanner(null);
+  },
+
+  applyCreatorDraftToForm(draft) {
+    if (!draft || typeof draft !== 'object') return false;
+    const titleEl = document.getElementById('owner-quiz-title');
+    const badgeEl = document.getElementById('owner-quiz-badge');
+    const authorEl = document.getElementById('owner-quiz-author');
+    const descEl = document.getElementById('owner-quiz-desc');
+    const timerEl = document.getElementById('owner-quiz-timer');
+
+    if (titleEl) titleEl.value = draft.title || '';
+    if (badgeEl && draft.badge) badgeEl.value = draft.badge;
+    if (authorEl && draft.author !== undefined) authorEl.value = draft.author || '';
+    if (descEl) descEl.value = draft.description || '';
+    if (timerEl && draft.timerSeconds !== undefined) {
+      const val = String(Number(draft.timerSeconds) || 0);
+      const hasOpt = Array.from(timerEl.options).some(o => o.value === val);
+      timerEl.value = hasOpt ? val : '0';
+    }
+
+    if (draft.defaultOptionCount) {
+      this.state.builderDefaultOptionCount = draft.defaultOptionCount;
+    }
+    const qLen = this.getNormalizedOwnerCount(
+      draft.questionCount || draft.questions?.length || 10
+    );
+    this.setOwnerCountControls(qLen);
+    this.renderOwnerQuestionInputs(Array.isArray(draft.questions) ? draft.questions : []);
+    this.setCreatorDraftBanner(draft, true);
+    return true;
+  },
+
+  discardActiveCreatorDraft() {
+    const editingId = this.state.editingQuizId;
+    const code = this.state.ownerSession?.code || null;
+    this.clearCreatorDraft();
+    if (editingId) {
+      this.openEditOwnedQuiz(editingId, { ignoreDraft: true });
+      this.showToast('Черновик сброшен — возвращена сохранённая версия квиза', '↩️');
+    } else {
+      this.openCreateOwnedQuiz(code, { ignoreDraft: true });
+      this.showToast('Черновик очищен — можно начать с чистого листа', '🗑️');
+    }
+  },
+
+  openCreateOwnedQuiz(preferredCode = null, options = {}) {
     const sess = this.findUnusedOwnerSession(preferredCode);
     if (!sess?.ownerToken) return this.openInviteModal();
 
@@ -797,13 +968,22 @@ Object.assign(window.app, {
     if (timerSelect) timerSelect.value = '0';
     this.setOwnerCountControls(10);
     this.renderOwnerQuestionInputs([]);
+    this.setCreatorDraftBanner(null);
+
+    const draftKey = this.getCreatorDraftKey();
+    const savedDraft = !options.ignoreDraft ? this.loadCreatorDraftMap()[draftKey] : null;
+    if (savedDraft && this.hasMeaningfulCreatorDraft(savedDraft)) {
+      this.applyCreatorDraftToForm(savedDraft);
+      this.showToast('Восстановлен сохранённый черновик квиза!', '💾');
+    }
+
     document.getElementById('creator-modal').classList.remove('hidden');
     const sheetBody = document.getElementById('creator-modal-body');
     if (sheetBody) sheetBody.scrollTop = 0;
     this.syncBodyScrollLock();
   },
 
-  openEditOwnedQuiz(quizId = null) {
+  openEditOwnedQuiz(quizId = null, options = {}) {
     const targetId = quizId || this.state.activeQuiz?.id || this.state.ownerSession?.ownedQuizId || null;
     const quiz =
       (targetId && this.state.myQuizzes?.find(q => q.id === targetId)) ||
@@ -843,16 +1023,33 @@ Object.assign(window.app, {
     const qLen = this.getNormalizedOwnerCount(quiz.questions?.length || 10);
     this.setOwnerCountControls(qLen);
     this.renderOwnerQuestionInputs(quiz.questions || []);
+    this.setCreatorDraftBanner(null);
+
+    const draftKey = this.getCreatorDraftKey();
+    const savedDraft = !options.ignoreDraft ? this.loadCreatorDraftMap()[draftKey] : null;
+    if (savedDraft && this.hasMeaningfulCreatorDraft(savedDraft)) {
+      this.applyCreatorDraftToForm(savedDraft);
+      this.showToast('Восстановлены несохранённые правки из черновика!', '💾');
+    }
+
     document.getElementById('creator-modal').classList.remove('hidden');
     const sheetBody = document.getElementById('creator-modal-body');
     if (sheetBody) sheetBody.scrollTop = 0;
     this.syncBodyScrollLock();
   },
 
-  closeCreatorModal() {
+  closeCreatorModal(options = {}) {
+    clearTimeout(this.state.creatorDraftTimerId);
+    let savedOnClose = false;
+    if (!options.skipDraftSave && this.isCreatorModalOpen()) {
+      savedOnClose = this.saveActiveCreatorDraft();
+    }
     document.getElementById('creator-modal')?.classList.add('hidden');
     this.state.editingQuizId = null;
     this.syncBodyScrollLock();
+    if (savedOnClose) {
+      this.showToast('Черновик сохранён — можно продолжить позже', '💾');
+    }
   },
 
   renderOwnerQuestionInputs(prefillQuestions = null) {
@@ -950,6 +1147,7 @@ Object.assign(window.app, {
         return;
       }
 
+      const completedDraftKey = this.getCreatorDraftKey();
       if (Array.isArray(data.quizzes)) {
         this.state.quizzes = data.quizzes;
         this.saveQuizzes();
@@ -958,7 +1156,8 @@ Object.assign(window.app, {
         this.saveOwnerSession({ ...sess, ownedQuizId: data.quiz.id });
       }
 
-      this.closeCreatorModal();
+      this.clearCreatorDraft(completedDraftKey);
+      this.closeCreatorModal({ skipDraftSave: true });
       await this.fetchMyQuizzes();
 
       if (this.isViewVisible('view-my-quizzes')) {
@@ -1414,4 +1613,14 @@ if (typeof MutationObserver !== 'undefined') {
     if (el) lockObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
   });
   window.app.syncBodyScrollLock();
+}
+
+if (typeof document !== 'undefined') {
+  const ownerForm = document.getElementById('owner-quiz-form');
+  if (ownerForm) {
+    ownerForm.addEventListener('input', () => window.app.scheduleCreatorDraftSave?.());
+    ownerForm.addEventListener('change', () => window.app.scheduleCreatorDraftSave?.());
+  }
+  window.addEventListener('pagehide', () => window.app.saveActiveCreatorDraft?.());
+  window.addEventListener('beforeunload', () => window.app.saveActiveCreatorDraft?.());
 }

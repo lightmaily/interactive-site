@@ -151,6 +151,16 @@
 
       <form id="owner-quiz-form" class="flex-1 min-h-0 flex flex-col">
         <div id="creator-modal-body" class="modal-sheet-body flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 py-4 sm:px-7 sm:py-5 space-y-4">
+          <div id="creator-draft-banner" class="hidden flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-emerald-500/12 border border-emerald-400/30 text-xs text-emerald-100">
+            <span id="creator-draft-banner-text" class="min-w-0">💾 Черновик автоматически сохраняется</span>
+            <button
+              type="button"
+              onclick="app.discardActiveCreatorDraft()"
+              class="cozy-tap px-2.5 py-1 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 font-semibold cursor-pointer shrink-0"
+            >
+              🗑️ Сбросить черновик
+            </button>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label class="block text-xs font-medium text-amber-100/70 mb-1.5">Название интерактива</label>
