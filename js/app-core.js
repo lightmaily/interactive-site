@@ -192,7 +192,7 @@ window.app = {
     const next = !window.CozySound.isEnabled();
     window.CozySound.setEnabled(next);
     this.syncSoundButton();
-    if (next) window.CozySound.playClick();
+    if (next) window.CozySound.playCorrect();
     this.showToast(next ? 'Уютные звуки включены' : 'Звуки выключены', next ? '🔊' : '🔇');
   },
 

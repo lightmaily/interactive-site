@@ -2,8 +2,9 @@
   'use strict';
 
   const STORAGE_KEY = 'cozy_sound_enabled';
-  let audioCtx = null;
-  let unlocked = false;
+  const SAMPLE_RATE = 22050;
+  let cachedClips = null;
+  let audioEl = null;
 
   function isEnabled() {
     try {
@@ -18,137 +19,149 @@
     try {
       root.localStorage?.setItem(STORAGE_KEY, next ? '1' : '0');
     } catch {}
-    if (next) unlock();
     return Boolean(next);
   }
 
-  function ensureContext() {
-    const AudioCtx = root.AudioContext || root.webkitAudioContext;
-    if (!AudioCtx) return null;
-    try {
-      if (!audioCtx) {
-        audioCtx = new AudioCtx();
+  // Synthesize a clean 16-bit mono PCM WAV data URI from a sequence of notes
+  // Using HTML5 <audio> with WAV data URIs bypasses iOS WKWebView / Silent Mode WebAudio muting.
+  function synthesizeWavDataUri(notes, totalDurationSec) {
+    const numSamples = Math.max(1, Math.floor(SAMPLE_RATE * totalDurationSec));
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
+
+    const writeStr = (offset, str) => {
+      for (let i = 0; i < str.length; i++) {
+        view.setUint8(offset + i, str.charCodeAt(i));
       }
-      return audioCtx;
+    };
+
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true); // PCM chunk size
+    view.setUint16(20, 1, true); // PCM format
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, SAMPLE_RATE, true);
+    view.setUint32(28, SAMPLE_RATE * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, numSamples * 2, true);
+
+    for (let i = 0; i < numSamples; i++) {
+      const t = i / SAMPLE_RATE;
+      let sample = 0;
+
+      for (let n = 0; n < notes.length; n++) {
+        const note = notes[n];
+        const localT = t - (note.start || 0);
+        if (localT < 0 || localT > note.duration) continue;
+
+        const attack = Math.min(1, localT / 0.012);
+        const decay = Math.exp(-localT / (note.duration * 0.38));
+        const env = attack * decay * (note.gain ?? 0.35);
+
+        const phase = 2 * Math.PI * note.freq * localT;
+        // Fundamental + gentle 2nd harmonic for warm cozy bell tone
+        const wave = Math.sin(phase) + 0.25 * Math.sin(phase * 2);
+        sample += wave * env;
+      }
+
+      const clamped = Math.max(-0.95, Math.min(0.95, sample));
+      view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
+    }
+
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return `data:audio/wav;base64,${root.btoa(binary)}`;
+  }
+
+  function getClips() {
+    if (cachedClips) return cachedClips;
+    if (typeof root.btoa !== 'function') return null;
+    try {
+      cachedClips = {
+        correct: synthesizeWavDataUri([
+          { freq: 587.33, start: 0, duration: 0.2, gain: 0.34 }, // D5
+          { freq: 880.0, start: 0.08, duration: 0.32, gain: 0.3 } // A5
+        ], 0.42),
+        wrong: synthesizeWavDataUri([
+          { freq: 240.0, start: 0, duration: 0.16, gain: 0.32 },
+          { freq: 180.0, start: 0.08, duration: 0.22, gain: 0.28 }
+        ], 0.32),
+        finishHigh: synthesizeWavDataUri([
+          { freq: 523.25, start: 0, duration: 0.28, gain: 0.3 }, // C5
+          { freq: 659.25, start: 0.09, duration: 0.28, gain: 0.3 }, // E5
+          { freq: 783.99, start: 0.18, duration: 0.32, gain: 0.3 }, // G5
+          { freq: 1046.5, start: 0.27, duration: 0.45, gain: 0.32 } // C6
+        ], 0.75),
+        finishMid: synthesizeWavDataUri([
+          { freq: 440.0, start: 0, duration: 0.26, gain: 0.3 },
+          { freq: 523.25, start: 0.1, duration: 0.28, gain: 0.3 },
+          { freq: 659.25, start: 0.2, duration: 0.38, gain: 0.3 }
+        ], 0.6),
+        click: synthesizeWavDataUri([
+          { freq: 660.0, start: 0, duration: 0.09, gain: 0.28 }
+        ], 0.11)
+      };
+      return cachedClips;
     } catch {
       return null;
     }
   }
 
+  function playClip(clipName) {
+    if (!isEnabled()) return false;
+    if (typeof root.Audio !== 'function') return false;
+    const clips = getClips();
+    const src = clips?.[clipName];
+    if (!src) return false;
+
+    try {
+      if (!audioEl) {
+        audioEl = new root.Audio();
+        audioEl.preload = 'auto';
+        audioEl.setAttribute?.('playsinline', '');
+      }
+      audioEl.pause();
+      audioEl.src = src;
+      audioEl.currentTime = 0;
+      audioEl.volume = 0.85;
+      const playPromise = audioEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function unlock() {
-    if (!isEnabled()) return false;
-    const ctx = ensureContext();
-    if (!ctx) return false;
-    try {
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
-      if (!unlocked) {
-        // 1-sample silent buffer unlocks iOS / Telegram WKWebView audio session
-        const buffer = ctx.createBuffer(1, 1, 22050);
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(ctx.destination);
-        source.start(0);
-        unlocked = true;
-      }
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  function withRunningContext(fn) {
-    if (!isEnabled()) return false;
-    const ctx = ensureContext();
-    if (!ctx) return false;
-
-    const run = () => {
-      try {
-        fn(ctx);
-      } catch {}
-    };
-
-    if (ctx.state === 'running') {
-      run();
-      return true;
-    }
-
-    try {
-      const p = ctx.resume();
-      if (p && typeof p.then === 'function') {
-        p.then(run).catch(() => {});
-      } else {
-        run();
-      }
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  function playTone(ctx, { freq, startOffset = 0, duration = 0.2, type = 'sine', peakGain = 0.2 }) {
-    const now = ctx.currentTime + startOffset;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.025);
+    // Pre-generate clips cleanly so playback inside user taps is synchronous
+    getClips();
+    return true;
   }
 
   function playCorrect() {
-    return withRunningContext(ctx => {
-      // Warm two-note bell chime (like a garland bulb lighting up)
-      playTone(ctx, { freq: 587.33, startOffset: 0, duration: 0.18, type: 'sine', peakGain: 0.22 }); // D5
-      playTone(ctx, { freq: 880.0, startOffset: 0.075, duration: 0.28, type: 'triangle', peakGain: 0.18 }); // A5
-    });
+    return playClip('correct');
   }
 
   function playWrong() {
-    return withRunningContext(ctx => {
-      // Soft muted low wood-tap
-      playTone(ctx, { freq: 220.0, startOffset: 0, duration: 0.15, type: 'triangle', peakGain: 0.2 });
-      playTone(ctx, { freq: 175.0, startOffset: 0.07, duration: 0.18, type: 'sine', peakGain: 0.16 });
-    });
+    return playClip('wrong');
   }
 
   function playFinish(ratio = 1) {
-    return withRunningContext(ctx => {
-      // Warm festive triad arpeggio
-      const notes = ratio >= 0.7 ? [523.25, 659.25, 783.99, 1046.5] : [440.0, 523.25, 659.25];
-      notes.forEach((freq, idx) => {
-        playTone(ctx, { freq, startOffset: idx * 0.085, duration: 0.34, type: 'sine', peakGain: 0.2 });
-      });
-    });
+    return playClip(ratio >= 0.7 ? 'finishHigh' : 'finishMid');
   }
 
   function playClick() {
-    return withRunningContext(ctx => {
-      playTone(ctx, { freq: 660, startOffset: 0, duration: 0.06, type: 'sine', peakGain: 0.12 });
-    });
-  }
-
-  // Unlock audio session on first user gesture (required by iOS / Telegram WKWebView)
-  if (root && typeof root.addEventListener === 'function') {
-    const onFirstGesture = () => {
-      unlock();
-      if (unlocked) {
-        root.removeEventListener('pointerdown', onFirstGesture, true);
-        root.removeEventListener('touchstart', onFirstGesture, true);
-        root.removeEventListener('click', onFirstGesture, true);
-      }
-    };
-    root.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });
-    root.addEventListener('touchstart', onFirstGesture, { capture: true, passive: true });
-    root.addEventListener('click', onFirstGesture, { capture: true, passive: true });
+    return playClip('click');
   }
 
   const api = Object.freeze({
