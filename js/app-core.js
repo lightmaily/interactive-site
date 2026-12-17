@@ -130,19 +130,32 @@ window.app = {
     }
   },
 
+  buildQuizShareText(quiz = null) {
+    const title = String(quiz?.title || document.title || 'Уютные интерактивы').trim();
+    const count = Array.isArray(quiz?.questions) ? quiz.questions.length : 0;
+    const badge = String(quiz?.badge || '').trim();
+    const metaParts = [];
+    if (badge) metaParts.push(badge);
+    if (count > 0) metaParts.push(`${count} вопр.`);
+    const metaLine = metaParts.length > 0 ? `${metaParts.join(' • ')}\n` : '';
+    return `🍂 Приглашаю пройти интерактив «${title}» и зажги свою гирлянду!\n${metaLine}✨ Пройди вопросы, попади в таблицу лидеров и отправь подарок автору:`;
+  },
+
   async copyQuizLink(quizId = null) {
     const id = quizId || this.state.activeQuiz?.id;
     if (!id) return;
+    const quiz = this.state.quizzes.find(q => q.id === id) || this.state.activeQuiz || null;
     const url = this.getPreferredShareQuizUrl(id);
+    const shareMessage = `${this.buildQuizShareText(quiz)}\n${url}`;
     const isBotLink = url.startsWith('https://t.me/');
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(shareMessage);
       this.showToast(
-        isBotLink ? 'Ссылка на интерактив в Telegram-боте скопирована!' : 'Ссылка на страницу интерактива скопирована!',
+        isBotLink ? 'Приглашение со ссылкой на Telegram-бота скопировано!' : 'Приглашение со ссылкой на интерактив скопировано!',
         isBotLink ? '✈️' : '🔗'
       );
     } catch {
-      window.prompt('Скопируйте ссылку на интерактив:', url);
+      window.prompt('Скопируйте приглашение:', shareMessage);
     }
   },
 
@@ -152,8 +165,7 @@ window.app = {
     const shell = window.TelegramShell;
     const webApp = this.getTelegramWebApp();
     const url = quiz?.id ? this.getPreferredShareQuizUrl(quiz.id) : window.location.href;
-    const title = quiz?.title || document.title || 'Уютные интерактивы';
-    const text = `🍂 Пройди интерактив «${title}» и зажги свою гирлянду!`;
+    const text = this.buildQuizShareText(quiz);
 
     if (shell) {
       const shareUrl = shell.buildTelegramShareUrl({ url, text });
@@ -163,7 +175,7 @@ window.app = {
       const opened = window.open(shareUrl, '_blank', 'noopener,noreferrer');
       if (!opened) window.location.href = shareUrl;
     }
-    this.showToast('Открываем Telegram для отправки ссылки...', '✈️');
+    this.showToast('Открываем Telegram для отправки приглашения...', '✈️');
   },
 
   updateUserDisplay() {
