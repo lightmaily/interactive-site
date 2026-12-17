@@ -224,143 +224,122 @@
     }
   }
 
-  // Synthesize a C418-inspired (Minecraft felt-piano + dreamy ambient reverb) "Jingle Bells" loop
+  // Synthesize a warm, acoustic Grand Piano C418-style "Jingle Bells" loop
   function getJingleBellsMusicUri() {
     if (cachedMusicUri) return cachedMusicUri;
     if (typeof root.btoa !== 'function') return null;
 
     const N = {
-      F2: 87.31, G2: 98.0, A2: 110.0,
+      F2: 87.31, G2: 98.0, A2: 110.0, B2: 123.47,
       C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
-      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
-      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, B5: 987.77
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88
     };
 
-    const beat = 0.78; // ~77 BPM — slow, nostalgic, snowy C418 pace
+    const beat = 0.78; // ~77 BPM — intimate, nostalgic C418 grand piano pace
     const totalBeats = 64;
     const totalSec = totalBeats * beat;
     const sampleRate = MUSIC_SAMPLE_RATE;
     const numSamples = Math.floor(totalSec * sampleRate);
     const samples = new Float32Array(numSamples);
 
-    // Helper: add a warm felt-piano note (gentle hammer thump + warm woody decay)
-    const addFeltPiano = (freq, startBeat, durBeats, gain = 0.14) => {
+    // Acoustic Grand Piano note synthesizer:
+    // - Twin-string slight unison detune (characteristic grand piano warmth)
+    // - Rich piano overtones (1st..5th) where higher partials decay much faster than the fundamental
+    // - Natural hammer strike transient + warm wooden sustain tail
+    const addGrandPiano = (freq, startBeat, durBeats, gain = 0.14) => {
       const startSample = Math.floor(startBeat * beat * sampleRate);
-      const durSec = Math.max(0.6, durBeats * beat * 1.45);
+      const durSec = Math.max(0.9, durBeats * beat * 1.55);
       const durSamples = Math.floor(durSec * sampleRate);
-      const twoPiF = 2 * Math.PI * freq;
+      const w1 = 2 * Math.PI * freq;
+      const wDetuned = 2 * Math.PI * (freq * 1.0009); // subtle grand-piano unison string pair
+      // Lower notes ring longer on a real grand piano
+      const bodyDecay = Math.min(2.6, Math.max(0.85, 240 / freq));
 
       for (let i = 0; i < durSamples; i++) {
         const t = i / sampleRate;
-        const attack = Math.min(1, t / 0.032);
-        const release = Math.min(1, Math.max(0, (durSec - t) / 0.25));
-        const decay = Math.exp(-t / (durSec * 0.52));
-        const env = attack * release * decay * gain;
-        // Felt-piano timbre: dominant warm fundamental, soft 2nd harmonic that fades faster
-        const h2Fade = Math.exp(-t / 0.35);
-        const wave = Math.sin(twoPiF * t) + 0.16 * h2Fade * Math.sin(twoPiF * 2 * t) + 0.03 * h2Fade * Math.sin(twoPiF * 3 * t);
-        samples[(startSample + i) % numSamples] += wave * env;
+        const attack = Math.min(1, t / 0.014);
+        const release = Math.min(1, Math.max(0, (durSec - t) / 0.3));
+        const mainDecay = Math.exp(-t / bodyDecay);
+        const env = attack * release * mainDecay * gain;
+
+        // Higher piano harmonics fade quickly after the hammer hits the string
+        const d2 = Math.exp(-t / (bodyDecay * 0.48));
+        const d3 = Math.exp(-t / (bodyDecay * 0.24));
+        const d4 = Math.exp(-t / (bodyDecay * 0.12));
+        const d5 = Math.exp(-t / (bodyDecay * 0.06));
+
+        const fundamental = 0.62 * Math.sin(w1 * t) + 0.38 * Math.sin(wDetuned * t);
+        const h2 = 0.34 * d2 * Math.sin(w1 * 2 * t);
+        const h3 = 0.14 * d3 * Math.sin(w1 * 3 * t);
+        const h4 = 0.06 * d4 * Math.sin(w1 * 4 * t);
+        const h5 = 0.025 * d5 * Math.sin(w1 * 5 * t);
+
+        samples[(startSample + i) % numSamples] += (fundamental + h2 + h3 + h4 + h5) * env;
       }
     };
 
-    // Helper: soft warm analog pad note (C418 background warmth)
-    const addWarmPad = (freq, startBeat, durBeats, gain = 0.045) => {
-      const startSample = Math.floor(startBeat * beat * sampleRate);
-      const durSec = durBeats * beat * 1.15;
-      const durSamples = Math.floor(durSec * sampleRate);
-      const twoPiF = 2 * Math.PI * freq;
-
-      for (let i = 0; i < durSamples; i++) {
-        const t = i / sampleRate;
-        const attack = Math.min(1, t / 0.55);
-        const release = Math.min(1, Math.max(0, (durSec - t) / 0.75));
-        const env = attack * release * gain;
-        // Very subtle chorus detune for dreamy analog warmth
-        const wave = 0.65 * Math.sin(twoPiF * t) + 0.35 * Math.sin(twoPiF * 1.0018 * t);
-        samples[(startSample + i) % numSamples] += wave * env;
-      }
-    };
-
-    // Dreamy C418-style Jingle Bells melody (gentle rubato & octave warmth)
+    // Keep melody in the rich, warm middle octave of a grand piano (C4-G4, never bell-like high E5-G5!)
     const melody = [
-      // Bars 1-2: E E E — E E E (played tenderly in middle-high register)
+      // First half: tender single-note grand piano melody
       [N.E4, 0, 1.1], [N.E4, 1, 1.1], [N.E4, 2, 2.2],
       [N.E4, 4, 1.1], [N.E4, 5, 1.1], [N.E4, 6, 2.2],
-      // Bars 3-4: E G C D — E (with a soft high sparkle overtone)
       [N.E4, 8, 1.1], [N.G4, 9, 1.1], [N.C4, 10, 1.6], [N.D4, 11.5, 0.7],
-      [N.E4, 12, 3.8], [N.B4, 14, 2.2, 0.055],
+      [N.E4, 12, 3.8],
 
-      // Bars 5-6: F F F F — F E E E E
       [N.F4, 16, 1.1], [N.F4, 17, 1.1], [N.F4, 18, 1.6], [N.F4, 19.5, 0.6],
       [N.F4, 20, 1.1], [N.E4, 21, 1.1], [N.E4, 22, 1.1], [N.E4, 23, 0.6], [N.E4, 23.5, 0.6],
-      // Bars 7-8: E D D E — D ... G
       [N.E4, 24, 1.1], [N.D4, 25, 1.1], [N.D4, 26, 1.1], [N.E4, 27, 1.1],
-      [N.D4, 28, 2.2], [N.G4, 30, 2.4],
+      [N.D4, 28, 2.2], [N.G4, 30, 2.2],
 
-      // Bars 9-12: Second half floats an octave higher like snowy bells (E5)
-      [N.E5, 32, 1.1, 0.1], [N.E5, 33, 1.1, 0.1], [N.E5, 34, 2.2, 0.11],
-      [N.E5, 36, 1.1, 0.1], [N.E5, 37, 1.1, 0.1], [N.E5, 38, 2.2, 0.11],
-      [N.E5, 40, 1.1, 0.1], [N.G5, 41, 1.1, 0.095], [N.C5, 42, 1.6, 0.11], [N.D5, 43.5, 0.7, 0.1],
-      [N.E5, 44, 3.8, 0.11],
+      // Second half: warm rich middle octave with gentle lower-octave piano doubling (deep & cozy)
+      [N.E4, 32, 1.1], [N.E3, 32, 1.4, 0.06], [N.E4, 33, 1.1], [N.E4, 34, 2.2], [N.E3, 34, 2.2, 0.06],
+      [N.E4, 36, 1.1], [N.E4, 37, 1.1], [N.E4, 38, 2.2], [N.E3, 38, 2.2, 0.06],
+      [N.E4, 40, 1.1], [N.G4, 41, 1.1], [N.C4, 42, 1.6], [N.D4, 43.5, 0.7],
+      [N.E4, 44, 3.8], [N.C4, 44, 3.8, 0.055],
 
-      // Bars 13-16: Warm nostalgic resolution
-      [N.F5, 48, 1.1, 0.1], [N.F5, 49, 1.1, 0.1], [N.F5, 50, 1.6, 0.1], [N.F5, 51.5, 0.6, 0.09],
-      [N.F5, 52, 1.1, 0.1], [N.E5, 53, 1.1, 0.1], [N.E5, 54, 1.1, 0.1], [N.E5, 55, 0.6, 0.09], [N.E5, 55.5, 0.6, 0.09],
-      [N.G5, 56, 1.1, 0.1], [N.G5, 57, 1.1, 0.1], [N.F5, 58, 1.1, 0.1], [N.D5, 59, 1.1, 0.1],
-      [N.C5, 60, 4.2, 0.12]
+      [N.F4, 48, 1.1], [N.F4, 49, 1.1], [N.F4, 50, 1.6], [N.F4, 51.5, 0.6],
+      [N.F4, 52, 1.1], [N.E4, 53, 1.1], [N.E4, 54, 1.1], [N.E4, 55, 0.6], [N.E4, 55.5, 0.6],
+      [N.G4, 56, 1.1], [N.G4, 57, 1.1], [N.F4, 58, 1.1], [N.D4, 59, 1.1],
+      [N.C4, 60, 4.2], [N.C3, 60, 4.2, 0.08]
     ];
 
     for (const item of melody) {
-      addFeltPiano(item[0], item[1], item[2], item[3] ?? 0.13);
+      addGrandPiano(item[0], item[1], item[2], item[3] ?? 0.13);
     }
 
-    // Lush C418 Maj7 / Am9 / Dm9 / G6 rolled left-hand chords + warm pads
+    // Lush C418 left-hand grand piano voicings (Cmaj7 / Am9 / Fmaj7 / Dm9 / G6)
     const chords = [
-      // Bar 1: Cmaj7
       { start: 0, notes: [N.C3, N.G3, N.B3] },
-      // Bar 2: Am9 (nostalgic C418 lift!)
       { start: 4, notes: [N.A2, N.E3, N.B3] },
-      // Bar 3: Fmaj7
       { start: 8, notes: [N.F2, N.C3, N.A3] },
-      // Bar 4: Cmaj9
       { start: 12, notes: [N.C3, N.G3, N.D4] },
-      // Bar 5: Fmaj7
       { start: 16, notes: [N.F2, N.C3, N.E3, N.A3] },
-      // Bar 6: Cmaj7/E
       { start: 20, notes: [N.E3, N.G3, N.B3] },
-      // Bar 7: Dm9
-      { start: 24, notes: [N.D3, N.A3, N.E4] },
-      // Bar 8: G6 -> G9sus4
+      { start: 24, notes: [N.D3, N.A3, N.C4] },
       { start: 28, notes: [N.G2, N.D3, N.A3] },
 
-      // Bar 9-16: Second cycle with warm pads
-      { start: 32, notes: [N.C3, N.G3, N.B3, N.E4] },
-      { start: 36, notes: [N.A2, N.E3, N.B3, N.C4] },
-      { start: 40, notes: [N.F2, N.C3, N.A3, N.E4] },
-      { start: 44, notes: [N.C3, N.G3, N.D4, N.E4] },
+      { start: 32, notes: [N.C3, N.G3, N.B3] },
+      { start: 36, notes: [N.A2, N.E3, N.B3] },
+      { start: 40, notes: [N.F2, N.C3, N.A3] },
+      { start: 44, notes: [N.C3, N.G3, N.D4] },
       { start: 48, notes: [N.F2, N.C3, N.E3, N.A3] },
-      { start: 52, notes: [N.A2, N.E3, N.B3, N.C4] },
-      { start: 56, notes: [N.G2, N.D3, N.A3, N.B3] },
+      { start: 52, notes: [N.A2, N.E3, N.B3] },
+      { start: 56, notes: [N.G2, N.D3, N.B3] },
       { start: 60, notes: [N.C3, N.G3, N.B3, N.D4] }
     ];
 
     for (const ch of chords) {
       ch.notes.forEach((freq, idx) => {
-        // Gentle rolled piano arpeggio (0.08 beats apart)
-        addFeltPiano(freq, ch.start + idx * 0.08, 3.8, idx === 0 ? 0.095 : 0.065);
+        addGrandPiano(freq, ch.start + idx * 0.075, 3.8, idx === 0 ? 0.105 : 0.068);
       });
-      // Soft atmospheric pad on root + fifth
-      addWarmPad(ch.notes[0], ch.start, 4, 0.042);
-      if (ch.notes[1]) addWarmPad(ch.notes[1], ch.start, 4, 0.028);
     }
 
-    // Dreamy C418-style multi-tap ambient hall reverb (wrapped seamlessly for loop!)
+    // Warm wooden-room grand piano reverb (subtle, natural, seamlessly wrapped)
     const reverbTaps = [
-      { delaySec: 0.21, gain: 0.26 },
-      { delaySec: 0.37, gain: 0.2 },
-      { delaySec: 0.56, gain: 0.15 },
-      { delaySec: 0.82, gain: 0.11 },
-      { delaySec: 1.15, gain: 0.07 }
+      { delaySec: 0.14, gain: 0.2 },
+      { delaySec: 0.29, gain: 0.14 },
+      { delaySec: 0.47, gain: 0.09 },
+      { delaySec: 0.71, gain: 0.05 }
     ];
     const wet = new Float32Array(numSamples);
     for (let i = 0; i < numSamples; i++) {
@@ -374,12 +353,14 @@
       }
     }
 
-    // Gentle 1-pole low-pass warmth filter (smooths high frequencies like felt piano + snow)
-    let lp = 0;
-    const alpha = 0.28;
+    // Warm 2-stage low-pass filter to give authentic woody grand-piano body without glassy ring
+    let lp1 = 0;
+    let lp2 = 0;
+    const alpha = 0.18;
     for (let i = 0; i < numSamples; i++) {
-      lp += alpha * (wet[i] - lp);
-      wet[i] = lp;
+      lp1 += alpha * (wet[i] - lp1);
+      lp2 += alpha * (lp1 - lp2);
+      wet[i] = lp2 * 1.15;
     }
 
     // Encode PCM WAV
