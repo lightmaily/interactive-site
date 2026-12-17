@@ -440,4 +440,70 @@ describe('My Quizzes, Telegram owner editing & web-to-Telegram linking', () => {
       'https://cozy.example.com/admin.html'
     );
   });
+
+  test('Public GET /api/quizzes strips inviteCode & authorTelegramId while X-Admin-Passcode keeps admin fields', async () => {
+    const gen = await callHandler(invitesHandler, {
+      method: 'POST',
+      headers: { 'x-admin-passcode': 'admin-secret' },
+      body: { action: 'create', maxUses: 1 }
+    });
+    assert.equal(gen.statusCode, 200);
+    const code = gen.body.code;
+
+    const tgInitData = buildSignedInitData({ id: 555777, first_name: 'Олег', username: 'oleg_tg' });
+    const redeemed = await callHandler(invitesHandler, {
+      body: { action: 'redeem', code, initData: tgInitData }
+    });
+    await callHandler(quizzesHandler, {
+      body: {
+        inviteCode: code,
+        ownerToken: redeemed.body.ownerToken,
+        initData: tgInitData,
+        quiz: { title: 'Приватный тест', description: 'Описание', author: 'Олег', questions: sampleQuestions }
+      }
+    });
+
+    const pubRes = await callHandler(quizzesHandler, { method: 'GET' });
+    assert.equal(pubRes.statusCode, 200);
+    const pubQuiz = pubRes.body.quizzes.find(q => q.title === 'Приватный тест');
+    assert.ok(pubQuiz);
+    assert.equal(pubQuiz.inviteCode, undefined);
+    assert.equal(pubQuiz.authorTelegramId, undefined);
+
+    const adminRes = await callHandler(quizzesHandler, {
+      method: 'GET',
+      query: { includeHidden: '1' },
+      headers: { 'x-admin-passcode': 'admin-secret' }
+    });
+    assert.equal(adminRes.statusCode, 200);
+    const adminQuiz = adminRes.body.quizzes.find(q => q.title === 'Приватный тест');
+    assert.ok(adminQuiz);
+    assert.equal(adminQuiz.inviteCode, code);
+    assert.equal(adminQuiz.authorTelegramId, '555777');
+  });
+
+  test('POST /api/send-gift rate-limits repeated submissions from same IP for same quiz', async () => {
+    const inboxStore = {};
+    const quizzes = [{ id: 'quiz-rate-1', title: 'Тест', inviteCode: 'COZY-RATE-1', authorTelegramId: null }];
+    const handler = createSendGiftHandler({
+      env: {},
+      getQuizzes: async () => quizzes,
+      getInbox: async () => inboxStore,
+      saveInbox: async (next) => Object.assign(inboxStore, next),
+      rateLimitMs: 10000
+    });
+
+    const first = await callHandler(handler, {
+      headers: { 'x-forwarded-for': '203.0.113.42' },
+      body: { quizId: 'quiz-rate-1', senderName: 'Гость', message: 'Первый отзыв' }
+    });
+    assert.equal(first.statusCode, 200);
+
+    const second = await callHandler(handler, {
+      headers: { 'x-forwarded-for': '203.0.113.42' },
+      body: { quizId: 'quiz-rate-1', senderName: 'Гость', message: 'Спам!' }
+    });
+    assert.equal(second.statusCode, 429);
+    assert.equal(second.body.code, 'rate_limited');
+  });
 });

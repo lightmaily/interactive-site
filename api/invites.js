@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { getData, setData, verifyAdminPasscode, withStorageLock } from './_storage.js';
+import { getData, setData, verifyAdminPasscode, extractAdminPasscode, withStorageLock } from './_storage.js';
 import { verifyTelegramInitData } from './telegram-auth.js';
 
 const MAX_PROMO_USES = 1000;
@@ -274,7 +274,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'GET') {
-    if (!verifyAdminPasscode(req.query?.passcode)) {
+    if (!verifyAdminPasscode(extractAdminPasscode(req))) {
       return res.status(401).json({ error: 'Неверный пароль администратора' });
     }
     const invites = await getData('invites', []);
@@ -442,7 +442,7 @@ export default async function handler(req, res) {
     }
 
     if (action === 'create' || action === 'generate') {
-      if (!verifyAdminPasscode(body.passcode)) {
+      if (!verifyAdminPasscode(extractAdminPasscode(req, body))) {
         return res.status(401).json({ error: 'Неверный пароль администратора' });
       }
 
@@ -496,7 +496,7 @@ export default async function handler(req, res) {
     }
 
     if (action === 'revoke') {
-      if (!verifyAdminPasscode(body.passcode)) {
+      if (!verifyAdminPasscode(extractAdminPasscode(req, body))) {
         return res.status(401).json({ error: 'Неверный пароль администратора' });
       }
       const code = String(body.code || '').trim().toUpperCase();
@@ -536,7 +536,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'DELETE') {
-    if (!verifyAdminPasscode(body.passcode)) {
+    if (!verifyAdminPasscode(extractAdminPasscode(req, body))) {
       return res.status(401).json({ error: 'Неверный пароль администратора' });
     }
     const code = String(body.code || '').trim().toUpperCase();

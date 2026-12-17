@@ -1,5 +1,11 @@
 import crypto from 'crypto';
-import { getData, setData, verifyAdminPasscode } from './_storage.js';
+import {
+  getData,
+  setData,
+  verifyAdminPasscode,
+  extractAdminPasscode,
+  withStorageLock
+} from './_storage.js';
 import { verifyTelegramInitData } from './telegram-auth.js';
 import { hashToken } from './invites.js';
 import {
@@ -9,6 +15,39 @@ import {
 } from './_telegram-gifts.js';
 
 const MAX_INBOX_ITEMS_PER_QUIZ = 100;
+const DEFAULT_GIFT_RATE_LIMIT_MS = 15000;
+const GIFT_RATE_LIMIT_STORE = global.__COZY_GIFT_RATE_LIMIT__ || (global.__COZY_GIFT_RATE_LIMIT__ = new Map());
+
+function getClientIp(req) {
+  const headers = req?.headers;
+  if (headers && typeof headers === 'object') {
+    for (const [k, v] of Object.entries(headers)) {
+      const lower = k.toLowerCase();
+      if (lower === 'x-forwarded-for' || lower === 'x-real-ip') {
+        const raw = Array.isArray(v) ? v[0] : v;
+        const first = String(raw || '').split(',')[0].trim();
+        if (first) return first;
+      }
+    }
+  }
+  const remote = req?.socket?.remoteAddress;
+  return typeof remote === 'string' && remote.trim() ? remote.trim() : '';
+}
+
+function checkGiftRateLimit(rateKey, windowMs, now = Date.now()) {
+  if (!rateKey || !windowMs || windowMs <= 0) return { allowed: true, retryAfterSec: 0 };
+  if (GIFT_RATE_LIMIT_STORE.size > 500) {
+    for (const [k, ts] of GIFT_RATE_LIMIT_STORE.entries()) {
+      if (now - ts >= windowMs) GIFT_RATE_LIMIT_STORE.delete(k);
+    }
+  }
+  const prev = GIFT_RATE_LIMIT_STORE.get(rateKey);
+  if (prev && now - prev < windowMs) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((windowMs - (now - prev)) / 1000)) };
+  }
+  GIFT_RATE_LIMIT_STORE.set(rateKey, now);
+  return { allowed: true, retryAfterSec: 0 };
+}
 
 function escapeHtml(value) {
   if (value === null || value === undefined) return '';
@@ -188,7 +227,8 @@ function createSendGiftHandler({
   env = process.env,
   getQuizzes = () => getData('quizzes', []),
   getInbox = () => getData('gifts_inbox', {}),
-  saveInbox = (inbox) => setData('gifts_inbox', inbox)
+  saveInbox = (inbox) => setData('gifts_inbox', inbox),
+  rateLimitMs = DEFAULT_GIFT_RATE_LIMIT_MS
 } = {}) {
   return async function sendGiftHandler(req, res) {
     res.setHeader?.('Cache-Control', 'no-store');
@@ -223,7 +263,7 @@ function createSendGiftHandler({
         return res.status(404).json({ ok: false, error: 'Интерактив не найден' });
       }
 
-      const isAdmin = verifyAdminPasscode(body.passcode);
+      const isAdmin = verifyAdminPasscode(extractAdminPasscode(req, body), env);
       const ownerToken = String(body.ownerToken || '').trim();
       const isTokenOwner = Boolean(
         targetQuiz.ownerTokenHash &&
@@ -268,7 +308,30 @@ function createSendGiftHandler({
     const isTelegramRealGift = body.giftType === 'telegram_test_gift' || body.giftType === 'telegram_gift';
     let telegramGiftResult = null;
 
+    // Rate-limit review/gift submissions per client IP + quizId to prevent Telegram/inbox spam
+    const clientIp = getClientIp(req);
+    if (clientIp && rateLimitMs > 0) {
+      const rateCheck = checkGiftRateLimit(`${clientIp}:${quizId || 'global'}`, rateLimitMs);
+      if (!rateCheck.allowed) {
+        return res.status(429).json({
+          ok: false,
+          code: 'rate_limited',
+          error: `Слишком частая отправка отзывов. Попробуйте снова через ${rateCheck.retryAfterSec} сек.`
+        });
+      }
+    }
+
     if (isTelegramRealGift) {
+      // Security: direct sendGift uses the bot's own Stars balance, so it is strictly admin-only.
+      // Regular players must pay via /api/telegram-gift-invoice + Telegram Stars webhook.
+      if (!verifyAdminPasscode(extractAdminPasscode(req, body), env)) {
+        return res.status(403).json({
+          ok: false,
+          code: 'payment_required',
+          error: 'Реальные подарки Telegram отправляются только после оплаты звёздами.'
+        });
+      }
+
       const requestedKey = body.giftKey || (body.giftType === 'telegram_test_gift' ? 'test_gift' : '');
       const resolvedGift = resolveTelegramGiftByKey(requestedKey, env);
       const recipient = resolveGiftRecipientForQuiz(targetQuiz, env);
@@ -375,11 +438,13 @@ function createSendGiftHandler({
     let inboxSaved = false;
     if (targetQuiz?.id) {
       try {
-        const inbox = (await getInbox()) || {};
-        const existingList = Array.isArray(inbox[targetQuiz.id]) ? inbox[targetQuiz.id] : [];
-        const entry = buildGiftInboxEntry(body, targetQuiz.id);
-        inbox[targetQuiz.id] = [entry, ...existingList].slice(0, MAX_INBOX_ITEMS_PER_QUIZ);
-        await saveInbox(inbox);
+        await withStorageLock('gifts_inbox', async () => {
+          const inbox = (await getInbox()) || {};
+          const existingList = Array.isArray(inbox[targetQuiz.id]) ? inbox[targetQuiz.id] : [];
+          const entry = buildGiftInboxEntry(body, targetQuiz.id);
+          inbox[targetQuiz.id] = [entry, ...existingList].slice(0, MAX_INBOX_ITEMS_PER_QUIZ);
+          await saveInbox(inbox);
+        });
         inboxSaved = true;
       } catch {
         inboxSaved = false;

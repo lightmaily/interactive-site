@@ -1,5 +1,13 @@
 import crypto from 'crypto';
-import { getData, setData, getStorageStatus, verifyAdminPasscode, withStorageLock } from './_storage.js';
+import {
+  getData,
+  setData,
+  setLeaderboard,
+  getStorageStatus,
+  verifyAdminPasscode,
+  extractAdminPasscode,
+  withStorageLock
+} from './_storage.js';
 import '../js/quiz-scoring-model.js';
 import { verifyTelegramInitData } from './telegram-auth.js';
 import { normalizeTelegramUserId, normalizeTelegramUsername } from './_telegram-gifts.js';
@@ -69,9 +77,11 @@ function sanitizeQuizPayload(rawQuiz, existingQuiz = null, { verifiedTelegramUse
     authorTelegramName = adminTgId ? (String(rawQuiz.authorTelegramName || author || '').trim().slice(0, 60) || null) : null;
   }
 
+  const safeCustomId = String(rawQuiz.id || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+
   return {
     quiz: {
-      id: existingQuiz ? existingQuiz.id : (String(rawQuiz.id || '').trim() || `quiz-${Date.now()}`),
+      id: existingQuiz ? existingQuiz.id : (safeCustomId || `quiz-${Date.now()}`),
       title,
       badge,
       description,
@@ -95,15 +105,36 @@ function stripSecrets(quiz) {
   return publicFields;
 }
 
+function stripPublicQuiz(quiz) {
+  const {
+    ownerTokenHash,
+    inviteCode,
+    authorTelegramId,
+    authorTelegramUsername,
+    authorTelegramName,
+    ...publicFields
+  } = quiz;
+  void ownerTokenHash;
+  void inviteCode;
+  void authorTelegramId;
+  void authorTelegramUsername;
+  void authorTelegramName;
+  return publicFields;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'GET') {
     const quizzes = await getData('quizzes', []);
-    const includeHidden = req.query && req.query.includeHidden === '1' && verifyAdminPasscode(req.query.passcode);
-    const filtered = includeHidden ? quizzes : quizzes.filter(q => !q.hidden);
+    const isAdminRequest = Boolean(
+      req.query &&
+      req.query.includeHidden === '1' &&
+      verifyAdminPasscode(extractAdminPasscode(req))
+    );
+    const filtered = isAdminRequest ? quizzes : quizzes.filter(q => !q.hidden);
     return res.status(200).json({
-      quizzes: filtered.map(stripSecrets),
+      quizzes: filtered.map(isAdminRequest ? stripSecrets : stripPublicQuiz),
       botUsername: normalizeTelegramUsername(process.env.TELEGRAM_BOT_USERNAME),
       storage: getStorageStatus()
     });
@@ -230,7 +261,7 @@ export default async function handler(req, res) {
     if (action === 'create_telegram_link') {
       const targetId = String(body.quizId || '').trim();
       const ownerToken = String(body.ownerToken || '').trim();
-      const isAdmin = verifyAdminPasscode(body.passcode);
+      const isAdmin = verifyAdminPasscode(extractAdminPasscode(req, body));
 
       if (!targetId) {
         return res.status(400).json({ ok: false, error: 'Не указан ID интерактива' });
@@ -309,7 +340,7 @@ export default async function handler(req, res) {
       });
     }
 
-    const isAdmin = verifyAdminPasscode(body.passcode);
+    const isAdmin = verifyAdminPasscode(extractAdminPasscode(req, body));
     const inviteCode = String(body.inviteCode || '').trim().toUpperCase();
     const ownerToken = String(body.ownerToken || '').trim();
 
@@ -421,7 +452,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'PUT') {
-    const isAdmin = verifyAdminPasscode(body.passcode);
+    const isAdmin = verifyAdminPasscode(extractAdminPasscode(req, body));
     const ownerToken = String(body.ownerToken || '').trim();
     const rawQuiz = body.quiz || {};
     const targetId = String(rawQuiz.id || body.quizId || '').trim();
@@ -430,84 +461,95 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Не указан ID интерактива' });
     }
 
-    const quizzes = await getData('quizzes', []);
-    const idx = quizzes.findIndex(q => q.id === targetId);
-    if (idx === -1) {
-      return res.status(404).json({ error: 'Интерактив не найден' });
-    }
+    const putOutcome = await withStorageLock('quizzes', async () => {
+      const quizzes = await getData('quizzes', []);
+      const idx = quizzes.findIndex(q => q.id === targetId);
+      if (idx === -1) {
+        return { status: 404, payload: { error: 'Интерактив не найден' } };
+      }
 
-    const existing = quizzes[idx];
+      const existing = quizzes[idx];
 
-    let verifiedTelegramUser = null;
-    if (typeof body.initData === 'string' && body.initData.trim().length > 0) {
-      const tgResult = verifyTelegramInitData(body.initData);
-      if (tgResult.ok) verifiedTelegramUser = tgResult.user;
-    }
+      let verifiedTelegramUser = null;
+      if (typeof body.initData === 'string' && body.initData.trim().length > 0) {
+        const tgResult = verifyTelegramInitData(body.initData);
+        if (tgResult.ok) verifiedTelegramUser = tgResult.user;
+      }
 
-    const isTokenOwner = Boolean(existing.ownerTokenHash && ownerToken && existing.ownerTokenHash === hashToken(ownerToken));
-    const isTelegramOwner = Boolean(
-      verifiedTelegramUser?.telegramId &&
-      existing.authorTelegramId &&
-      String(verifiedTelegramUser.telegramId) === String(existing.authorTelegramId)
-    );
-    let isOwner = isTokenOwner || isTelegramOwner;
+      const isTokenOwner = Boolean(existing.ownerTokenHash && ownerToken && existing.ownerTokenHash === hashToken(ownerToken));
+      const isTelegramOwner = Boolean(
+        verifiedTelegramUser?.telegramId &&
+        existing.authorTelegramId &&
+        String(verifiedTelegramUser.telegramId) === String(existing.authorTelegramId)
+      );
+      let isOwner = isTokenOwner || isTelegramOwner;
 
-    if (isOwner && existing.inviteCode) {
-      const invites = await getData('invites', []);
-      const rawInv = invites.find(item => String(item.code || '').toUpperCase() === String(existing.inviteCode).toUpperCase());
-      const normInv = normalizeInviteRecord(rawInv);
-      if (isInviteRevoked(normInv)) {
-        isOwner = false;
-      } else if (normInv?.boundTelegramId) {
-        const tgCheck = verifyTelegramBindingForInvite(normInv, body.initData);
-        if (!tgCheck.ok) {
-          return res.status(tgCheck.status).json({ error: tgCheck.error });
+      if (isOwner && existing.inviteCode) {
+        const invites = await getData('invites', []);
+        const rawInv = invites.find(item => String(item.code || '').toUpperCase() === String(existing.inviteCode).toUpperCase());
+        const normInv = normalizeInviteRecord(rawInv);
+        if (isInviteRevoked(normInv)) {
+          isOwner = false;
+        } else if (normInv?.boundTelegramId) {
+          const tgCheck = verifyTelegramBindingForInvite(normInv, body.initData);
+          if (!tgCheck.ok) {
+            return { status: tgCheck.status, payload: { error: tgCheck.error } };
+          }
         }
       }
-    }
 
-    if (!isAdmin && !isOwner) {
-      return res.status(403).json({ error: 'Доступ отозван или редактировать может только владелец' });
-    }
+      if (!isAdmin && !isOwner) {
+        return { status: 403, payload: { error: 'Доступ отозван или редактировать может только владелец' } };
+      }
 
-    if (isAdmin && typeof body.hidden === 'boolean' && !body.quiz) {
-      quizzes[idx].hidden = body.hidden;
-      quizzes[idx].updatedAt = new Date().toISOString();
+      if (isAdmin && typeof body.hidden === 'boolean' && !body.quiz) {
+        quizzes[idx].hidden = body.hidden;
+        quizzes[idx].updatedAt = new Date().toISOString();
+        await setData('quizzes', quizzes);
+        return {
+          status: 200,
+          payload: {
+            ok: true,
+            quizzes: quizzes.map(stripSecrets)
+          }
+        };
+      }
+
+      const parsed = sanitizeQuizPayload(rawQuiz, existing, { verifiedTelegramUser, isAdmin });
+      if (parsed.error) {
+        return { status: 400, payload: { error: parsed.error } };
+      }
+
+      quizzes[idx] = parsed.quiz;
       await setData('quizzes', quizzes);
-      return res.status(200).json({
-        ok: true,
-        quizzes: quizzes.map(stripSecrets)
-      });
-    }
 
-    const parsed = sanitizeQuizPayload(rawQuiz, existing, { verifiedTelegramUser, isAdmin });
-    if (parsed.error) {
-      return res.status(400).json({ error: parsed.error });
-    }
-
-    quizzes[idx] = parsed.quiz;
-    await setData('quizzes', quizzes);
-
-    return res.status(200).json({
-      ok: true,
-      quiz: stripSecrets(parsed.quiz),
-      quizzes: (isAdmin ? quizzes : quizzes.filter(q => !q.hidden)).map(stripSecrets)
+      return {
+        status: 200,
+        payload: {
+          ok: true,
+          quiz: stripSecrets(parsed.quiz),
+          quizzes: (isAdmin ? quizzes : quizzes.filter(q => !q.hidden)).map(isAdmin ? stripSecrets : stripPublicQuiz)
+        }
+      };
     });
+
+    return res.status(putOutcome.status).json(putOutcome.payload);
   }
 
   if (req.method === 'DELETE') {
-    if (!verifyAdminPasscode(body.passcode)) {
+    if (!verifyAdminPasscode(extractAdminPasscode(req, body))) {
       return res.status(401).json({ error: 'Неверный пароль администратора' });
     }
     const targetId = String(body.quizId || '').trim();
-    const quizzes = await getData('quizzes', []);
-    const filtered = quizzes.filter(q => q.id !== targetId);
-    await setData('quizzes', filtered);
+    const filtered = await withStorageLock('quizzes', async () => {
+      const quizzes = await getData('quizzes', []);
+      const next = quizzes.filter(q => q.id !== targetId);
+      await setData('quizzes', next);
+      return next;
+    });
 
-    const boards = await getData('leaderboards', {});
-    if (boards[targetId]) {
-      delete boards[targetId];
-      await setData('leaderboards', boards);
+    if (targetId) {
+      await setLeaderboard(targetId, []);
     }
 
     return res.status(200).json({

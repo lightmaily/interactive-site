@@ -178,8 +178,10 @@ Object.assign(window.app, {
     else document.title = 'Квизы — Уютные интерактивы';
 
     this.renderHome();
-    this.fetchGlobalQuizzes();
-    this.fetchGlobalLeaderboards();
+    if (!options.skipFetch) {
+      this.fetchGlobalQuizzes();
+      this.fetchGlobalLeaderboards();
+    }
     this.switchView('view-quizzes');
   },
 

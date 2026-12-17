@@ -1,4 +1,11 @@
-import { getData, setData, verifyAdminPasscode } from './_storage.js';
+import {
+  getData,
+  getLeaderboard,
+  setLeaderboard,
+  verifyAdminPasscode,
+  extractAdminPasscode,
+  withStorageLock
+} from './_storage.js';
 import { verifyTelegramInitData } from './telegram-auth.js';
 import '../js/quiz-scoring-model.js';
 
@@ -52,12 +59,13 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'GET') {
-    const boards = await getData('leaderboards', {});
-    const quizId = req.query && req.query.quizId;
+    const quizId = req.query && String(req.query.quizId || '').trim();
     if (quizId) {
-      return res.status(200).json({ leaderboard: sortEntries(boards[quizId] || []) });
+      const list = await getLeaderboard(quizId);
+      return res.status(200).json({ leaderboard: sortEntries(list) });
     }
 
+    const boards = await getData('leaderboards', {});
     const sortedBoards = {};
     if (boards && typeof boards === 'object') {
       for (const [key, list] of Object.entries(boards)) {
@@ -124,102 +132,100 @@ export default async function handler(req, res) {
       }
     }
 
-    const boards = await getData('leaderboards', {});
-    if (!Array.isArray(boards[quizId])) {
-      boards[quizId] = [];
-    }
+    const updatedList = await withStorageLock(`lb:${quizId}`, async () => {
+      const list = [...(await getLeaderboard(quizId))];
 
-    const list = boards[quizId];
+      const buildMergedEntry = (prev, baseEntry, extraFields = {}) => {
+        if (!prev) {
+          return { ...baseEntry, ...extraFields };
+        }
+        const comparison = isBetterRun(baseEntry, prev);
+        if (comparison.better) {
+          const prevDur = typeof prev.durationSec === 'number' && Number.isFinite(prev.durationSec) ? prev.durationSec : null;
+          return {
+            ...baseEntry,
+            mode: comparison.reason === 'duration' ? 'speed' : (baseEntry.durationSec !== null ? baseEntry.mode : (prev.mode || baseEntry.mode)),
+            durationSec: baseEntry.durationSec !== null ? baseEntry.durationSec : prevDur,
+            ...extraFields
+          };
+        }
+        if (Object.keys(extraFields).length > 0) {
+          return {
+            ...prev,
+            name: baseEntry.name,
+            ...extraFields
+          };
+        }
+        return prev;
+      };
 
-    const buildMergedEntry = (prev, baseEntry, extraFields = {}) => {
-      if (!prev) {
-        return { ...baseEntry, ...extraFields };
-      }
-      const comparison = isBetterRun(baseEntry, prev);
-      if (comparison.better) {
-        const prevDur = typeof prev.durationSec === 'number' && Number.isFinite(prev.durationSec) ? prev.durationSec : null;
-        return {
-          ...baseEntry,
-          mode: comparison.reason === 'duration' ? 'speed' : (baseEntry.durationSec !== null ? baseEntry.mode : (prev.mode || baseEntry.mode)),
-          durationSec: baseEntry.durationSec !== null ? baseEntry.durationSec : prevDur,
-          ...extraFields
+      if (verifiedTelegramUser) {
+        const name = submittedName || verifiedTelegramUser.displayName || 'Гость';
+        const tgFields = {
+          telegramId: verifiedTelegramUser.telegramId,
+          telegramUsername: verifiedTelegramUser.telegramUsername,
+          source: 'telegram'
         };
-      }
-      if (Object.keys(extraFields).length > 0) {
-        return {
-          ...prev,
-          name: baseEntry.name,
-          ...extraFields
+        const idx = list.findIndex(
+          item => hasTelegramId(item) && String(item.telegramId).trim() === verifiedTelegramUser.telegramId
+        );
+        const baseEntry = {
+          name,
+          score,
+          total,
+          date,
+          mode,
+          durationSec,
+          ...(bonusFields || {})
         };
-      }
-      return prev;
-    };
 
-    if (verifiedTelegramUser) {
-      const name = submittedName || verifiedTelegramUser.displayName || 'Гость';
-      const tgFields = {
-        telegramId: verifiedTelegramUser.telegramId,
-        telegramUsername: verifiedTelegramUser.telegramUsername,
-        source: 'telegram'
-      };
-      const idx = list.findIndex(
-        item => hasTelegramId(item) && String(item.telegramId).trim() === verifiedTelegramUser.telegramId
-      );
-      const baseEntry = {
-        name,
-        score,
-        total,
-        date,
-        mode,
-        durationSec,
-        ...(bonusFields || {})
-      };
-
-      if (idx !== -1) {
-        list[idx] = buildMergedEntry(list[idx], baseEntry, tgFields);
+        if (idx !== -1) {
+          list[idx] = buildMergedEntry(list[idx], baseEntry, tgFields);
+        } else {
+          list.push(buildMergedEntry(null, baseEntry, tgFields));
+        }
       } else {
-        list.push(buildMergedEntry(null, baseEntry, tgFields));
-      }
-    } else {
-      const name = submittedName || 'Гость';
-      const idx = list.findIndex(
-        item => !hasTelegramId(item) && String(item?.name || '').toLowerCase() === name.toLowerCase()
-      );
-      const baseEntry = {
-        name,
-        score,
-        total,
-        date,
-        mode,
-        durationSec,
-        ...(bonusFields || {})
-      };
+        const name = submittedName || 'Гость';
+        const idx = list.findIndex(
+          item => !hasTelegramId(item) && String(item?.name || '').toLowerCase() === name.toLowerCase()
+        );
+        const baseEntry = {
+          name,
+          score,
+          total,
+          date,
+          mode,
+          durationSec,
+          ...(bonusFields || {})
+        };
 
-      if (idx !== -1) {
-        list[idx] = buildMergedEntry(list[idx], baseEntry);
-      } else {
-        list.push(buildMergedEntry(null, baseEntry));
+        if (idx !== -1) {
+          list[idx] = buildMergedEntry(list[idx], baseEntry);
+        } else {
+          list.push(buildMergedEntry(null, baseEntry));
+        }
       }
-    }
 
-    boards[quizId] = sortEntries(list).slice(0, 100);
-    await setData('leaderboards', boards);
+      const sorted = sortEntries(list).slice(0, 100);
+      await setLeaderboard(quizId, sorted);
+      return sorted;
+    });
 
     return res.status(200).json({
-      leaderboard: boards[quizId],
+      leaderboard: updatedList,
       ...(verifiedResult ? { verifiedResult } : {})
     });
   }
 
   if (req.method === 'DELETE') {
-    if (!verifyAdminPasscode(body.passcode)) {
+    if (!verifyAdminPasscode(extractAdminPasscode(req, body))) {
       return res.status(401).json({ error: 'Неверный пароль администратора' });
     }
     const quizId = String(body.quizId || '').trim();
-    const boards = await getData('leaderboards', {});
     if (quizId) {
-      boards[quizId] = [];
-      await setData('leaderboards', boards);
+      await withStorageLock(`lb:${quizId}`, async () => {
+        await setLeaderboard(quizId, []);
+      });
     }
     return res.status(200).json({ ok: true, leaderboard: [] });
   }

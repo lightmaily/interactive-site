@@ -747,7 +747,7 @@ window.app = {
       const localQuiz = this.state.quizzes.find(q => q.id === routeQuizId);
       if (localQuiz) this.openLobby(localQuiz.id, { replaceHistory: true });
     } else if (route.view === 'quizzes') {
-      this.goToQuizzes({ skipHistory: true });
+      this.goToQuizzes({ skipHistory: true, skipFetch: true });
     } else if (route.view === 'my-quizzes') {
       this.showMyQuizzes({ skipHistory: true });
     } else {
@@ -758,7 +758,6 @@ window.app = {
     this.handleOwnerRecoveryLinkFromUrl?.();
     this.fetchGlobalQuizzes();
     this.fetchGlobalLeaderboards();
-    this.fetchTelegramGiftCatalog();
     this.fetchMyQuizzes?.();
 
     const webApp = this.getTelegramWebApp();

@@ -185,6 +185,55 @@ async function writeLeaderboardsToRedis(boardsObj) {
   return allOk;
 }
 
+async function getLeaderboard(quizId) {
+  const safeId = String(quizId || '').trim();
+  if (!safeId) return [];
+
+  const hashRes = await kvCommand(['HGETALL', `${LB_V2_PREFIX}${safeId}`]);
+  if (hashRes.ok) {
+    const entries = hgetallResultToEntries(hashRes.result);
+    if (!MEMORY_STORE.leaderboards || typeof MEMORY_STORE.leaderboards !== 'object') {
+      MEMORY_STORE.leaderboards = {};
+    }
+    MEMORY_STORE.leaderboards[safeId] = entries;
+    return entries;
+  }
+
+  const localBoards = readLocalFile('leaderboards', {});
+  return Array.isArray(localBoards?.[safeId]) ? localBoards[safeId] : [];
+}
+
+async function setLeaderboard(quizId, entries) {
+  const safeId = String(quizId || '').trim();
+  if (!safeId) return { persistent: false, driver: 'invalid-id' };
+
+  const safeEntries = Array.isArray(entries) ? entries : [];
+  const localBoards = readLocalFile('leaderboards', {});
+  localBoards[safeId] = safeEntries;
+  writeLocalFile('leaderboards', localBoards);
+
+  const key = `${LB_V2_PREFIX}${safeId}`;
+  const delRes = await kvCommand(['DEL', key]);
+  if (!delRes.ok) {
+    return { persistent: false, driver: 'tmp-memory' };
+  }
+
+  if (safeEntries.length > 0) {
+    const hsetArgs = ['HSET', key];
+    safeEntries.forEach((entry, idx) => {
+      const fieldKey = getLeaderboardFieldKey(entry, idx);
+      hsetArgs.push(fieldKey, JSON.stringify(entry));
+    });
+    const setRes = await kvCommand(hsetArgs);
+    return {
+      persistent: Boolean(setRes.ok),
+      driver: setRes.ok ? 'redis-kv' : 'tmp-memory'
+    };
+  }
+
+  return { persistent: true, driver: 'redis-kv' };
+}
+
 async function getData(key, defaultValue) {
   if (key === 'quizzes') {
     const primaryRes = await kvCommand(['GET', QUIZZES_KEY]);
@@ -278,12 +327,36 @@ function stripOuterQuotes(value) {
   return s;
 }
 
-function verifyAdminPasscode(passcode) {
-  const expectedRaw = process.env.ADMIN_PASSCODE || process.env.ADMIN_PASSWORD;
+function verifyAdminPasscode(passcode, env = process.env) {
+  const expectedRaw = env?.ADMIN_PASSCODE || env?.ADMIN_PASSWORD;
   if (!expectedRaw) return false;
   const input = stripOuterQuotes(passcode);
   const expected = stripOuterQuotes(expectedRaw);
-  return input.length > 0 && expected.length > 0 && input === expected;
+  if (!input || !expected) return false;
+
+  const inputBuf = Buffer.from(input, 'utf8');
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  if (inputBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(inputBuf, expectedBuf);
+}
+
+function extractAdminPasscode(req, body = null) {
+  const headers = req?.headers;
+  if (headers && typeof headers === 'object') {
+    for (const [k, v] of Object.entries(headers)) {
+      if (k.toLowerCase() === 'x-admin-passcode') {
+        const val = Array.isArray(v) ? v[0] : v;
+        if (typeof val === 'string' && val.trim()) return val.trim();
+      }
+    }
+  }
+  if (body && typeof body === 'object' && typeof body.passcode === 'string' && body.passcode.trim()) {
+    return body.passcode.trim();
+  }
+  if (req?.query && typeof req.query.passcode === 'string' && req.query.passcode.trim()) {
+    return req.query.passcode.trim();
+  }
+  return '';
 }
 
 function sleep(ms) {
@@ -379,8 +452,11 @@ async function withStorageLock(lockName, fn, options = {}) {
 export {
   getData,
   setData,
+  getLeaderboard,
+  setLeaderboard,
   getStorageStatus,
   verifyAdminPasscode,
+  extractAdminPasscode,
   getLeaderboardFieldKey,
   withStorageLock
 };

@@ -40,7 +40,8 @@ const adminApp = {
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
   },
 
   async login(pass, silent = false) {
@@ -83,7 +84,9 @@ const adminApp = {
   },
 
   async loadInvites() {
-    const res = await fetch(`/api/invites?passcode=${encodeURIComponent(this.passcode)}`);
+    const res = await fetch('/api/invites', {
+      headers: { 'X-Admin-Passcode': this.passcode }
+    });
     const data = await res.json().catch(() => ({}));
     const list = Array.isArray(data.invites) ? data.invites : [];
     const container = document.getElementById('invites-list');
@@ -207,7 +210,9 @@ const adminApp = {
   },
 
   async loadQuizzes() {
-    const res = await fetch(`/api/quizzes?includeHidden=1&passcode=${encodeURIComponent(this.passcode)}`);
+    const res = await fetch('/api/quizzes?includeHidden=1', {
+      headers: { 'X-Admin-Passcode': this.passcode }
+    });
     const data = await res.json().catch(() => ({}));
     if (data.storage) {
       document.getElementById('storage-status-text').textContent = data.storage.driver;

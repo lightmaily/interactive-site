@@ -14,6 +14,7 @@ import {
 import { createTelegramGiftsHandler } from '../api/telegram-gifts.js';
 
 const TEST_BOT_TOKEN = '987654321:SECRET_TEST_TOKEN_XYZ';
+const TEST_ADMIN_PASS = 'admin-gift-test-pass';
 
 function createMockRes() {
   return {
@@ -34,9 +35,9 @@ function createMockRes() {
   };
 }
 
-async function callSendGift(handler, body) {
+async function callSendGift(handler, body, headers = {}) {
   const res = createMockRes();
-  await handler({ method: 'POST', body }, res);
+  await handler({ method: 'POST', body, headers }, res);
   return res;
 }
 
@@ -73,25 +74,40 @@ describe('api/send-gift.js real Telegram test gift helpers', () => {
 });
 
 describe('POST /api/send-gift single real Telegram test gift flow', () => {
+  test('blocks unauthenticated direct sendGift calls with 403 payment_required', async () => {
+    const handler = createSendGiftHandler({
+      env: {
+        ADMIN_PASSCODE: TEST_ADMIN_PASS,
+        TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN,
+        TELEGRAM_TEST_GIFT_ID: '5170145012310081615',
+        TELEGRAM_TEST_GIFT_RECIPIENT_ID: '445566'
+      }
+    });
+    const blocked = await callSendGift(handler, { giftType: 'telegram_gift', giftKey: 'default_gift' });
+    assert.equal(blocked.statusCode, 403);
+    assert.equal(blocked.body.code, 'payment_required');
+  });
+
   test('returns clear 400 errors when required Telegram test gift env vars are missing', async () => {
-    const noToken = createSendGiftHandler({ env: {} });
-    const r1 = await callSendGift(noToken, { giftType: 'telegram_test_gift' });
+    const noToken = createSendGiftHandler({ env: { ADMIN_PASSCODE: TEST_ADMIN_PASS } });
+    const r1 = await callSendGift(noToken, { giftType: 'telegram_test_gift', passcode: TEST_ADMIN_PASS });
     assert.equal(r1.statusCode, 400);
     assert.equal(r1.body.code, 'missing_bot_token');
 
-    const noGiftId = createSendGiftHandler({ env: { TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN } });
-    const r2 = await callSendGift(noGiftId, { giftType: 'telegram_test_gift' });
+    const noGiftId = createSendGiftHandler({ env: { ADMIN_PASSCODE: TEST_ADMIN_PASS, TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN } });
+    const r2 = await callSendGift(noGiftId, { giftType: 'telegram_test_gift', passcode: TEST_ADMIN_PASS });
     assert.equal(r2.statusCode, 400);
     assert.equal(r2.body.code, 'missing_gift_id');
 
     const noRecipient = createSendGiftHandler({
       env: {
+        ADMIN_PASSCODE: TEST_ADMIN_PASS,
         TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN,
         TELEGRAM_TEST_GIFT_ID: '5170145012310081615',
         TELEGRAM_ADMIN_CHAT_ID: '-100555666'
       }
     });
-    const r3 = await callSendGift(noRecipient, { giftType: 'telegram_test_gift' });
+    const r3 = await callSendGift(noRecipient, { giftType: 'telegram_test_gift', passcode: TEST_ADMIN_PASS });
     assert.equal(r3.statusCode, 400);
     assert.equal(r3.body.code, 'missing_recipient_id');
   });
@@ -112,6 +128,7 @@ describe('POST /api/send-gift single real Telegram test gift flow', () => {
     const handler = createSendGiftHandler({
       fetchImpl: mockFetch,
       env: {
+        ADMIN_PASSCODE: TEST_ADMIN_PASS,
         TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN,
         TELEGRAM_TEST_GIFT_ID: '5170145012310081615',
         TELEGRAM_TEST_GIFT_RECIPIENT_ID: 'tg:445566'
@@ -119,6 +136,7 @@ describe('POST /api/send-gift single real Telegram test gift flow', () => {
     });
 
     const res = await callSendGift(handler, {
+      passcode: TEST_ADMIN_PASS,
       senderName: 'Аня',
       quizTitle: 'Зимний вечер',
       gift: '🎁 Тестовый подарок Telegram',
@@ -149,13 +167,14 @@ describe('POST /api/send-gift single real Telegram test gift flow', () => {
     const handler = createSendGiftHandler({
       fetchImpl: mockFetch,
       env: {
+        ADMIN_PASSCODE: TEST_ADMIN_PASS,
         TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN,
         TELEGRAM_TEST_GIFT_ID: '5170145012310081615',
         TELEGRAM_TEST_GIFT_RECIPIENT_ID: '445566'
       }
     });
 
-    const res = await callSendGift(handler, { giftType: 'telegram_test_gift' });
+    const res = await callSendGift(handler, { giftType: 'telegram_test_gift', passcode: TEST_ADMIN_PASS });
     assert.equal(res.statusCode, 502);
     assert.equal(res.body.ok, false);
     assert.equal(res.body.code, 'balance_too_low');
@@ -165,6 +184,7 @@ describe('POST /api/send-gift single real Telegram test gift flow', () => {
 
   test('supports extensible TELEGRAM_GIFTS_JSON catalog via GET /api/telegram-gifts and POST /api/send-gift', async () => {
     const env = {
+      ADMIN_PASSCODE: TEST_ADMIN_PASS,
       TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN,
       TELEGRAM_TEST_GIFT_ID: '5170145012310081615',
       TELEGRAM_TEST_GIFT_RECIPIENT_ID: '445566',
@@ -196,7 +216,7 @@ describe('POST /api/send-gift single real Telegram test gift flow', () => {
         }
       })
     });
-    const unknownRes = await callSendGift(sendHandler, { giftType: 'telegram_gift', giftKey: 'nonexistent' });
+    const unknownRes = await callSendGift(sendHandler, { giftType: 'telegram_gift', giftKey: 'nonexistent', passcode: TEST_ADMIN_PASS });
     assert.equal(unknownRes.statusCode, 400);
     assert.equal(unknownRes.body.code, 'unknown_gift_key');
 
@@ -206,6 +226,7 @@ describe('POST /api/send-gift single real Telegram test gift flow', () => {
     assert.equal(resolved.giftId, '5170233102089322756');
 
     const okRes = await callSendGift(sendHandler, {
+      passcode: TEST_ADMIN_PASS,
       giftType: 'telegram_gift',
       giftKey: 'bear',
       gift: '🧸 Мишка',
@@ -251,6 +272,7 @@ describe('POST /api/send-gift single real Telegram test gift flow', () => {
     ];
 
     const envWithServerDefault = {
+      ADMIN_PASSCODE: TEST_ADMIN_PASS,
       TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN,
       TELEGRAM_TEST_GIFT_ID: '5170145012310081615',
       TELEGRAM_TEST_GIFT_RECIPIENT_ID: '445566',
@@ -310,6 +332,7 @@ describe('POST /api/send-gift single real Telegram test gift flow', () => {
     });
 
     const unlinkedSend = await callSendGift(sendHandler, {
+      passcode: TEST_ADMIN_PASS,
       quizId: 'quiz-web-author',
       giftType: 'telegram_test_gift',
       giftKey: 'test_gift'
@@ -318,6 +341,7 @@ describe('POST /api/send-gift single real Telegram test gift flow', () => {
     assert.equal(unlinkedSend.body.code, 'recipient_not_linked');
 
     const linkedSend = await callSendGift(sendHandler, {
+      passcode: TEST_ADMIN_PASS,
       quizId: 'quiz-tg-author',
       giftType: 'telegram_test_gift',
       giftKey: 'test_gift'
