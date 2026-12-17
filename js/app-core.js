@@ -182,18 +182,26 @@ window.app = {
   syncMusicButton() {
     const btn = document.getElementById('header-music-btn');
     if (!btn) return;
+    const isPlaying = window.CozySound ? window.CozySound.isMusicPlaying() : false;
     const enabled = window.CozySound ? window.CozySound.isMusicEnabled() : false;
-    btn.textContent = enabled ? '🎵' : '🔕';
-    btn.title = enabled ? 'Фоновая музыка (Jingle Bells): вкл' : 'Фоновая музыка: выкл';
-    btn.classList.toggle('opacity-55', !enabled);
+    const active = enabled && isPlaying;
+    btn.textContent = active ? '🎵' : '🔕';
+    btn.title = active ? 'Фоновая музыка: играет (нажмите, чтобы выключить)' : 'Включить фоновую музыку';
+    btn.classList.toggle('opacity-60', !active);
   },
 
   toggleCozyMusic() {
     if (!window.CozySound) return;
-    const next = !window.CozySound.isMusicEnabled();
-    window.CozySound.setMusicEnabled(next);
+    // If music is not currently playing, a single tap ALWAYS starts it immediately
+    if (!window.CozySound.isMusicPlaying()) {
+      window.CozySound.setMusicEnabled(true);
+      this.syncMusicButton();
+      this.showToast('Фоновая музыка включена 🎵', '🎵');
+      return;
+    }
+    window.CozySound.setMusicEnabled(false);
     this.syncMusicButton();
-    this.showToast(next ? 'Новогодняя музыка (Jingle Bells) включена 🎄' : 'Фоновая музыка выключена', next ? '🎵' : '🔕');
+    this.showToast('Фоновая музыка выключена', '🔕');
   },
 
   syncSoundButton() {
