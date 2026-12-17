@@ -179,6 +179,23 @@ window.app = {
     this.showToast('Открываем Telegram для отправки приглашения...', '✈️');
   },
 
+  syncMusicButton() {
+    const btn = document.getElementById('header-music-btn');
+    if (!btn) return;
+    const enabled = window.CozySound ? window.CozySound.isMusicEnabled() : false;
+    btn.textContent = enabled ? '🎵' : '🔕';
+    btn.title = enabled ? 'Фоновая музыка (Jingle Bells): вкл' : 'Фоновая музыка: выкл';
+    btn.classList.toggle('opacity-55', !enabled);
+  },
+
+  toggleCozyMusic() {
+    if (!window.CozySound) return;
+    const next = !window.CozySound.isMusicEnabled();
+    window.CozySound.setMusicEnabled(next);
+    this.syncMusicButton();
+    this.showToast(next ? 'Новогодняя музыка (Jingle Bells) включена 🎄' : 'Фоновая музыка выключена', next ? '🎵' : '🔕');
+  },
+
   syncSoundButton() {
     const btn = document.getElementById('header-sound-btn');
     if (!btn) return;
@@ -768,6 +785,7 @@ window.app = {
     this.state.username = (localStorage.getItem('cozy_username') || '').trim().slice(0, 24);
     this.state.incomingChallenge = this.parseIncomingChallengeFromUrl();
     this.syncSoundButton();
+    this.syncMusicButton();
     this.updateUserDisplay();
     this.createParticles();
     this.loadData();

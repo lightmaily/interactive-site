@@ -690,6 +690,8 @@ Object.assign(window.app, {
       timedOut
     });
 
+    const prevStreak = Number(this.state.runScoreState?.currentStreak) || 0;
+
     if (window.QuizScoringModel) {
       this.state.runScoreState = window.QuizScoringModel.applyAnswerToScoreState(
         this.state.runScoreState,
@@ -697,18 +699,20 @@ Object.assign(window.app, {
       );
     }
 
+    const currentStreak = Number(this.state.runScoreState?.currentStreak) || (isCorrect ? prevStreak + 1 : 0);
+
     if (isCorrect) {
       this.state.currentScore++;
       if (clickedBtn) clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.correct;
       document.getElementById('quiz-score-live').textContent = `Верно: ${this.state.currentScore}`;
-      window.CozySound?.playCorrect();
+      window.CozySound?.playCorrect(currentStreak);
       this.triggerHaptic?.('notification', 'success');
     } else {
       if (clickedBtn) clickedBtn.className = QUIZ_OPTION_STATE_CLASSES.wrong;
       if (allBtns[qData.correct]) {
         allBtns[qData.correct].className = QUIZ_OPTION_STATE_CLASSES.revealCorrect;
       }
-      window.CozySound?.playWrong();
+      window.CozySound?.playWrong({ brokeStreak: prevStreak });
       this.triggerHaptic?.('notification', 'error');
     }
 

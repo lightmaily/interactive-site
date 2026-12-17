@@ -559,14 +559,24 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button
+          id="header-music-btn"
+          type="button"
+          onclick="app.toggleCozyMusic()"
+          title="Новогодняя музыка (Jingle Bells): вкл"
+          aria-label="Переключить фоновую музыку"
+          class="cozy-tap cozy-btn-soft min-w-[42px] min-h-[42px] inline-flex items-center justify-center rounded-full text-sm cursor-pointer shrink-0"
+        >
+          🎵
+        </button>
         <button
           id="header-sound-btn"
           type="button"
           onclick="app.toggleCozySound()"
           title="Звуковые эффекты: вкл"
           aria-label="Переключить звук"
-          class="cozy-tap cozy-btn-soft min-w-[44px] min-h-[44px] sm:min-w-[42px] sm:min-h-[42px] inline-flex items-center justify-center rounded-full text-sm cursor-pointer shrink-0"
+          class="cozy-tap cozy-btn-soft min-w-[42px] min-h-[42px] inline-flex items-center justify-center rounded-full text-sm cursor-pointer shrink-0"
         >
           🔊
         </button>
