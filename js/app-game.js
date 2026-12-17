@@ -807,7 +807,31 @@ Object.assign(window.app, {
     this.renderGarlandResultPreview();
     this.renderLeaderboard(quiz.id, 'results-leaderboard');
     this.fetchTelegramGiftCatalog?.(quiz.id);
+    document.getElementById('post-gift-bot-cta')?.classList.add('hidden');
     this.switchView('view-results');
+  },
+
+  showPostGiftBotCta() {
+    const cta = document.getElementById('post-gift-bot-cta');
+    if (!cta) return;
+    if (!this.state.telegramBotUsername) {
+      cta.classList.add('hidden');
+      return;
+    }
+    cta.classList.remove('hidden');
+  },
+
+  openTelegramBotStart() {
+    const bot = String(this.state.telegramBotUsername || '').trim().replace(/^@+/, '');
+    if (!bot) return;
+    const url = `https://t.me/${bot}?start=welcome`;
+    const webApp = this.getTelegramWebApp?.();
+    if (this.state.isTelegramMiniApp && typeof webApp?.openTelegramLink === 'function') {
+      webApp.openTelegramLink(url);
+      return;
+    }
+    const opened = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!opened) window.location.href = url;
   },
 
   setGiftStatusBanner(message, kind = 'info') {
@@ -890,6 +914,7 @@ Object.assign(window.app, {
                 ? `Оплата ${starsText} прошла! Подарок отправляется получателю: ${recipientLabel}`
                 : `Оплата ${starsText} прошла! Подарок отправляется в Telegram.`;
               this.setGiftStatusBanner(`✅ ${okMsg}`, 'success');
+              this.showPostGiftBotCta();
               this.showToast('Спасибо! Подарок оплачен и отправляется 🎁', '⭐');
               document.getElementById('gift-message').value = '';
             } else if (status === 'cancelled') {
@@ -923,6 +948,7 @@ Object.assign(window.app, {
 
       this.triggerHaptic?.('notification', 'success');
       this.setGiftStatusBanner('✅ Подарок и оценка успешно отправлены!', 'success');
+      this.showPostGiftBotCta();
       this.showToast('Подарок и оценка успешно отправлены!', '🎁');
       document.getElementById('gift-message').value = '';
     } catch (err) {

@@ -1012,6 +1012,28 @@
 
           <div id="gift-status-banner" role="status" aria-live="polite" class="hidden text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl border"></div>
 
+          <div
+            id="post-gift-bot-cta"
+            class="hidden rounded-2xl p-4 bg-sky-500/[0.09] border border-sky-400/25 space-y-2.5"
+          >
+            <div class="flex items-start gap-2.5">
+              <span class="text-lg shrink-0">✈️</span>
+              <div class="space-y-1 min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-sky-100">Хочешь тоже создать свой интерактив?</div>
+                <p class="text-xs text-sky-100/75 leading-relaxed">
+                  Нажми <strong>/start</strong> в нашем Telegram-боте — когда активируешь промокод и сделаешь свой квиз, все отзывы и подарки от друзей будут приходить прямо тебе в Telegram.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onclick="app.openTelegramBotStart()"
+              class="cozy-tap w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-300/40 text-sky-100 text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              ✈️ Нажать /start в боте
+            </button>
+          </div>
+
           <button
             id="send-gift-btn"
             type="submit"
