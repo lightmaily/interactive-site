@@ -51,7 +51,7 @@
     return val;
   }
 
-  function synthesizeWavDataUri(notes, totalDurationSec, sampleRate = SFX_SAMPLE_RATE) {
+  function synthesizeWavDataUri(notes, totalDurationSec, sampleRate = SFX_SAMPLE_RATE, { wrapLoop = false } = {}) {
     const numSamples = Math.max(1, Math.floor(sampleRate * totalDurationSec));
     const buffer = new ArrayBuffer(44 + numSamples * 2);
     const view = new DataView(buffer);
@@ -81,26 +81,31 @@
     for (let n = 0; n < notes.length; n++) {
       const note = notes[n];
       const startSample = Math.max(0, Math.floor((note.start || 0) * sampleRate));
-      const durSamples = Math.max(1, Math.floor((note.duration || 0.2) * sampleRate));
-      const endSample = Math.min(numSamples, startSample + durSamples);
+      const durSec = note.duration || 0.2;
+      const durSamples = Math.max(1, Math.floor(durSec * sampleRate));
+      const endSample = wrapLoop ? startSample + durSamples : Math.min(numSamples, startSample + durSamples);
       const freq = note.freq || 440;
       const gain = note.gain ?? 0.3;
       const harmonic2 = note.harmonic2 ?? 0.22;
       const harmonic3 = note.harmonic3 ?? 0;
-      const decayFactor = (note.duration || 0.2) * (note.decayScale ?? 0.38);
+      const decayFactor = durSec * (note.decayScale ?? 0.38);
       const attackSec = note.attack ?? 0.012;
+      const releaseSec = note.release ?? 0.04;
       const twoPiF = 2 * Math.PI * freq;
 
       for (let i = startSample; i < endSample; i++) {
         const localT = (i - startSample) / sampleRate;
         const attack = Math.min(1, localT / attackSec);
+        const remainingT = durSec - localT;
+        const release = releaseSec > 0 ? Math.min(1, Math.max(0, remainingT / releaseSec)) : 1;
         const decay = Math.exp(-localT / Math.max(0.02, decayFactor));
-        const env = attack * decay * gain;
+        const env = attack * release * decay * gain;
         const phase = twoPiF * localT;
         let wave = Math.sin(phase);
         if (harmonic2) wave += harmonic2 * Math.sin(phase * 2);
         if (harmonic3) wave += harmonic3 * Math.sin(phase * 3);
-        samples[i] += wave * env;
+        const targetIdx = wrapLoop ? (i % numSamples) : i;
+        samples[targetIdx] += wave * env;
       }
     }
 
@@ -219,16 +224,17 @@
     }
   }
 
-  // Synthesize a cozy, soft music-box loop of "Jingle Bells" (C major, ~114 BPM)
+  // Synthesize a silky-smooth, quiet, seamlessly-looping music-box "Jingle Bells" (C major, ~100 BPM)
   function getJingleBellsMusicUri() {
     if (cachedMusicUri) return cachedMusicUri;
     if (typeof root.btoa !== 'function') return null;
 
     const NOTE = {
-      C3: 130.81, F3: 174.61, G3: 196.0, A3: 220.0,
+      C3: 130.81, F3: 174.61, G3: 196.0,
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0,
       C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99
     };
-    const beat = 0.52; // ~115 BPM, gentle & cozy
+    const beat = 0.6; // ~100 BPM, relaxed dreamy winter lullaby pace
 
     // [noteFreq, beatOffset, durationBeats]
     const melody = [
@@ -239,7 +245,7 @@
       // Bar 3: Jin-gle all the
       [NOTE.E5, 8, 1], [NOTE.G5, 9, 1], [NOTE.C5, 10, 1.5], [NOTE.D5, 11.5, 0.5],
       // Bar 4: way!
-      [NOTE.E5, 12, 3.6],
+      [NOTE.E5, 12, 4],
       // Bar 5: Oh what fun it
       [NOTE.F5, 16, 1], [NOTE.F5, 17, 1], [NOTE.F5, 18, 1.5], [NOTE.F5, 19.5, 0.5],
       // Bar 6: is to ride in a
@@ -247,26 +253,38 @@
       // Bar 7: one-horse o-pen
       [NOTE.E5, 24, 1], [NOTE.D5, 25, 1], [NOTE.D5, 26, 1], [NOTE.E5, 27, 1],
       // Bar 8: sleigh, hey!
-      [NOTE.D5, 28, 2], [NOTE.G5, 30, 1.8],
+      [NOTE.D5, 28, 2], [NOTE.G5, 30, 2],
 
       // Bar 9-12: Repeat Jin-gle bells, jin-gle bells, jin-gle all the way!
       [NOTE.E5, 32, 1], [NOTE.E5, 33, 1], [NOTE.E5, 34, 2],
       [NOTE.E5, 36, 1], [NOTE.E5, 37, 1], [NOTE.E5, 38, 2],
       [NOTE.E5, 40, 1], [NOTE.G5, 41, 1], [NOTE.C5, 42, 1.5], [NOTE.D5, 43.5, 0.5],
-      [NOTE.E5, 44, 3.6],
+      [NOTE.E5, 44, 4],
       // Bar 13-16: Oh what fun it is to ride in a one-horse o-pen sleigh!
       [NOTE.F5, 48, 1], [NOTE.F5, 49, 1], [NOTE.F5, 50, 1.5], [NOTE.F5, 51.5, 0.5],
       [NOTE.F5, 52, 1], [NOTE.E5, 53, 1], [NOTE.E5, 54, 1], [NOTE.E5, 55, 0.5], [NOTE.E5, 55.5, 0.5],
       [NOTE.G5, 56, 1], [NOTE.G5, 57, 1], [NOTE.F5, 58, 1], [NOTE.D5, 59, 1],
-      [NOTE.C5, 60, 3.8]
+      [NOTE.C5, 60, 4]
     ];
 
-    // Soft warm bass accompaniment on bar downbeats
-    const bass = [
-      [NOTE.C3, 0, 3.8], [NOTE.C3, 4, 3.8], [NOTE.C3, 8, 3.8], [NOTE.C3, 12, 3.8],
-      [NOTE.F3, 16, 3.8], [NOTE.C3, 20, 3.8], [NOTE.G3, 24, 3.8], [NOTE.G3, 28, 3.8],
-      [NOTE.C3, 32, 3.8], [NOTE.C3, 36, 3.8], [NOTE.C3, 40, 3.8], [NOTE.C3, 44, 3.8],
-      [NOTE.F3, 48, 3.8], [NOTE.C3, 52, 3.8], [NOTE.G3, 56, 3.8], [NOTE.C3, 60, 3.8]
+    // Warm overlapping legato chord pads underneath so there are zero harsh gaps
+    const pads = [
+      [NOTE.C4, 0, 4.4], [NOTE.G4, 0, 4.4],
+      [NOTE.C4, 4, 4.4], [NOTE.G4, 4, 4.4],
+      [NOTE.C4, 8, 4.4], [NOTE.E4, 8, 4.4],
+      [NOTE.C4, 12, 4.4], [NOTE.G4, 12, 4.4],
+      [NOTE.F3, 16, 4.4], [NOTE.C4, 16, 4.4],
+      [NOTE.C4, 20, 4.4], [NOTE.G4, 20, 4.4],
+      [NOTE.G3, 24, 4.4], [NOTE.D4, 24, 4.4],
+      [NOTE.G3, 28, 4.4], [NOTE.D4, 28, 4.4],
+      [NOTE.C4, 32, 4.4], [NOTE.G4, 32, 4.4],
+      [NOTE.C4, 36, 4.4], [NOTE.G4, 36, 4.4],
+      [NOTE.C4, 40, 4.4], [NOTE.E4, 40, 4.4],
+      [NOTE.C4, 44, 4.4], [NOTE.G4, 44, 4.4],
+      [NOTE.F3, 48, 4.4], [NOTE.C4, 48, 4.4],
+      [NOTE.C4, 52, 4.4], [NOTE.G4, 52, 4.4],
+      [NOTE.G3, 56, 4.4], [NOTE.D4, 56, 4.4],
+      [NOTE.C4, 60, 4.4], [NOTE.G4, 60, 4.4]
     ];
 
     const notes = [];
@@ -274,28 +292,31 @@
       notes.push({
         freq,
         start: startBeat * beat,
-        duration: Math.max(0.22, durBeats * beat * 1.15),
-        gain: 0.2,
-        harmonic2: 0.18,
-        harmonic3: 0.06,
-        attack: 0.015,
-        decayScale: 0.45
+        duration: Math.max(0.45, durBeats * beat * 1.45),
+        gain: 0.14,
+        harmonic2: 0.08,
+        harmonic3: 0,
+        attack: 0.055,
+        release: 0.16,
+        decayScale: 0.72
       });
     }
-    for (const [freq, startBeat, durBeats] of bass) {
+    for (const [freq, startBeat, durBeats] of pads) {
       notes.push({
         freq,
         start: startBeat * beat,
         duration: durBeats * beat,
-        gain: 0.11,
-        harmonic2: 0.08,
-        attack: 0.04,
-        decayScale: 0.65
+        gain: 0.065,
+        harmonic2: 0.03,
+        harmonic3: 0,
+        attack: 0.22,
+        release: 0.35,
+        decayScale: 1.15
       });
     }
 
     try {
-      cachedMusicUri = synthesizeWavDataUri(notes, 64 * beat, MUSIC_SAMPLE_RATE);
+      cachedMusicUri = synthesizeWavDataUri(notes, 64 * beat, MUSIC_SAMPLE_RATE, { wrapLoop: true });
       return cachedMusicUri;
     } catch {
       return null;
@@ -334,8 +355,17 @@
         musicAudioEl.preload = 'auto';
         musicAudioEl.setAttribute?.('playsinline', '');
         musicAudioEl.src = src;
+        musicAudioEl.addEventListener('ended', () => {
+          if (isMusicEnabled() && musicPlaying) {
+            try {
+              musicAudioEl.currentTime = 0;
+              const replay = musicAudioEl.play();
+              if (replay && typeof replay.catch === 'function') replay.catch(() => {});
+            } catch {}
+          }
+        });
       }
-      musicAudioEl.volume = 0.22;
+      musicAudioEl.volume = 0.1;
       const p = musicAudioEl.play();
       if (p && typeof p.then === 'function') {
         p.then(() => {
