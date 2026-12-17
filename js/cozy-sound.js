@@ -16,7 +16,7 @@
   function isEnabled() {
     try {
       const saved = root.localStorage?.getItem(SFX_STORAGE_KEY);
-      return saved === null ? true : saved === '1';
+      return saved === null || saved === undefined ? true : saved === '1';
     } catch {
       return true;
     }
@@ -32,7 +32,7 @@
   function isMusicEnabled() {
     try {
       const saved = root.localStorage?.getItem(MUSIC_STORAGE_KEY);
-      return saved === null ? true : saved === '1';
+      return saved === null || saved === undefined ? true : saved === '1';
     } catch {
       return true;
     }
@@ -224,99 +224,202 @@
     }
   }
 
-  // Synthesize a silky-smooth, quiet, seamlessly-looping music-box "Jingle Bells" (C major, ~100 BPM)
+  // Synthesize a C418-inspired (Minecraft felt-piano + dreamy ambient reverb) "Jingle Bells" loop
   function getJingleBellsMusicUri() {
     if (cachedMusicUri) return cachedMusicUri;
     if (typeof root.btoa !== 'function') return null;
 
-    const NOTE = {
-      C3: 130.81, F3: 174.61, G3: 196.0,
-      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0,
-      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99
+    const N = {
+      F2: 87.31, G2: 98.0, A2: 110.0,
+      C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, B5: 987.77
     };
-    const beat = 0.6; // ~100 BPM, relaxed dreamy winter lullaby pace
 
-    // [noteFreq, beatOffset, durationBeats]
+    const beat = 0.78; // ~77 BPM — slow, nostalgic, snowy C418 pace
+    const totalBeats = 64;
+    const totalSec = totalBeats * beat;
+    const sampleRate = MUSIC_SAMPLE_RATE;
+    const numSamples = Math.floor(totalSec * sampleRate);
+    const samples = new Float32Array(numSamples);
+
+    // Helper: add a warm felt-piano note (gentle hammer thump + warm woody decay)
+    const addFeltPiano = (freq, startBeat, durBeats, gain = 0.14) => {
+      const startSample = Math.floor(startBeat * beat * sampleRate);
+      const durSec = Math.max(0.6, durBeats * beat * 1.45);
+      const durSamples = Math.floor(durSec * sampleRate);
+      const twoPiF = 2 * Math.PI * freq;
+
+      for (let i = 0; i < durSamples; i++) {
+        const t = i / sampleRate;
+        const attack = Math.min(1, t / 0.032);
+        const release = Math.min(1, Math.max(0, (durSec - t) / 0.25));
+        const decay = Math.exp(-t / (durSec * 0.52));
+        const env = attack * release * decay * gain;
+        // Felt-piano timbre: dominant warm fundamental, soft 2nd harmonic that fades faster
+        const h2Fade = Math.exp(-t / 0.35);
+        const wave = Math.sin(twoPiF * t) + 0.16 * h2Fade * Math.sin(twoPiF * 2 * t) + 0.03 * h2Fade * Math.sin(twoPiF * 3 * t);
+        samples[(startSample + i) % numSamples] += wave * env;
+      }
+    };
+
+    // Helper: soft warm analog pad note (C418 background warmth)
+    const addWarmPad = (freq, startBeat, durBeats, gain = 0.045) => {
+      const startSample = Math.floor(startBeat * beat * sampleRate);
+      const durSec = durBeats * beat * 1.15;
+      const durSamples = Math.floor(durSec * sampleRate);
+      const twoPiF = 2 * Math.PI * freq;
+
+      for (let i = 0; i < durSamples; i++) {
+        const t = i / sampleRate;
+        const attack = Math.min(1, t / 0.55);
+        const release = Math.min(1, Math.max(0, (durSec - t) / 0.75));
+        const env = attack * release * gain;
+        // Very subtle chorus detune for dreamy analog warmth
+        const wave = 0.65 * Math.sin(twoPiF * t) + 0.35 * Math.sin(twoPiF * 1.0018 * t);
+        samples[(startSample + i) % numSamples] += wave * env;
+      }
+    };
+
+    // Dreamy C418-style Jingle Bells melody (gentle rubato & octave warmth)
     const melody = [
-      // Bar 1: Jin-gle bells
-      [NOTE.E5, 0, 1], [NOTE.E5, 1, 1], [NOTE.E5, 2, 2],
-      // Bar 2: Jin-gle bells
-      [NOTE.E5, 4, 1], [NOTE.E5, 5, 1], [NOTE.E5, 6, 2],
-      // Bar 3: Jin-gle all the
-      [NOTE.E5, 8, 1], [NOTE.G5, 9, 1], [NOTE.C5, 10, 1.5], [NOTE.D5, 11.5, 0.5],
-      // Bar 4: way!
-      [NOTE.E5, 12, 4],
-      // Bar 5: Oh what fun it
-      [NOTE.F5, 16, 1], [NOTE.F5, 17, 1], [NOTE.F5, 18, 1.5], [NOTE.F5, 19.5, 0.5],
-      // Bar 6: is to ride in a
-      [NOTE.F5, 20, 1], [NOTE.E5, 21, 1], [NOTE.E5, 22, 1], [NOTE.E5, 23, 0.5], [NOTE.E5, 23.5, 0.5],
-      // Bar 7: one-horse o-pen
-      [NOTE.E5, 24, 1], [NOTE.D5, 25, 1], [NOTE.D5, 26, 1], [NOTE.E5, 27, 1],
-      // Bar 8: sleigh, hey!
-      [NOTE.D5, 28, 2], [NOTE.G5, 30, 2],
+      // Bars 1-2: E E E — E E E (played tenderly in middle-high register)
+      [N.E4, 0, 1.1], [N.E4, 1, 1.1], [N.E4, 2, 2.2],
+      [N.E4, 4, 1.1], [N.E4, 5, 1.1], [N.E4, 6, 2.2],
+      // Bars 3-4: E G C D — E (with a soft high sparkle overtone)
+      [N.E4, 8, 1.1], [N.G4, 9, 1.1], [N.C4, 10, 1.6], [N.D4, 11.5, 0.7],
+      [N.E4, 12, 3.8], [N.B4, 14, 2.2, 0.055],
 
-      // Bar 9-12: Repeat Jin-gle bells, jin-gle bells, jin-gle all the way!
-      [NOTE.E5, 32, 1], [NOTE.E5, 33, 1], [NOTE.E5, 34, 2],
-      [NOTE.E5, 36, 1], [NOTE.E5, 37, 1], [NOTE.E5, 38, 2],
-      [NOTE.E5, 40, 1], [NOTE.G5, 41, 1], [NOTE.C5, 42, 1.5], [NOTE.D5, 43.5, 0.5],
-      [NOTE.E5, 44, 4],
-      // Bar 13-16: Oh what fun it is to ride in a one-horse o-pen sleigh!
-      [NOTE.F5, 48, 1], [NOTE.F5, 49, 1], [NOTE.F5, 50, 1.5], [NOTE.F5, 51.5, 0.5],
-      [NOTE.F5, 52, 1], [NOTE.E5, 53, 1], [NOTE.E5, 54, 1], [NOTE.E5, 55, 0.5], [NOTE.E5, 55.5, 0.5],
-      [NOTE.G5, 56, 1], [NOTE.G5, 57, 1], [NOTE.F5, 58, 1], [NOTE.D5, 59, 1],
-      [NOTE.C5, 60, 4]
+      // Bars 5-6: F F F F — F E E E E
+      [N.F4, 16, 1.1], [N.F4, 17, 1.1], [N.F4, 18, 1.6], [N.F4, 19.5, 0.6],
+      [N.F4, 20, 1.1], [N.E4, 21, 1.1], [N.E4, 22, 1.1], [N.E4, 23, 0.6], [N.E4, 23.5, 0.6],
+      // Bars 7-8: E D D E — D ... G
+      [N.E4, 24, 1.1], [N.D4, 25, 1.1], [N.D4, 26, 1.1], [N.E4, 27, 1.1],
+      [N.D4, 28, 2.2], [N.G4, 30, 2.4],
+
+      // Bars 9-12: Second half floats an octave higher like snowy bells (E5)
+      [N.E5, 32, 1.1, 0.1], [N.E5, 33, 1.1, 0.1], [N.E5, 34, 2.2, 0.11],
+      [N.E5, 36, 1.1, 0.1], [N.E5, 37, 1.1, 0.1], [N.E5, 38, 2.2, 0.11],
+      [N.E5, 40, 1.1, 0.1], [N.G5, 41, 1.1, 0.095], [N.C5, 42, 1.6, 0.11], [N.D5, 43.5, 0.7, 0.1],
+      [N.E5, 44, 3.8, 0.11],
+
+      // Bars 13-16: Warm nostalgic resolution
+      [N.F5, 48, 1.1, 0.1], [N.F5, 49, 1.1, 0.1], [N.F5, 50, 1.6, 0.1], [N.F5, 51.5, 0.6, 0.09],
+      [N.F5, 52, 1.1, 0.1], [N.E5, 53, 1.1, 0.1], [N.E5, 54, 1.1, 0.1], [N.E5, 55, 0.6, 0.09], [N.E5, 55.5, 0.6, 0.09],
+      [N.G5, 56, 1.1, 0.1], [N.G5, 57, 1.1, 0.1], [N.F5, 58, 1.1, 0.1], [N.D5, 59, 1.1, 0.1],
+      [N.C5, 60, 4.2, 0.12]
     ];
 
-    // Warm overlapping legato chord pads underneath so there are zero harsh gaps
-    const pads = [
-      [NOTE.C4, 0, 4.4], [NOTE.G4, 0, 4.4],
-      [NOTE.C4, 4, 4.4], [NOTE.G4, 4, 4.4],
-      [NOTE.C4, 8, 4.4], [NOTE.E4, 8, 4.4],
-      [NOTE.C4, 12, 4.4], [NOTE.G4, 12, 4.4],
-      [NOTE.F3, 16, 4.4], [NOTE.C4, 16, 4.4],
-      [NOTE.C4, 20, 4.4], [NOTE.G4, 20, 4.4],
-      [NOTE.G3, 24, 4.4], [NOTE.D4, 24, 4.4],
-      [NOTE.G3, 28, 4.4], [NOTE.D4, 28, 4.4],
-      [NOTE.C4, 32, 4.4], [NOTE.G4, 32, 4.4],
-      [NOTE.C4, 36, 4.4], [NOTE.G4, 36, 4.4],
-      [NOTE.C4, 40, 4.4], [NOTE.E4, 40, 4.4],
-      [NOTE.C4, 44, 4.4], [NOTE.G4, 44, 4.4],
-      [NOTE.F3, 48, 4.4], [NOTE.C4, 48, 4.4],
-      [NOTE.C4, 52, 4.4], [NOTE.G4, 52, 4.4],
-      [NOTE.G3, 56, 4.4], [NOTE.D4, 56, 4.4],
-      [NOTE.C4, 60, 4.4], [NOTE.G4, 60, 4.4]
+    for (const item of melody) {
+      addFeltPiano(item[0], item[1], item[2], item[3] ?? 0.13);
+    }
+
+    // Lush C418 Maj7 / Am9 / Dm9 / G6 rolled left-hand chords + warm pads
+    const chords = [
+      // Bar 1: Cmaj7
+      { start: 0, notes: [N.C3, N.G3, N.B3] },
+      // Bar 2: Am9 (nostalgic C418 lift!)
+      { start: 4, notes: [N.A2, N.E3, N.B3] },
+      // Bar 3: Fmaj7
+      { start: 8, notes: [N.F2, N.C3, N.A3] },
+      // Bar 4: Cmaj9
+      { start: 12, notes: [N.C3, N.G3, N.D4] },
+      // Bar 5: Fmaj7
+      { start: 16, notes: [N.F2, N.C3, N.E3, N.A3] },
+      // Bar 6: Cmaj7/E
+      { start: 20, notes: [N.E3, N.G3, N.B3] },
+      // Bar 7: Dm9
+      { start: 24, notes: [N.D3, N.A3, N.E4] },
+      // Bar 8: G6 -> G9sus4
+      { start: 28, notes: [N.G2, N.D3, N.A3] },
+
+      // Bar 9-16: Second cycle with warm pads
+      { start: 32, notes: [N.C3, N.G3, N.B3, N.E4] },
+      { start: 36, notes: [N.A2, N.E3, N.B3, N.C4] },
+      { start: 40, notes: [N.F2, N.C3, N.A3, N.E4] },
+      { start: 44, notes: [N.C3, N.G3, N.D4, N.E4] },
+      { start: 48, notes: [N.F2, N.C3, N.E3, N.A3] },
+      { start: 52, notes: [N.A2, N.E3, N.B3, N.C4] },
+      { start: 56, notes: [N.G2, N.D3, N.A3, N.B3] },
+      { start: 60, notes: [N.C3, N.G3, N.B3, N.D4] }
     ];
 
-    const notes = [];
-    for (const [freq, startBeat, durBeats] of melody) {
-      notes.push({
-        freq,
-        start: startBeat * beat,
-        duration: Math.max(0.45, durBeats * beat * 1.45),
-        gain: 0.14,
-        harmonic2: 0.08,
-        harmonic3: 0,
-        attack: 0.055,
-        release: 0.16,
-        decayScale: 0.72
+    for (const ch of chords) {
+      ch.notes.forEach((freq, idx) => {
+        // Gentle rolled piano arpeggio (0.08 beats apart)
+        addFeltPiano(freq, ch.start + idx * 0.08, 3.8, idx === 0 ? 0.095 : 0.065);
       });
-    }
-    for (const [freq, startBeat, durBeats] of pads) {
-      notes.push({
-        freq,
-        start: startBeat * beat,
-        duration: durBeats * beat,
-        gain: 0.065,
-        harmonic2: 0.03,
-        harmonic3: 0,
-        attack: 0.22,
-        release: 0.35,
-        decayScale: 1.15
-      });
+      // Soft atmospheric pad on root + fifth
+      addWarmPad(ch.notes[0], ch.start, 4, 0.042);
+      if (ch.notes[1]) addWarmPad(ch.notes[1], ch.start, 4, 0.028);
     }
 
+    // Dreamy C418-style multi-tap ambient hall reverb (wrapped seamlessly for loop!)
+    const reverbTaps = [
+      { delaySec: 0.21, gain: 0.26 },
+      { delaySec: 0.37, gain: 0.2 },
+      { delaySec: 0.56, gain: 0.15 },
+      { delaySec: 0.82, gain: 0.11 },
+      { delaySec: 1.15, gain: 0.07 }
+    ];
+    const wet = new Float32Array(numSamples);
+    for (let i = 0; i < numSamples; i++) {
+      wet[i] = samples[i];
+    }
+    for (const tap of reverbTaps) {
+      const d = Math.floor(tap.delaySec * sampleRate);
+      const g = tap.gain;
+      for (let i = 0; i < numSamples; i++) {
+        wet[(i + d) % numSamples] += samples[i] * g;
+      }
+    }
+
+    // Gentle 1-pole low-pass warmth filter (smooths high frequencies like felt piano + snow)
+    let lp = 0;
+    const alpha = 0.28;
+    for (let i = 0; i < numSamples; i++) {
+      lp += alpha * (wet[i] - lp);
+      wet[i] = lp;
+    }
+
+    // Encode PCM WAV
     try {
-      cachedMusicUri = synthesizeWavDataUri(notes, 64 * beat, MUSIC_SAMPLE_RATE, { wrapLoop: true });
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      for (let i = 0; i < numSamples; i++) {
+        const clamped = Math.max(-0.95, Math.min(0.95, wet[i]));
+        view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
+      }
+
+      if (typeof root.Blob === 'function' && root.URL && typeof root.URL.createObjectURL === 'function') {
+        cachedMusicUri = root.URL.createObjectURL(new root.Blob([buffer], { type: 'audio/wav' }));
+        return cachedMusicUri;
+      }
+
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      cachedMusicUri = `data:audio/wav;base64,${root.btoa(binary)}`;
       return cachedMusicUri;
     } catch {
       return null;
