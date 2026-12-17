@@ -3,9 +3,79 @@
 
   const SFX_STORAGE_KEY = 'cozy_sound_enabled';
   const MUSIC_STORAGE_KEY = 'cozy_music_enabled';
+  const MUSIC_POS_STORAGE_KEY = 'cozy_music_pos_v1';
   const BG_MUSIC_URL = '/audio/bg-music.m4a?v=2';
   const BG_MUSIC_VOLUME = 0.55;
   const SFX_SAMPLE_RATE = 22050;
+
+  // If loaded inside a same-origin iframe whose parent already runs CozySound
+  // (e.g. embedded Admin Panel overlay), reuse parent audio with 0 ms interruption.
+  let parentSound = null;
+  try {
+    if (root && root.parent && root.parent !== root && root.parent.CozySound) {
+      parentSound = root.parent.CozySound;
+    }
+  } catch {
+    parentSound = null;
+  }
+
+  function syncLocalMusicButtons(enabled, isPlaying) {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+    const active = Boolean(enabled && isPlaying);
+    document.querySelectorAll('[data-cozy-music-btn]').forEach((btn) => {
+      btn.textContent = active ? '🎵' : '🔕';
+      btn.title = active
+        ? 'Фоновая музыка: играет (нажмите, чтобы выключить)'
+        : 'Включить фоновую музыку';
+      btn.classList?.toggle('opacity-60', !active);
+    });
+  }
+
+  if (parentSound) {
+    const syncFromParent = () => {
+      try {
+        syncLocalMusicButtons(parentSound.isMusicEnabled(), parentSound.isMusicPlaying());
+      } catch {}
+    };
+    const proxyToggle = () => {
+      if (!parentSound.isMusicPlaying()) {
+        parentSound.setMusicEnabled(true);
+      } else {
+        parentSound.setMusicEnabled(false);
+      }
+      syncFromParent();
+    };
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      const bindBtns = () => {
+        document.querySelectorAll('[data-cozy-music-btn]').forEach((btn) => {
+          btn.addEventListener('click', proxyToggle);
+        });
+        syncFromParent();
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindBtns, { once: true });
+      } else {
+        bindBtns();
+      }
+      // Also forward user gestures in the iframe to unlock parent audio if it was still waiting
+      const onEmbeddedGesture = (e) => {
+        if (e?.target?.closest?.('[data-cozy-music-btn]')) return;
+        try {
+          if (parentSound.isMusicEnabled() && !parentSound.isMusicPlaying()) {
+            parentSound.startMusic();
+          }
+          syncFromParent();
+        } catch {}
+      };
+      ['touchend', 'pointerup', 'click', 'keydown'].forEach((evt) => {
+        root.addEventListener?.(evt, onEmbeddedGesture, { capture: true, passive: true });
+      });
+    }
+    if (root && typeof root === 'object') {
+      root.CozySound = parentSound;
+    }
+    return;
+  }
 
   let cachedSfx = null;
   let sfxAudioEl = null;
@@ -13,6 +83,49 @@
   let musicPlaying = false;
   let wrongVariantIdx = 0;
   let gestureListenersAttached = false;
+  let lastSavedPosMs = 0;
+
+  function saveMusicPosition() {
+    if (!musicAudioEl || !Number.isFinite(musicAudioEl.currentTime)) return;
+    try {
+      root.sessionStorage?.setItem(
+        MUSIC_POS_STORAGE_KEY,
+        JSON.stringify({
+          t: musicAudioEl.currentTime,
+          ts: Date.now(),
+          playing: !musicAudioEl.paused
+        })
+      );
+    } catch {}
+  }
+
+  function restoreMusicPosition(el) {
+    try {
+      const raw = root.sessionStorage?.getItem(MUSIC_POS_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || !Number.isFinite(saved.t) || !Number.isFinite(saved.ts)) return;
+      const elapsedSec = Math.max(0, (Date.now() - saved.ts) / 1000);
+      if (elapsedSec > 30) return;
+      const targetTime = saved.playing ? saved.t + elapsedSec : saved.t;
+      const applySeek = () => {
+        try {
+          const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 0;
+          el.currentTime = dur > 0 ? targetTime % dur : targetTime;
+        } catch {}
+      };
+      if (el.readyState >= 1) {
+        applySeek();
+      } else {
+        el.addEventListener('loadedmetadata', applySeek, { once: true });
+      }
+    } catch {}
+  }
+
+  function notifyMusicUi() {
+    syncLocalMusicButtons(isMusicEnabled(), isMusicPlaying());
+    root.app?.syncMusicButton?.();
+  }
 
   function isEnabled() {
     try {
@@ -249,14 +362,23 @@
     musicAudioEl.preload = 'auto';
     musicAudioEl.setAttribute?.('playsinline', '');
     musicAudioEl.volume = BG_MUSIC_VOLUME;
+    restoreMusicPosition(musicAudioEl);
     musicAudioEl.addEventListener('play', () => {
       musicPlaying = true;
       removeGestureListeners();
-      root.app?.syncMusicButton?.();
+      notifyMusicUi();
     });
     musicAudioEl.addEventListener('pause', () => {
       musicPlaying = false;
-      root.app?.syncMusicButton?.();
+      saveMusicPosition();
+      notifyMusicUi();
+    });
+    musicAudioEl.addEventListener('timeupdate', () => {
+      const now = Date.now();
+      if (now - lastSavedPosMs >= 450) {
+        lastSavedPosMs = now;
+        saveMusicPosition();
+      }
     });
     musicAudioEl.addEventListener('ended', () => {
       if (isMusicEnabled()) {
@@ -282,16 +404,16 @@
         p.then(() => {
           musicPlaying = true;
           removeGestureListeners();
-          root.app?.syncMusicButton?.();
+          notifyMusicUi();
         }).catch(() => {
           musicPlaying = false;
           attachGestureListeners();
-          root.app?.syncMusicButton?.();
+          notifyMusicUi();
         });
       } else {
         musicPlaying = true;
         removeGestureListeners();
-        root.app?.syncMusicButton?.();
+        notifyMusicUi();
       }
       return true;
     } catch {
@@ -308,7 +430,7 @@
         musicAudioEl.pause();
       } catch {}
     }
-    root.app?.syncMusicButton?.();
+    notifyMusicUi();
   }
 
   function playCorrect(streak = 1) {
@@ -354,7 +476,7 @@
   }
 
   const onGestureStart = (e) => {
-    if (e?.target?.closest?.('#header-music-btn')) return;
+    if (e?.target?.closest?.('#header-music-btn, [data-cozy-music-btn]')) return;
     if (!isMusicEnabled()) {
       removeGestureListeners();
       return;
@@ -373,6 +495,7 @@
     root.addEventListener('pointerup', onGestureStart, { capture: true, passive: true });
     root.addEventListener('click', onGestureStart, { capture: true, passive: true });
     root.addEventListener('keydown', onGestureStart, { capture: true, passive: true });
+    root.addEventListener('input', onGestureStart, { capture: true, passive: true });
   }
 
   function removeGestureListeners() {
@@ -382,12 +505,30 @@
     root.removeEventListener('pointerup', onGestureStart, true);
     root.removeEventListener('click', onGestureStart, true);
     root.removeEventListener('keydown', onGestureStart, true);
+    root.removeEventListener('input', onGestureStart, true);
+  }
+
+  function bindStandaloneMusicButtons() {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+    document.querySelectorAll('[data-cozy-music-btn]').forEach((btn) => {
+      if (btn.dataset.cozyMusicBound === '1') return;
+      btn.dataset.cozyMusicBound = '1';
+      btn.addEventListener('click', () => {
+        if (!isMusicPlaying()) {
+          setMusicEnabled(true);
+        } else {
+          setMusicEnabled(false);
+        }
+      });
+    });
+    notifyMusicUi();
   }
 
   // Try starting background music immediately on open; if the WebView blocks autoplay,
-  // keep retrying on valid media-activation gestures (touchend/pointerup/click/keydown)
+  // keep retrying on valid media-activation gestures (touchend/pointerup/click/keydown/input)
   // until playback actually starts.
   const tryInitialAutoplay = () => {
+    bindStandaloneMusicButtons();
     if (!isMusicEnabled()) return;
     attachGestureListeners();
     startMusic();
@@ -401,6 +542,11 @@
     }
   } else {
     attachGestureListeners();
+  }
+
+  if (root && typeof root.addEventListener === 'function') {
+    root.addEventListener('pagehide', saveMusicPosition);
+    root.addEventListener('beforeunload', saveMusicPosition);
   }
 
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {

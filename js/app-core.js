@@ -221,6 +221,33 @@ window.app = {
     this.showToast(next ? 'Уютные звуки включены' : 'Звуки выключены', next ? '🔊' : '🔇');
   },
 
+  openAdminOverlay(event) {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1)) {
+      return true;
+    }
+    const overlay = document.getElementById('admin-overlay');
+    const frame = document.getElementById('admin-overlay-frame');
+    if (!overlay || !frame) return true;
+    event?.preventDefault?.();
+    if (!frame.dataset.loaded) {
+      frame.src = '/admin.html?embedded=1';
+      frame.dataset.loaded = '1';
+    }
+    overlay.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+    return false;
+  },
+
+  closeAdminOverlay() {
+    const overlay = document.getElementById('admin-overlay');
+    if (!overlay || overlay.classList.contains('hidden')) return;
+    overlay.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+    if (typeof this.fetchGlobalQuizzes === 'function') {
+      this.fetchGlobalQuizzes();
+    }
+  },
+
   parseIncomingChallengeFromUrl() {
     try {
       const raw = new URLSearchParams(window.location.search).get('challenge');
@@ -840,5 +867,12 @@ window.app = {
     }
   }
 };
+
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  if (event.data && event.data.type === 'cozy_close_admin') {
+    app.closeAdminOverlay();
+  }
+});
 
 window.addEventListener('DOMContentLoaded', () => app.init());

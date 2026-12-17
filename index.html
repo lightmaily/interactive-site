@@ -583,6 +583,7 @@
         <a
           id="header-admin-btn"
           href="/admin.html"
+          onclick="return app.openAdminOverlay(event)"
           title="Админ-панель"
           aria-label="Админ-панель"
           class="hidden cozy-tap min-w-[44px] min-h-[44px] sm:min-w-[42px] sm:min-h-[42px] inline-flex items-center justify-center rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/35 text-amber-200 text-base cursor-pointer shrink-0"
@@ -1177,6 +1178,21 @@
         <div id="my-quizzes-list" class="grid grid-cols-1 gap-4"></div>
       </div>
     </section>
+  </div>
+
+  <!-- Embedded Admin Panel Overlay (keeps background music playing with 0 ms interruption) -->
+  <div
+    id="admin-overlay"
+    class="hidden fixed inset-0 z-50 bg-[#0e0907]"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Админ-панель"
+  >
+    <iframe
+      id="admin-overlay-frame"
+      title="Админ-панель"
+      class="w-full h-full border-0 bg-[#0e0907]"
+    ></iframe>
   </div>
 
   <script src="/js/telegram-shell.js"></script>

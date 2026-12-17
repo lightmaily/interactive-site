@@ -36,7 +36,20 @@
         <p class="text-xs sm:text-sm text-amber-200/70">Инвайт-коды, модерация квизов, таблица лидеров и статус хранилища</p>
       </div>
       <div class="flex items-center gap-2">
-        <a href="/" class="px-4 py-2 rounded-xl bg-[#1b120e] hover:bg-[#261914] border border-amber-500/25 text-xs sm:text-sm text-amber-200">
+        <button
+          type="button"
+          data-cozy-music-btn
+          title="Включить фоновую музыку"
+          aria-label="Переключить фоновую музыку"
+          class="px-3 py-2 rounded-xl bg-[#1b120e] hover:bg-[#261914] border border-amber-500/25 text-xs sm:text-sm text-amber-200 cursor-pointer"
+        >
+          🎵
+        </button>
+        <a
+          href="/"
+          onclick="if (window.parent && window.parent !== window) { event.preventDefault(); window.parent.postMessage({ type: 'cozy_close_admin' }, window.location.origin); return false; }"
+          class="px-4 py-2 rounded-xl bg-[#1b120e] hover:bg-[#261914] border border-amber-500/25 text-xs sm:text-sm text-amber-200"
+        >
           ← На сайт
         </a>
         <button id="admin-logout-btn" type="button" onclick="adminApp.logout()" class="hidden px-4 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/30 text-xs sm:text-sm text-rose-200 cursor-pointer">
@@ -193,6 +206,7 @@
   </div>
 
   <div id="admin-toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-[#241812] border border-amber-400/40 text-amber-100 text-xs sm:text-sm shadow-xl"></div>
+  <script src="/js/cozy-sound.js"></script>
   <script src="/js/quiz-builder-model.js"></script>
   <script src="/admin.js"></script>
 </body>
