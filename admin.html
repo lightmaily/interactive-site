@@ -11,30 +11,30 @@
   <style>
     body {
       font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #190A0E;
+      background-color: #2B0E14;
       background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(240, 188, 82, 0.12) 0%, transparent 65%);
-      color: #FDF7EE;
+      color: #FFFBF3;
       min-height: 100vh;
     }
     .font-serif { font-family: 'Lora', Georgia, serif; }
     .cozy-card {
-      background-color: #241016;
+      background-color: #3A151D;
       border: 1px solid rgba(244, 236, 222, 0.11);
     }
     .cozy-btn {
-      background-color: #F2C15A;
-      color: #1E0C10;
+      background-color: #F8C654;
+      color: #230B0F;
       transition: background-color 0.15s ease;
     }
-    .cozy-btn:hover { background-color: #F8CF78; }
+    .cozy-btn:hover { background-color: #FFD470; }
   </style>
 </head>
 <body class="p-4 sm:p-8">
   <div class="max-w-5xl mx-auto space-y-6">
     <header class="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.10] pb-5">
       <div>
-        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#FDF7EE]">Управление квизами</h1>
-        <p class="text-xs sm:text-sm text-[#DFC8CC]">Промокоды, модерация квизов, таблица лидеров и статус хранилища</p>
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#FFFBF3]">Управление квизами</h1>
+        <p class="text-xs sm:text-sm text-[#F0D6DC]">Промокоды, модерация квизов, таблица лидеров и статус хранилища</p>
       </div>
       <div class="flex items-center gap-2">
         <button
@@ -42,14 +42,14 @@
           data-cozy-music-btn
           title="Включить фоновую музыку"
           aria-label="Переключить фоновую музыку"
-          class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#311720] hover:bg-[#3D1D28] border border-white/[0.10] text-[#FDF7EE] cursor-pointer"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#4E1E28] hover:bg-[#602532] border border-white/[0.10] text-[#FFFBF3] cursor-pointer"
         >
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         </button>
         <a
           href="/"
           onclick="if (window.parent && window.parent !== window) { event.preventDefault(); window.parent.postMessage({ type: 'cozy_close_admin' }, window.location.origin); return false; }"
-          class="px-4 py-2 rounded-xl bg-[#311720] hover:bg-[#3D1D28] border border-white/[0.10] text-xs sm:text-sm text-[#FDF7EE]"
+          class="px-4 py-2 rounded-xl bg-[#4E1E28] hover:bg-[#602532] border border-white/[0.10] text-xs sm:text-sm text-[#FFFBF3]"
         >
           ← На сайт
         </a>
@@ -61,14 +61,14 @@
 
     <!-- Блок авторизации -->
     <section id="auth-box" class="cozy-card rounded-2xl p-6 max-w-md mx-auto space-y-4">
-      <h2 class="font-serif text-xl font-bold text-[#FDF7EE]">Вход в панель администратора</h2>
+      <h2 class="font-serif text-xl font-bold text-[#FFFBF3]">Вход в панель администратора</h2>
       <form id="admin-login-form" class="space-y-3">
         <input
           id="admin-passcode-input"
           type="password"
           required
           placeholder="Введите пароль администратора"
-          class="w-full px-4 py-2.5 rounded-xl bg-[#1B0B10] border border-white/[0.10] text-[#FDF7EE] text-sm"
+          class="w-full px-4 py-2.5 rounded-xl bg-[#2A0F15] border border-white/[0.10] text-[#FFFBF3] text-sm"
         />
         <button type="submit" class="w-full cozy-btn font-semibold py-2.5 rounded-xl text-sm cursor-pointer">
           Войти
@@ -81,10 +81,10 @@
       <!-- Статус хранилища -->
       <div class="cozy-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="text-xs sm:text-sm">
-          <span class="text-[#DFC8CC]">Хранилище данных:</span>
+          <span class="text-[#F0D6DC]">Хранилище данных:</span>
           <strong id="storage-status-text" class="text-emerald-300 ml-1">Проверка...</strong>
         </div>
-        <button type="button" onclick="adminApp.refreshAll()" class="px-3.5 py-1.5 rounded-xl bg-[#311720] hover:bg-[#3D1D28] border border-white/[0.10] text-xs text-[#FDF7EE] cursor-pointer">
+        <button type="button" onclick="adminApp.refreshAll()" class="px-3.5 py-1.5 rounded-xl bg-[#4E1E28] hover:bg-[#602532] border border-white/[0.10] text-xs text-[#FFFBF3] cursor-pointer">
           Обновить
         </button>
       </div>
@@ -93,8 +93,8 @@
       <section class="cozy-card rounded-2xl p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#FDF7EE]">Промокоды</h2>
-            <p class="text-xs text-[#DFC8CC]">Укажите лимит активаций (по умолчанию 1) и при необходимости привяжите код к Telegram ID.</p>
+            <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#FFFBF3]">Промокоды</h2>
+            <p class="text-xs text-[#F0D6DC]">Укажите лимит активаций (по умолчанию 1) и при необходимости привяжите код к Telegram ID.</p>
           </div>
         </div>
 
@@ -135,8 +135,8 @@
       <!-- Создание нового интерактива от админа -->
       <section class="cozy-card rounded-2xl p-6 space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#FDF7EE]">Создать квиз от администратора</h2>
-          <button type="button" onclick="adminApp.toggleNewQuizForm()" class="px-3.5 py-1.5 rounded-xl bg-[#311720] hover:bg-[#3D1D28] border border-white/[0.10] text-xs text-[#FDF7EE] cursor-pointer">
+          <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#FFFBF3]">Создать квиз от администратора</h2>
+          <button type="button" onclick="adminApp.toggleNewQuizForm()" class="px-3.5 py-1.5 rounded-xl bg-[#4E1E28] hover:bg-[#602532] border border-white/[0.10] text-xs text-[#FFFBF3] cursor-pointer">
             Открыть / Скрыть форму
           </button>
         </div>
@@ -200,13 +200,13 @@
 
       <!-- Список существующих интерактивов: скрыть/архивировать, удалить, сбросить лидерборд -->
       <section class="cozy-card rounded-2xl p-6 space-y-4">
-        <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#FDF7EE]">Все квизы и управление</h2>
+        <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#FFFBF3]">Все квизы и управление</h2>
         <div id="admin-quizzes-list" class="space-y-3"></div>
       </section>
     </main>
   </div>
 
-  <div id="admin-toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-[#2C141B] border border-[#F2C15A]/35 text-[#FDF7EE] text-xs sm:text-sm shadow-xl"></div>
+  <div id="admin-toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-[#471923] border border-[#F8C654]/35 text-[#FFFBF3] text-xs sm:text-sm shadow-xl"></div>
   <script src="/js/cozy-sound.js"></script>
   <script src="/js/quiz-builder-model.js"></script>
   <script src="/admin.js"></script>

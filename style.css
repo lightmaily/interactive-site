@@ -1,23 +1,23 @@
 :root {
-  /* Warm Burgundy & Gold Christmas Palette */
-  --ny-bg: #190A0E;
-  --ny-surface: #241016;
-  --ny-surface-hero: #2C141B;
-  --ny-surface-inset: #1B0B10;
-  --ny-surface-soft: #311720;
-  --ny-surface-soft-hover: #3D1D28;
+  /* Classic Christmas Palette: Rich Crimson, Holly Green, Candlelight Gold & Snow */
+  --ny-bg: #2B0E14;
+  --ny-surface: #3A151D;
+  --ny-surface-hero: #471923;
+  --ny-surface-inset: #2A0F15;
+  --ny-surface-soft: #4E1E28;
+  --ny-surface-soft-hover: #602532;
 
-  --ny-border: rgba(253, 247, 238, 0.12);
-  --ny-border-gold: rgba(242, 193, 90, 0.36);
-  --ny-border-pine: rgba(62, 166, 120, 0.40);
+  --ny-border: rgba(255, 248, 236, 0.16);
+  --ny-border-gold: rgba(248, 198, 84, 0.46);
+  --ny-border-pine: rgba(134, 239, 172, 0.42);
 
-  --ny-gold: #F2C15A;
-  --ny-gold-hover: #F8CF78;
-  --ny-gold-ink: #1E0C10;
+  --ny-gold: #F8C654;
+  --ny-gold-hover: #FFD470;
+  --ny-gold-ink: #230B0F;
 
-  --ny-text: #FDF7EE;
-  --ny-text-muted: #DFC8CC;
-  --ny-text-soft: #A9878F;
+  --ny-text: #FFFBF3;
+  --ny-text-muted: #F0D6DC;
+  --ny-text-soft: #CCA3AC;
 
   --cozy-font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
   --cozy-font-serif: 'Lora', Georgia, 'Times New Roman', serif;
@@ -50,8 +50,9 @@ body {
   font-family: var(--cozy-font-sans);
   background-color: var(--ny-bg);
   background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(242, 193, 90, 0.14) 0%, transparent 65%),
-    radial-gradient(ellipse 55% 40% at 92% 85%, rgba(46, 125, 91, 0.12) 0%, transparent 62%);
+    radial-gradient(ellipse 85% 50% at 50% -10%, rgba(248, 198, 84, 0.20) 0%, transparent 65%),
+    radial-gradient(ellipse 65% 45% at 92% 92%, rgba(30, 126, 80, 0.24) 0%, transparent 62%),
+    linear-gradient(180deg, #331018 0%, #260C12 100%);
   background-attachment: fixed;
   color: var(--ny-text);
   min-height: 100vh;
@@ -129,8 +130,8 @@ textarea:focus-visible {
   .cozy-quiz-card:hover {
     transform: translateY(-2px);
     border-color: var(--ny-border-gold);
-    background-color: #2E151D;
-    box-shadow: 0 18px 34px -14px rgba(0, 0, 0, 0.62);
+    background-color: #491B25;
+    box-shadow: 0 18px 34px -14px rgba(0, 0, 0, 0.56);
   }
 }
 
@@ -152,8 +153,8 @@ textarea:focus-visible {
 
 .cozy-input:focus {
   outline: none;
-  border-color: rgba(242, 193, 90, 0.72);
-  background-color: #16090D;
+  border-color: rgba(248, 198, 84, 0.78);
+  background-color: #240C12;
 }
 
 /* Primary warm-gold button */
@@ -182,17 +183,17 @@ textarea:focus-visible {
   cursor: not-allowed;
 }
 
-/* Festive evergreen pine CTA against burgundy */
+/* Rich holly/spruce green festive CTA */
 .cozy-btn-festive {
-  background-color: #1F6B4D;
-  color: #FDF7EE;
-  border: 1px solid rgba(110, 231, 183, 0.30);
+  background-color: #1E7E50;
+  color: #FFFBF3;
+  border: 1px solid rgba(167, 243, 208, 0.36);
   transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
 @media (hover: hover) {
   .cozy-btn-festive:hover {
-    background-color: #27805D;
+    background-color: #24945E;
     transform: translateY(-1px);
   }
 }
@@ -224,24 +225,24 @@ textarea:focus-visible {
   transform: scale(0.985);
 }
 
-/* Warm gold & festive evergreen badges */
+/* Warm gold & holly green badges */
 .cozy-badge {
-  background-color: rgba(242, 193, 90, 0.14);
-  border: 1px solid rgba(242, 193, 90, 0.30);
-  color: #F8CF78;
+  background-color: rgba(248, 198, 84, 0.18);
+  border: 1px solid rgba(248, 198, 84, 0.38);
+  color: #FFD470;
 }
 
 .cozy-badge-festive {
-  background-color: rgba(31, 107, 77, 0.28);
-  border: 1px solid rgba(110, 231, 183, 0.35);
-  color: #A7F3D0;
+  background-color: rgba(30, 126, 80, 0.34);
+  border: 1px solid rgba(134, 239, 172, 0.42);
+  color: #D1FAE5;
 }
 
 /* Desktop top navigation bar */
 .site-nav {
-  background-color: #200D13;
-  border: 1px solid var(--ny-border);
-  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.55);
+  background-color: #321118;
+  border: 1px solid rgba(248, 198, 84, 0.24);
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.5);
 }
 
 .no-scrollbar {
@@ -278,17 +279,17 @@ textarea:focus-visible {
   animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Festive Garland — the centerpiece anchor */
+/* Festive Garland — lighter snowy winter-dusk backdrop */
 .garland-stage {
   position: relative;
   width: 100%;
   box-sizing: border-box;
   border-radius: 1.25rem;
-  border: 1px solid rgba(242, 193, 90, 0.30);
-  background: linear-gradient(180deg, #1E0E14 0%, #2B141C 58%, #160A0E 100%);
+  border: 1px solid rgba(248, 198, 84, 0.45);
+  background: linear-gradient(180deg, #3B5570 0%, #5E7D99 45%, #8CA7BC 76%, #BFD2DC 100%);
   box-shadow:
-    inset 0 1px 0 rgba(253, 247, 238, 0.10),
-    inset 0 -16px 28px rgba(12, 4, 7, 0.50);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -14px 24px rgba(27, 46, 61, 0.22);
   padding: 0.7rem 0.75rem 1rem;
   overflow: hidden;
 }
@@ -299,8 +300,8 @@ textarea:focus-visible {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.9;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 160' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='%23FDF7EE' opacity='0.52'%3E%3Ccircle cx='58' cy='24' r='1.3'/%3E%3Ccircle cx='148' cy='38' r='1.0'/%3E%3Ccircle cx='235' cy='18' r='1.5'/%3E%3Ccircle cx='340' cy='32' r='1.1'/%3E%3Ccircle cx='462' cy='20' r='1.4'/%3E%3Ccircle cx='565' cy='36' r='1.0'/%3E%3Ccircle cx='652' cy='22' r='1.6'/%3E%3Ccircle cx='744' cy='34' r='1.2'/%3E%3Ccircle cx='112' cy='62' r='0.9'/%3E%3Ccircle cx='412' cy='54' r='1.0'/%3E%3Ccircle cx='698' cy='58' r='0.9'/%3E%3C/g%3E%3Cpath d='M0 160 L0 126 Q90 112 180 122 T380 118 T580 124 T800 114 L800 160 Z' fill='%2312080B' opacity='0.78'/%3E%3Cg fill='%23173024' opacity='0.95'%3E%3Cpolygon points='28,160 52,102 76,160'/%3E%3Cpolygon points='62,160 80,116 98,160'/%3E%3Cpolygon points='136,160 156,110 176,160'/%3E%3Cpolygon points='260,160 282,114 304,160'/%3E%3Cpolygon points='492,160 516,106 540,160'/%3E%3Cpolygon points='530,160 548,120 566,160'/%3E%3Cpolygon points='648,160 676,98 704,160'/%3E%3Cpolygon points='690,160 714,112 738,160'/%3E%3Cpolygon points='742,160 766,104 790,160'/%3E%3C/g%3E%3Cg fill='%23F2C15A' opacity='0.54'%3E%3Crect x='392' y='132' width='6' height='7' rx='1'/%3E%3Crect x='401' y='132' width='6' height='7' rx='1'/%3E%3Crect x='204' y='136' width='5' height='6' rx='1'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.96;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 160' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='%23FFFFFF' opacity='0.72'%3E%3Ccircle cx='58' cy='24' r='1.5'/%3E%3Ccircle cx='148' cy='38' r='1.2'/%3E%3Ccircle cx='235' cy='18' r='1.7'/%3E%3Ccircle cx='340' cy='32' r='1.2'/%3E%3Ccircle cx='462' cy='20' r='1.6'/%3E%3Ccircle cx='565' cy='36' r='1.2'/%3E%3Ccircle cx='652' cy='22' r='1.8'/%3E%3Ccircle cx='744' cy='34' r='1.3'/%3E%3Ccircle cx='112' cy='62' r='1.1'/%3E%3Ccircle cx='412' cy='54' r='1.2'/%3E%3Ccircle cx='698' cy='58' r='1.1'/%3E%3Ccircle cx='302' cy='46' r='1.0'/%3E%3Ccircle cx='522' cy='48' r='1.1'/%3E%3C/g%3E%3Cpath d='M0 160 L0 124 Q95 108 190 120 T390 116 T590 122 T800 112 L800 160 Z' fill='%23EBF3F7' opacity='0.92'/%3E%3Cg fill='%231B5E3F' opacity='0.92'%3E%3Cpolygon points='28,160 52,102 76,160'/%3E%3Cpolygon points='136,160 156,110 176,160'/%3E%3Cpolygon points='260,160 282,114 304,160'/%3E%3Cpolygon points='492,160 516,106 540,160'/%3E%3Cpolygon points='648,160 676,98 704,160'/%3E%3Cpolygon points='742,160 766,104 790,160'/%3E%3C/g%3E%3Cg fill='%23144A31' opacity='0.95'%3E%3Cpolygon points='62,160 80,116 98,160'/%3E%3Cpolygon points='530,160 548,120 566,160'/%3E%3Cpolygon points='690,160 714,112 738,160'/%3E%3C/g%3E%3Cg fill='%23F8C654' opacity='0.95'%3E%3Crect x='392' y='132' width='6' height='7' rx='1'/%3E%3Crect x='401' y='132' width='6' height='7' rx='1'/%3E%3Crect x='204' y='136' width='5' height='6' rx='1'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: center bottom;
   background-size: cover;
@@ -308,8 +309,8 @@ textarea:focus-visible {
 
 .garland-stage--preview {
   padding: 1.1rem 1rem 1.4rem;
-  border: 1px solid rgba(242, 193, 90, 0.34);
-  background: linear-gradient(180deg, #210F15 0%, #311720 58%, #160A0E 100%);
+  border: 1px solid rgba(248, 198, 84, 0.48);
+  background: linear-gradient(180deg, #405C78 0%, #6686A3 46%, #95B0C4 78%, #C9DAE3 100%);
 }
 
 .garland-rows {
@@ -397,15 +398,15 @@ textarea:focus-visible {
 }
 
 .garland-bulb--unlit .garland-glass {
-  background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.12) 0%, rgba(48, 24, 32, 0.72) 55%, rgba(22, 10, 14, 0.94) 100%);
-  border: 1px solid rgba(253, 247, 238, 0.18);
-  opacity: 0.74;
+  background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.35) 0%, rgba(45, 62, 78, 0.52) 58%, rgba(24, 36, 48, 0.72) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  opacity: 0.85;
 }
 
 .garland-bulb--current .garland-glass {
-  background: radial-gradient(circle at 50% 42%, rgba(255, 251, 235, 0.82) 0%, rgba(242, 193, 90, 0.44) 62%, rgba(44, 20, 27, 0.78) 100%);
-  border: 1.5px solid rgba(248, 207, 120, 0.95);
-  box-shadow: 0 0 10px rgba(242, 193, 90, 0.6), 0 0 20px rgba(242, 193, 90, 0.28);
+  background: radial-gradient(circle at 50% 42%, rgba(255, 251, 235, 0.88) 0%, rgba(248, 198, 84, 0.55) 62%, rgba(44, 36, 20, 0.65) 100%);
+  border: 1.5px solid rgba(255, 212, 112, 0.98);
+  box-shadow: 0 0 12px rgba(248, 198, 84, 0.72), 0 0 22px rgba(248, 198, 84, 0.38);
   animation: garlandPulse 1.9s ease-in-out infinite;
 }
 
@@ -487,8 +488,8 @@ textarea:focus-visible {
     margin-right: auto;
     z-index: 30;
     border-radius: 1.25rem;
-    border: 1px solid rgba(242, 193, 90, 0.24);
-    background-color: #200D13;
+    border: 1px solid rgba(248, 198, 84, 0.28);
+    background-color: #321118;
     box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.72);
     padding: 0.35rem;
   }
@@ -707,6 +708,6 @@ body.tg-webapp #creator-modal > div > div:first-child {
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #190A0E; }
-::-webkit-scrollbar-thumb { background: rgba(242, 193, 90, 0.34); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(242, 193, 90, 0.52); }
+::-webkit-scrollbar-track { background: #260C12; }
+::-webkit-scrollbar-thumb { background: rgba(248, 198, 84, 0.38); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(248, 198, 84, 0.56); }
