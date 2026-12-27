@@ -190,8 +190,8 @@ window.app = {
       : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M3 3l18 18"/></svg>';
     btn.title = active ? 'Фоновая музыка: играет (нажмите, чтобы выключить)' : 'Включить фоновую музыку';
     btn.classList.toggle('opacity-70', !active);
-    btn.classList.toggle('text-[#E6B85C]', active);
-    btn.classList.toggle('text-[#B5C4BC]', !active);
+    btn.classList.toggle('text-[#F2C15A]', active);
+    btn.classList.toggle('text-[#DFC8CC]', !active);
   },
 
   toggleCozyMusic() {
@@ -217,8 +217,8 @@ window.app = {
       : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6"/><path d="M17 9l6 6"/></svg>';
     btn.title = enabled ? 'Звуковые эффекты: вкл' : 'Звуковые эффекты: выкл';
     btn.classList.toggle('opacity-70', !enabled);
-    btn.classList.toggle('text-[#F4F1EA]', enabled);
-    btn.classList.toggle('text-[#B5C4BC]', !enabled);
+    btn.classList.toggle('text-[#FDF7EE]', enabled);
+    btn.classList.toggle('text-[#DFC8CC]', !enabled);
   },
 
   toggleCozySound() {
@@ -496,8 +496,8 @@ window.app = {
   },
 
   updateNavActiveState(viewId) {
-    const activeAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3.5 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#F0BC52]/18 border border-[#F0BC52]/35 text-[#F7CB6E] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
-    const idleAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3.5 lg:py-1.5 rounded-2xl lg:rounded-full bg-transparent border border-transparent text-[#C4D2C9] hover:text-[#FAF6EE] hover:bg-white/[0.06] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
+    const activeAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3.5 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#F2C15A]/18 border border-[#F2C15A]/35 text-[#F8CF78] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
+    const idleAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3.5 lg:py-1.5 rounded-2xl lg:rounded-full bg-transparent border border-transparent text-[#DFC8CC] hover:text-[#FDF7EE] hover:bg-white/[0.06] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
     const activeSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3.5 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#6CA9D6]/22 border border-[#6CA9D6]/40 text-[#B8DCF5] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
     const idleSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3.5 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#6CA9D6]/12 border border-[#6CA9D6]/25 text-[#8EC5EC] hover:bg-[#6CA9D6]/20 font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
 
@@ -701,7 +701,7 @@ window.app = {
           class="gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-xl ${
             isSelected
               ? 'bg-[#6CA9D6]/18 border border-[#6CA9D6]/55'
-              : 'bg-[#0F1B17] border border-white/[0.10] hover:border-[#6CA9D6]/40'
+              : 'bg-[#1B0B10] border border-white/[0.10] hover:border-[#6CA9D6]/40'
           } text-left cursor-pointer"
         >
           <div class="flex items-center justify-between gap-2">
@@ -723,15 +723,15 @@ window.app = {
     document.querySelectorAll('.gift-choice-btn').forEach(b => {
       const bType = b.dataset.giftType || 'symbolic';
       if (bType === 'telegram_test_gift' || bType === 'telegram_gift') {
-        b.className = 'gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-xl bg-[#0F1B17] border border-white/[0.10] hover:border-[#6CA9D6]/40 text-left cursor-pointer';
+        b.className = 'gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-xl bg-[#1B0B10] border border-white/[0.10] hover:border-[#6CA9D6]/40 text-left cursor-pointer';
       } else {
-        b.className = 'gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#0F1B17] border border-white/[0.10] text-[#B5C4BC] text-xs sm:text-sm font-medium text-center cursor-pointer';
+        b.className = 'gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#1B0B10] border border-white/[0.10] text-[#DFC8CC] text-xs sm:text-sm font-medium text-center cursor-pointer';
       }
     });
     if (isRealGift) {
       btn.className = 'gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-xl bg-[#6CA9D6]/18 border border-[#6CA9D6]/55 text-left cursor-pointer';
     } else {
-      btn.className = 'gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#F0BC52]/18 border border-[#F0BC52]/50 text-[#FAF6EE] text-xs sm:text-sm font-medium text-center cursor-pointer';
+      btn.className = 'gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#F2C15A]/18 border border-[#F2C15A]/50 text-[#FDF7EE] text-xs sm:text-sm font-medium text-center cursor-pointer';
     }
     document.getElementById('selected-gift').value = btn.dataset.gift;
     const typeInput = document.getElementById('selected-gift-type');
@@ -798,9 +798,9 @@ window.app = {
     document.querySelectorAll('.rating-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.rating-btn').forEach(b => {
-          b.className = 'rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#0E1E17] border border-white/[0.10] hover:border-white/[0.2] text-[#C4D2C9] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer';
+          b.className = 'rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#1B0B10] border border-white/[0.10] hover:border-white/[0.2] text-[#DFC8CC] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer';
         });
-        btn.className = 'rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#F0BC52]/18 border border-[#F0BC52]/50 text-[#F7CB6E] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer';
+        btn.className = 'rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#F2C15A]/18 border border-[#F2C15A]/50 text-[#F8CF78] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer';
         document.getElementById('selected-rating').value = btn.dataset.rating;
         this.triggerHaptic('selection');
       });

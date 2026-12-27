@@ -1,27 +1,23 @@
 :root {
-  /* Christmas Palette: Deep Evergreen Pine, Cranberry Red & Candlelight Gold */
-  --ny-bg: #0C1A14;
-  --ny-surface: #13261E;
-  --ny-surface-hero: #173026;
-  --ny-surface-inset: #0E1E17;
-  --ny-surface-soft: #1B342A;
-  --ny-surface-soft-hover: #234236;
+  /* Warm Burgundy & Gold Christmas Palette */
+  --ny-bg: #190A0E;
+  --ny-surface: #241016;
+  --ny-surface-hero: #2C141B;
+  --ny-surface-inset: #1B0B10;
+  --ny-surface-soft: #311720;
+  --ny-surface-soft-hover: #3D1D28;
 
-  --ny-border: rgba(244, 236, 222, 0.11);
-  --ny-border-gold: rgba(240, 188, 82, 0.34);
-  --ny-border-cranberry: rgba(214, 62, 78, 0.42);
+  --ny-border: rgba(253, 247, 238, 0.12);
+  --ny-border-gold: rgba(242, 193, 90, 0.36);
+  --ny-border-pine: rgba(62, 166, 120, 0.40);
 
-  --ny-gold: #F0BC52;
-  --ny-gold-hover: #F7CB6E;
-  --ny-gold-ink: #18130B;
+  --ny-gold: #F2C15A;
+  --ny-gold-hover: #F8CF78;
+  --ny-gold-ink: #1E0C10;
 
-  --ny-cranberry: #C53344;
-  --ny-cranberry-soft: rgba(197, 51, 68, 0.16);
-  --ny-cranberry-text: #FDA4AF;
-
-  --ny-text: #FAF6EE;
-  --ny-text-muted: #C4D2C9;
-  --ny-text-soft: #8AA093;
+  --ny-text: #FDF7EE;
+  --ny-text-muted: #DFC8CC;
+  --ny-text-soft: #A9878F;
 
   --cozy-font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
   --cozy-font-serif: 'Lora', Georgia, 'Times New Roman', serif;
@@ -54,8 +50,8 @@ body {
   font-family: var(--cozy-font-sans);
   background-color: var(--ny-bg);
   background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(240, 188, 82, 0.14) 0%, transparent 65%),
-    radial-gradient(ellipse 55% 40% at 92% 8%, rgba(185, 43, 59, 0.12) 0%, transparent 60%);
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(242, 193, 90, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 40% at 92% 85%, rgba(46, 125, 91, 0.12) 0%, transparent 62%);
   background-attachment: fixed;
   color: var(--ny-text);
   min-height: 100vh;
@@ -133,7 +129,7 @@ textarea:focus-visible {
   .cozy-quiz-card:hover {
     transform: translateY(-2px);
     border-color: var(--ny-border-gold);
-    background-color: #183127;
+    background-color: #2E151D;
     box-shadow: 0 18px 34px -14px rgba(0, 0, 0, 0.62);
   }
 }
@@ -156,8 +152,8 @@ textarea:focus-visible {
 
 .cozy-input:focus {
   outline: none;
-  border-color: rgba(240, 188, 82, 0.72);
-  background-color: #0B1712;
+  border-color: rgba(242, 193, 90, 0.72);
+  background-color: #16090D;
 }
 
 /* Primary warm-gold button */
@@ -186,17 +182,17 @@ textarea:focus-visible {
   cursor: not-allowed;
 }
 
-/* Festive Christmas cranberry CTA */
+/* Festive evergreen pine CTA against burgundy */
 .cozy-btn-festive {
-  background-color: #B92B3B;
-  color: #FAF6EE;
-  border: 1px solid rgba(252, 165, 165, 0.28);
+  background-color: #1F6B4D;
+  color: #FDF7EE;
+  border: 1px solid rgba(110, 231, 183, 0.30);
   transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
 @media (hover: hover) {
   .cozy-btn-festive:hover {
-    background-color: #CE3647;
+    background-color: #27805D;
     transform: translateY(-1px);
   }
 }
@@ -228,22 +224,22 @@ textarea:focus-visible {
   transform: scale(0.985);
 }
 
-/* Warm gold & festive cranberry badges */
+/* Warm gold & festive evergreen badges */
 .cozy-badge {
-  background-color: rgba(240, 188, 82, 0.14);
-  border: 1px solid rgba(240, 188, 82, 0.28);
-  color: #F7CB6E;
+  background-color: rgba(242, 193, 90, 0.14);
+  border: 1px solid rgba(242, 193, 90, 0.30);
+  color: #F8CF78;
 }
 
 .cozy-badge-festive {
-  background-color: rgba(197, 51, 68, 0.18);
-  border: 1px solid rgba(214, 62, 78, 0.38);
-  color: #FECDD3;
+  background-color: rgba(31, 107, 77, 0.28);
+  border: 1px solid rgba(110, 231, 183, 0.35);
+  color: #A7F3D0;
 }
 
 /* Desktop top navigation bar */
 .site-nav {
-  background-color: #11221B;
+  background-color: #200D13;
   border: 1px solid var(--ny-border);
   box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.55);
 }
@@ -288,11 +284,11 @@ textarea:focus-visible {
   width: 100%;
   box-sizing: border-box;
   border-radius: 1.25rem;
-  border: 1px solid rgba(240, 188, 82, 0.26);
-  background: linear-gradient(180deg, #10241C 0%, #162E24 60%, #0E1D17 100%);
+  border: 1px solid rgba(242, 193, 90, 0.30);
+  background: linear-gradient(180deg, #1E0E14 0%, #2B141C 58%, #160A0E 100%);
   box-shadow:
-    inset 0 1px 0 rgba(250, 246, 238, 0.10),
-    inset 0 -16px 28px rgba(8, 16, 12, 0.45);
+    inset 0 1px 0 rgba(253, 247, 238, 0.10),
+    inset 0 -16px 28px rgba(12, 4, 7, 0.50);
   padding: 0.7rem 0.75rem 1rem;
   overflow: hidden;
 }
@@ -304,7 +300,7 @@ textarea:focus-visible {
   pointer-events: none;
   z-index: 0;
   opacity: 0.9;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 160' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='%23FAF6EE' opacity='0.5'%3E%3Ccircle cx='58' cy='24' r='1.3'/%3E%3Ccircle cx='148' cy='38' r='1.0'/%3E%3Ccircle cx='235' cy='18' r='1.5'/%3E%3Ccircle cx='340' cy='32' r='1.1'/%3E%3Ccircle cx='462' cy='20' r='1.4'/%3E%3Ccircle cx='565' cy='36' r='1.0'/%3E%3Ccircle cx='652' cy='22' r='1.6'/%3E%3Ccircle cx='744' cy='34' r='1.2'/%3E%3Ccircle cx='112' cy='62' r='0.9'/%3E%3Ccircle cx='412' cy='54' r='1.0'/%3E%3Ccircle cx='698' cy='58' r='0.9'/%3E%3C/g%3E%3Cpath d='M0 160 L0 126 Q90 112 180 122 T380 118 T580 124 T800 114 L800 160 Z' fill='%230B1712' opacity='0.78'/%3E%3Cg fill='%23162D23' opacity='0.95'%3E%3Cpolygon points='28,160 52,102 76,160'/%3E%3Cpolygon points='62,160 80,116 98,160'/%3E%3Cpolygon points='136,160 156,110 176,160'/%3E%3Cpolygon points='260,160 282,114 304,160'/%3E%3Cpolygon points='492,160 516,106 540,160'/%3E%3Cpolygon points='530,160 548,120 566,160'/%3E%3Cpolygon points='648,160 676,98 704,160'/%3E%3Cpolygon points='690,160 714,112 738,160'/%3E%3Cpolygon points='742,160 766,104 790,160'/%3E%3C/g%3E%3Cg fill='%23F0BC52' opacity='0.52'%3E%3Crect x='392' y='132' width='6' height='7' rx='1'/%3E%3Crect x='401' y='132' width='6' height='7' rx='1'/%3E%3Crect x='204' y='136' width='5' height='6' rx='1'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 160' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='%23FDF7EE' opacity='0.52'%3E%3Ccircle cx='58' cy='24' r='1.3'/%3E%3Ccircle cx='148' cy='38' r='1.0'/%3E%3Ccircle cx='235' cy='18' r='1.5'/%3E%3Ccircle cx='340' cy='32' r='1.1'/%3E%3Ccircle cx='462' cy='20' r='1.4'/%3E%3Ccircle cx='565' cy='36' r='1.0'/%3E%3Ccircle cx='652' cy='22' r='1.6'/%3E%3Ccircle cx='744' cy='34' r='1.2'/%3E%3Ccircle cx='112' cy='62' r='0.9'/%3E%3Ccircle cx='412' cy='54' r='1.0'/%3E%3Ccircle cx='698' cy='58' r='0.9'/%3E%3C/g%3E%3Cpath d='M0 160 L0 126 Q90 112 180 122 T380 118 T580 124 T800 114 L800 160 Z' fill='%2312080B' opacity='0.78'/%3E%3Cg fill='%23173024' opacity='0.95'%3E%3Cpolygon points='28,160 52,102 76,160'/%3E%3Cpolygon points='62,160 80,116 98,160'/%3E%3Cpolygon points='136,160 156,110 176,160'/%3E%3Cpolygon points='260,160 282,114 304,160'/%3E%3Cpolygon points='492,160 516,106 540,160'/%3E%3Cpolygon points='530,160 548,120 566,160'/%3E%3Cpolygon points='648,160 676,98 704,160'/%3E%3Cpolygon points='690,160 714,112 738,160'/%3E%3Cpolygon points='742,160 766,104 790,160'/%3E%3C/g%3E%3Cg fill='%23F2C15A' opacity='0.54'%3E%3Crect x='392' y='132' width='6' height='7' rx='1'/%3E%3Crect x='401' y='132' width='6' height='7' rx='1'/%3E%3Crect x='204' y='136' width='5' height='6' rx='1'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: center bottom;
   background-size: cover;
@@ -312,8 +308,8 @@ textarea:focus-visible {
 
 .garland-stage--preview {
   padding: 1.1rem 1rem 1.4rem;
-  border: 1px solid rgba(240, 188, 82, 0.32);
-  background: linear-gradient(180deg, #11271F 0%, #193429 58%, #0E1D17 100%);
+  border: 1px solid rgba(242, 193, 90, 0.34);
+  background: linear-gradient(180deg, #210F15 0%, #311720 58%, #160A0E 100%);
 }
 
 .garland-rows {
@@ -401,15 +397,15 @@ textarea:focus-visible {
 }
 
 .garland-bulb--unlit .garland-glass {
-  background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.12) 0%, rgba(30, 48, 40, 0.72) 55%, rgba(12, 22, 18, 0.94) 100%);
-  border: 1px solid rgba(244, 236, 222, 0.18);
+  background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.12) 0%, rgba(48, 24, 32, 0.72) 55%, rgba(22, 10, 14, 0.94) 100%);
+  border: 1px solid rgba(253, 247, 238, 0.18);
   opacity: 0.74;
 }
 
 .garland-bulb--current .garland-glass {
-  background: radial-gradient(circle at 50% 42%, rgba(255, 251, 235, 0.82) 0%, rgba(240, 188, 82, 0.42) 62%, rgba(24, 38, 32, 0.78) 100%);
-  border: 1.5px solid rgba(247, 203, 110, 0.95);
-  box-shadow: 0 0 10px rgba(240, 188, 82, 0.6), 0 0 20px rgba(240, 188, 82, 0.28);
+  background: radial-gradient(circle at 50% 42%, rgba(255, 251, 235, 0.82) 0%, rgba(242, 193, 90, 0.44) 62%, rgba(44, 20, 27, 0.78) 100%);
+  border: 1.5px solid rgba(248, 207, 120, 0.95);
+  box-shadow: 0 0 10px rgba(242, 193, 90, 0.6), 0 0 20px rgba(242, 193, 90, 0.28);
   animation: garlandPulse 1.9s ease-in-out infinite;
 }
 
@@ -491,8 +487,8 @@ textarea:focus-visible {
     margin-right: auto;
     z-index: 30;
     border-radius: 1.25rem;
-    border: 1px solid rgba(240, 188, 82, 0.22);
-    background-color: #11221B;
+    border: 1px solid rgba(242, 193, 90, 0.24);
+    background-color: #200D13;
     box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.72);
     padding: 0.35rem;
   }
@@ -711,6 +707,6 @@ body.tg-webapp #creator-modal > div > div:first-child {
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #0C1A14; }
-::-webkit-scrollbar-thumb { background: rgba(240, 188, 82, 0.32); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(240, 188, 82, 0.5); }
+::-webkit-scrollbar-track { background: #190A0E; }
+::-webkit-scrollbar-thumb { background: rgba(242, 193, 90, 0.34); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(242, 193, 90, 0.52); }
