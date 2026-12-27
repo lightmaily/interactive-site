@@ -1,22 +1,27 @@
 :root {
-  /* New Year's Midnight Pine & Deslop UI tokens */
-  --ny-bg: #0D1714;
-  --ny-surface: #14221E;
-  --ny-surface-hero: #182924;
-  --ny-surface-inset: #0F1B17;
-  --ny-surface-soft: #1A2B26;
-  --ny-surface-soft-hover: #223832;
+  /* Christmas Palette: Deep Evergreen Pine, Cranberry Red & Candlelight Gold */
+  --ny-bg: #0C1A14;
+  --ny-surface: #13261E;
+  --ny-surface-hero: #173026;
+  --ny-surface-inset: #0E1E17;
+  --ny-surface-soft: #1B342A;
+  --ny-surface-soft-hover: #234236;
 
-  --ny-border: rgba(232, 238, 232, 0.10);
-  --ny-border-strong: rgba(230, 184, 92, 0.35);
+  --ny-border: rgba(244, 236, 222, 0.11);
+  --ny-border-gold: rgba(240, 188, 82, 0.34);
+  --ny-border-cranberry: rgba(214, 62, 78, 0.42);
 
-  --ny-gold: #E6B85C;
-  --ny-gold-hover: #F0C671;
-  --ny-gold-ink: #131C18;
+  --ny-gold: #F0BC52;
+  --ny-gold-hover: #F7CB6E;
+  --ny-gold-ink: #18130B;
 
-  --ny-text: #F4F1EA;
-  --ny-text-muted: #B5C4BC;
-  --ny-text-soft: #82968C;
+  --ny-cranberry: #C53344;
+  --ny-cranberry-soft: rgba(197, 51, 68, 0.16);
+  --ny-cranberry-text: #FDA4AF;
+
+  --ny-text: #FAF6EE;
+  --ny-text-muted: #C4D2C9;
+  --ny-text-soft: #8AA093;
 
   --cozy-font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
   --cozy-font-serif: 'Lora', Georgia, 'Times New Roman', serif;
@@ -48,6 +53,10 @@ html, body {
 body {
   font-family: var(--cozy-font-sans);
   background-color: var(--ny-bg);
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(240, 188, 82, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 40% at 92% 8%, rgba(185, 43, 59, 0.12) 0%, transparent 60%);
+  background-attachment: fixed;
   color: var(--ny-text);
   min-height: 100vh;
   min-height: 100dvh;
@@ -82,34 +91,54 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
-/* Ambient emoji particles disabled for clean Deslop UI */
+/* Gentle winter snowfall */
 .particle {
-  display: none;
+  position: fixed;
+  top: -8%;
+  pointer-events: none;
+  z-index: 0;
+  color: #FAF6EE;
+  opacity: 0.24;
+  user-select: none;
+  will-change: transform;
+  animation: fall linear infinite;
 }
 
-/* Flat high-contrast surfaces */
+@keyframes fall {
+  0% { transform: translate3d(0, -8vh, 0) rotate(0deg); }
+  50% { transform: translate3d(12px, 50vh, 0) rotate(180deg); }
+  100% { transform: translate3d(-10px, 110vh, 0) rotate(360deg); }
+}
+
+/* Layered Christmas surfaces with clear emphasis */
 .cozy-card {
   background-color: var(--ny-surface);
   border: 1px solid var(--ny-border);
+  box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.55);
 }
 
 .cozy-card-hero {
   background-color: var(--ny-surface-hero);
-  border: 1px solid var(--ny-border);
+  border: 1px solid var(--ny-border-gold);
+  box-shadow:
+    0 16px 36px -14px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(250, 246, 238, 0.08);
 }
 
 .cozy-quiz-card {
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 @media (hover: hover) {
   .cozy-quiz-card:hover {
-    border-color: var(--ny-border-strong);
-    background-color: #172722;
+    transform: translateY(-2px);
+    border-color: var(--ny-border-gold);
+    background-color: #183127;
+    box-shadow: 0 18px 34px -14px rgba(0, 0, 0, 0.62);
   }
 }
 
-/* Inset surface with zero border to avoid nested borders */
+/* Inset surface without nested border */
 .cozy-surface-inset {
   background-color: var(--ny-surface-inset);
 }
@@ -127,20 +156,23 @@ textarea:focus-visible {
 
 .cozy-input:focus {
   outline: none;
-  border-color: rgba(230, 184, 92, 0.7);
-  background-color: #0D1714;
+  border-color: rgba(240, 188, 82, 0.72);
+  background-color: #0B1712;
 }
 
-/* Single solid warm-gold primary button */
+/* Primary warm-gold button */
 .cozy-btn {
   background-color: var(--ny-gold);
   color: var(--ny-gold-ink);
-  transition: background-color 0.15s ease, transform 0.12s ease;
+  box-shadow: 0 6px 20px -6px rgba(240, 188, 82, 0.45);
+  transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
 }
 
 @media (hover: hover) {
   .cozy-btn:hover {
     background-color: var(--ny-gold-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px -6px rgba(240, 188, 82, 0.55);
   }
 }
 
@@ -154,6 +186,25 @@ textarea:focus-visible {
   cursor: not-allowed;
 }
 
+/* Festive Christmas cranberry CTA */
+.cozy-btn-festive {
+  background-color: #B92B3B;
+  color: #FAF6EE;
+  border: 1px solid rgba(252, 165, 165, 0.28);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+@media (hover: hover) {
+  .cozy-btn-festive:hover {
+    background-color: #CE3647;
+    transform: translateY(-1px);
+  }
+}
+
+.cozy-btn-festive:active {
+  transform: scale(0.985);
+}
+
 /* Secondary surface button */
 .cozy-btn-soft {
   background-color: var(--ny-surface-soft);
@@ -165,7 +216,7 @@ textarea:focus-visible {
 @media (hover: hover) {
   .cozy-btn-soft:hover {
     background-color: var(--ny-surface-soft-hover);
-    border-color: rgba(232, 238, 232, 0.18);
+    border-color: rgba(244, 236, 222, 0.2);
   }
 }
 
@@ -177,16 +228,24 @@ textarea:focus-visible {
   transform: scale(0.985);
 }
 
-/* Borderless subtle badge */
+/* Warm gold & festive cranberry badges */
 .cozy-badge {
-  background-color: rgba(230, 184, 92, 0.12);
-  color: var(--ny-gold);
+  background-color: rgba(240, 188, 82, 0.14);
+  border: 1px solid rgba(240, 188, 82, 0.28);
+  color: #F7CB6E;
+}
+
+.cozy-badge-festive {
+  background-color: rgba(197, 51, 68, 0.18);
+  border: 1px solid rgba(214, 62, 78, 0.38);
+  color: #FECDD3;
 }
 
 /* Desktop top navigation bar */
 .site-nav {
-  background-color: #13201C;
+  background-color: #11221B;
   border: 1px solid var(--ny-border);
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.55);
 }
 
 .no-scrollbar {
@@ -223,13 +282,17 @@ textarea:focus-visible {
   animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Festive Garland — the single strong visual anchor */
+/* Festive Garland — the centerpiece anchor */
 .garland-stage {
   position: relative;
   width: 100%;
   box-sizing: border-box;
   border-radius: 1.25rem;
-  background-color: #101D19;
+  border: 1px solid rgba(240, 188, 82, 0.26);
+  background: linear-gradient(180deg, #10241C 0%, #162E24 60%, #0E1D17 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(250, 246, 238, 0.10),
+    inset 0 -16px 28px rgba(8, 16, 12, 0.45);
   padding: 0.7rem 0.75rem 1rem;
   overflow: hidden;
 }
@@ -240,8 +303,8 @@ textarea:focus-visible {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.85;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 160' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='%23F4F1EA' opacity='0.45'%3E%3Ccircle cx='58' cy='24' r='1.3'/%3E%3Ccircle cx='148' cy='38' r='1.0'/%3E%3Ccircle cx='235' cy='18' r='1.5'/%3E%3Ccircle cx='340' cy='32' r='1.1'/%3E%3Ccircle cx='462' cy='20' r='1.4'/%3E%3Ccircle cx='565' cy='36' r='1.0'/%3E%3Ccircle cx='652' cy='22' r='1.6'/%3E%3Ccircle cx='744' cy='34' r='1.2'/%3E%3Ccircle cx='112' cy='62' r='0.9'/%3E%3Ccircle cx='412' cy='54' r='1.0'/%3E%3Ccircle cx='698' cy='58' r='0.9'/%3E%3C/g%3E%3Cpath d='M0 160 L0 126 Q90 112 180 122 T380 118 T580 124 T800 114 L800 160 Z' fill='%230B1411' opacity='0.72'/%3E%3Cg fill='%23162721' opacity='0.92'%3E%3Cpolygon points='28,160 52,102 76,160'/%3E%3Cpolygon points='62,160 80,116 98,160'/%3E%3Cpolygon points='136,160 156,110 176,160'/%3E%3Cpolygon points='260,160 282,114 304,160'/%3E%3Cpolygon points='492,160 516,106 540,160'/%3E%3Cpolygon points='530,160 548,120 566,160'/%3E%3Cpolygon points='648,160 676,98 704,160'/%3E%3Cpolygon points='690,160 714,112 738,160'/%3E%3Cpolygon points='742,160 766,104 790,160'/%3E%3C/g%3E%3Cg fill='%23E6B85C' opacity='0.4'%3E%3Crect x='392' y='132' width='6' height='7' rx='1'/%3E%3Crect x='401' y='132' width='6' height='7' rx='1'/%3E%3Crect x='204' y='136' width='5' height='6' rx='1'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 160' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='%23FAF6EE' opacity='0.5'%3E%3Ccircle cx='58' cy='24' r='1.3'/%3E%3Ccircle cx='148' cy='38' r='1.0'/%3E%3Ccircle cx='235' cy='18' r='1.5'/%3E%3Ccircle cx='340' cy='32' r='1.1'/%3E%3Ccircle cx='462' cy='20' r='1.4'/%3E%3Ccircle cx='565' cy='36' r='1.0'/%3E%3Ccircle cx='652' cy='22' r='1.6'/%3E%3Ccircle cx='744' cy='34' r='1.2'/%3E%3Ccircle cx='112' cy='62' r='0.9'/%3E%3Ccircle cx='412' cy='54' r='1.0'/%3E%3Ccircle cx='698' cy='58' r='0.9'/%3E%3C/g%3E%3Cpath d='M0 160 L0 126 Q90 112 180 122 T380 118 T580 124 T800 114 L800 160 Z' fill='%230B1712' opacity='0.78'/%3E%3Cg fill='%23162D23' opacity='0.95'%3E%3Cpolygon points='28,160 52,102 76,160'/%3E%3Cpolygon points='62,160 80,116 98,160'/%3E%3Cpolygon points='136,160 156,110 176,160'/%3E%3Cpolygon points='260,160 282,114 304,160'/%3E%3Cpolygon points='492,160 516,106 540,160'/%3E%3Cpolygon points='530,160 548,120 566,160'/%3E%3Cpolygon points='648,160 676,98 704,160'/%3E%3Cpolygon points='690,160 714,112 738,160'/%3E%3Cpolygon points='742,160 766,104 790,160'/%3E%3C/g%3E%3Cg fill='%23F0BC52' opacity='0.52'%3E%3Crect x='392' y='132' width='6' height='7' rx='1'/%3E%3Crect x='401' y='132' width='6' height='7' rx='1'/%3E%3Crect x='204' y='136' width='5' height='6' rx='1'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: center bottom;
   background-size: cover;
@@ -249,7 +312,8 @@ textarea:focus-visible {
 
 .garland-stage--preview {
   padding: 1.1rem 1rem 1.4rem;
-  background-color: #101D19;
+  border: 1px solid rgba(240, 188, 82, 0.32);
+  background: linear-gradient(180deg, #11271F 0%, #193429 58%, #0E1D17 100%);
 }
 
 .garland-rows {
@@ -337,22 +401,22 @@ textarea:focus-visible {
 }
 
 .garland-bulb--unlit .garland-glass {
-  background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.10) 0%, rgba(30, 44, 39, 0.72) 55%, rgba(14, 22, 19, 0.94) 100%);
-  border: 1px solid rgba(232, 238, 232, 0.16);
-  opacity: 0.72;
+  background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.12) 0%, rgba(30, 48, 40, 0.72) 55%, rgba(12, 22, 18, 0.94) 100%);
+  border: 1px solid rgba(244, 236, 222, 0.18);
+  opacity: 0.74;
 }
 
 .garland-bulb--current .garland-glass {
-  background: radial-gradient(circle at 50% 42%, rgba(255, 251, 235, 0.78) 0%, rgba(230, 184, 92, 0.38) 62%, rgba(24, 36, 32, 0.78) 100%);
-  border: 1.5px solid rgba(240, 198, 113, 0.92);
-  box-shadow: 0 0 9px rgba(230, 184, 92, 0.55), 0 0 18px rgba(230, 184, 92, 0.24);
+  background: radial-gradient(circle at 50% 42%, rgba(255, 251, 235, 0.82) 0%, rgba(240, 188, 82, 0.42) 62%, rgba(24, 38, 32, 0.78) 100%);
+  border: 1.5px solid rgba(247, 203, 110, 0.95);
+  box-shadow: 0 0 10px rgba(240, 188, 82, 0.6), 0 0 20px rgba(240, 188, 82, 0.28);
   animation: garlandPulse 1.9s ease-in-out infinite;
 }
 
 .garland-bulb--lit .garland-glass {
   background: radial-gradient(circle at 50% 40%, var(--bulb-core, #fffbeb) 0%, var(--bulb-color, #fbbf24) 62%, rgba(120, 53, 15, 0.85) 100%);
-  border: 1px solid rgba(255, 251, 235, 0.72);
-  box-shadow: 0 0 10px var(--bulb-glow, rgba(251, 191, 36, 0.75)), 0 0 20px var(--bulb-glow, rgba(251, 191, 36, 0.52));
+  border: 1px solid rgba(255, 251, 235, 0.76);
+  box-shadow: 0 0 10px var(--bulb-glow, rgba(251, 191, 36, 0.78)), 0 0 22px var(--bulb-glow, rgba(251, 191, 36, 0.54));
 }
 
 .garland-bulb--just-lit .garland-glass {
@@ -365,18 +429,18 @@ textarea:focus-visible {
 
 .garland-bulb--mistake .garland-glass {
   border-color: rgba(248, 113, 113, 0.92);
-  box-shadow: 0 0 10px rgba(248, 113, 113, 0.6), 0 0 18px rgba(230, 184, 92, 0.2);
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.65), 0 0 18px rgba(240, 188, 82, 0.22);
   animation: garlandMistakeFlicker 0.55s ease-in-out;
 }
 
 @keyframes garlandPulse {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 0 7px rgba(230, 184, 92, 0.45), 0 0 14px rgba(230, 184, 92, 0.2);
+    box-shadow: 0 0 8px rgba(240, 188, 82, 0.48), 0 0 16px rgba(240, 188, 82, 0.22);
   }
   50% {
     transform: scale(1.08);
-    box-shadow: 0 0 12px rgba(240, 198, 113, 0.78), 0 0 22px rgba(230, 184, 92, 0.38);
+    box-shadow: 0 0 13px rgba(247, 203, 110, 0.82), 0 0 24px rgba(240, 188, 82, 0.42);
   }
 }
 
@@ -427,8 +491,9 @@ textarea:focus-visible {
     margin-right: auto;
     z-index: 30;
     border-radius: 1.25rem;
-    border: 1px solid var(--ny-border);
-    background-color: #13201C;
+    border: 1px solid rgba(240, 188, 82, 0.22);
+    background-color: #11221B;
+    box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.72);
     padding: 0.35rem;
   }
 
@@ -466,6 +531,10 @@ textarea:focus-visible {
 
 /* Mobile & Telegram Mini App Thumb-First Shell (< 640px) */
 @media (max-width: 639px) {
+  body {
+    background-attachment: scroll;
+  }
+
   #main-wrapper {
     padding-top: 0.65rem;
   }
@@ -607,15 +676,15 @@ body.tg-webapp #creator-modal > div > div:first-child {
 }
 
 .quiz-timer-wrap--warn .quiz-timer-fill {
-  background-color: #E6B85C;
+  background-color: #F0BC52;
 }
 
 .quiz-timer-wrap--urgent .quiz-timer-fill {
-  background-color: #D96B6B;
+  background-color: #C53344;
 }
 
 .quiz-timer-wrap--urgent #question-timer-label {
-  color: #FCA5A5;
+  color: #FDA4AF;
 }
 
 @keyframes bonusPopIn {
@@ -642,6 +711,6 @@ body.tg-webapp #creator-modal > div > div:first-child {
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #0D1714; }
-::-webkit-scrollbar-thumb { background: rgba(230, 184, 92, 0.28); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(230, 184, 92, 0.45); }
+::-webkit-scrollbar-track { background: #0C1A14; }
+::-webkit-scrollbar-thumb { background: rgba(240, 188, 82, 0.32); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(240, 188, 82, 0.5); }

@@ -42,9 +42,9 @@ Object.assign(window.app, {
     const speedBtn = document.getElementById('mode-btn-speed');
     if (!relaxedBtn || !speedBtn) return;
 
-    const active = 'cozy-tap min-h-[72px] p-3.5 rounded-xl bg-[#E6B85C]/12 border border-[#E6B85C]/45 text-left cursor-pointer';
-    const activeSpeed = 'cozy-tap min-h-[72px] p-3.5 rounded-xl bg-[#6CA9D6]/14 border border-[#6CA9D6]/45 text-left cursor-pointer';
-    const idle = 'cozy-tap min-h-[72px] p-3.5 rounded-xl bg-[#0F1B17] border border-white/[0.10] hover:border-white/[0.18] text-left cursor-pointer';
+    const active = 'cozy-tap min-h-[72px] p-3.5 rounded-xl bg-[#F0BC52]/14 border border-[#F0BC52]/50 text-left cursor-pointer';
+    const activeSpeed = 'cozy-tap min-h-[72px] p-3.5 rounded-xl bg-[#6CA9D6]/14 border border-[#6CA9D6]/50 text-left cursor-pointer';
+    const idle = 'cozy-tap min-h-[72px] p-3.5 rounded-xl bg-[#0E1E17] border border-white/[0.10] hover:border-white/[0.20] text-left cursor-pointer';
 
     relaxedBtn.className = this.state.playMode === 'relaxed' ? active : idle;
     speedBtn.className = this.state.playMode === 'speed' ? activeSpeed : idle;
@@ -326,12 +326,12 @@ Object.assign(window.app, {
       const item = ranked.find(r => r.position === pos);
       if (!item) return '';
       const timeTag = typeof item.durationSec === 'number' ? ` ${item.durationSec.toFixed(1)}с` : '';
-      return `<span class="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">${medals[pos - 1]} <strong class="text-[#F4F1EA] font-medium">${this.escapeHtml(item.name)}</strong> <span class="text-[#82968C]">${item.score}/${item.total}${timeTag}</span></span>`;
+      return `<span class="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">${medals[pos - 1]} <strong class="text-[#FAF6EE] font-medium">${this.escapeHtml(item.name)}</strong> <span class="text-[#8AA093]">${item.score}/${item.total}${timeTag}</span></span>`;
     }).filter(Boolean);
 
     const topSummary = podiumParts.length
       ? `<div class="flex flex-wrap items-center gap-x-3 gap-y-1">${podiumParts.join('')}</div>`
-      : 'В таблице лидеров пока никого нет';
+      : '🎄 В таблице лидеров пока никого нет';
 
     const meta = this.getQuizMeta(quiz);
     const timerSec = Number(quiz.timerSeconds) || 0;
@@ -342,23 +342,23 @@ Object.assign(window.app, {
       <div>
         <div class="flex items-center justify-between gap-2 mb-3">
           <span class="cozy-badge px-2.5 py-0.5 rounded-full text-xs font-medium truncate">${this.escapeHtml(quiz.badge)}</span>
-          <div class="flex items-center gap-2.5 text-xs text-[#82968C] tabular-nums shrink-0">
-            ${timerSec > 0 ? `<span class="text-[#E6B85C]">${timerSec}с</span>` : ''}
+          <div class="flex items-center gap-2 text-xs text-[#C4D2C9] tabular-nums shrink-0">
+            ${timerSec > 0 ? `<span class="cozy-badge-festive px-2 py-0.5 rounded-full">⏳ ${timerSec}с</span>` : ''}
             <span>${quiz.questions.length} вопр.</span>
           </div>
         </div>
-        <h3 class="font-serif text-lg sm:text-xl leading-snug font-bold text-[#F4F1EA] group-hover:text-[#E6B85C] transition mb-1.5">${this.escapeHtml(quiz.title)}</h3>
-        <p class="text-[#B5C4BC] text-sm mb-3 line-clamp-2 leading-relaxed">${this.escapeHtml(quiz.description)}</p>
-        <div class="text-xs text-[#82968C] flex flex-wrap items-center gap-x-3 gap-y-0.5">
-          <span class="text-[#B5C4BC]">${this.escapeHtml(meta.author)}</span>
+        <h3 class="font-serif text-lg sm:text-xl leading-snug font-bold text-[#FAF6EE] group-hover:text-[#F7CB6E] transition mb-1.5">${this.escapeHtml(quiz.title)}</h3>
+        <p class="text-[#C4D2C9] text-sm mb-3 line-clamp-2 leading-relaxed">${this.escapeHtml(quiz.description)}</p>
+        <div class="text-xs text-[#8AA093] flex flex-wrap items-center gap-x-3 gap-y-0.5">
+          <span class="text-[#C4D2C9]">${this.escapeHtml(meta.author)}</span>
           <span>${this.escapeHtml(meta.createdAtText)}</span>
         </div>
       </div>
       <div class="space-y-3">
-        <div class="cozy-surface-inset px-3 py-2 rounded-xl text-xs text-[#B5C4BC] min-w-0">${topSummary}</div>
+        <div class="cozy-surface-inset px-3 py-2 rounded-xl text-xs text-[#C4D2C9] min-w-0">${topSummary}</div>
         <div class="flex items-center justify-between gap-2">
-          <span class="text-sm font-medium text-[#E6B85C] group-hover:text-[#F0C671] transition">Открыть →</span>
-          <button type="button" onclick="event.stopPropagation(); app.copyQuizLink('${this.escapeHtml(quiz.id)}')" title="Скопировать ссылку на квиз" aria-label="Скопировать ссылку" class="cozy-tap min-w-[38px] min-h-[38px] inline-flex items-center justify-center rounded-xl text-[#82968C] hover:text-[#F4F1EA] hover:bg-white/[0.06] cursor-pointer shrink-0">
+          <span class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-[#F0BC52]/15 text-[#F7CB6E] text-sm font-medium group-hover:bg-[#F0BC52] group-hover:text-[#18130B] transition">Открыть →</span>
+          <button type="button" onclick="event.stopPropagation(); app.copyQuizLink('${this.escapeHtml(quiz.id)}')" title="Скопировать ссылку на квиз" aria-label="Скопировать ссылку" class="cozy-tap min-w-[38px] min-h-[38px] inline-flex items-center justify-center rounded-xl text-[#8AA093] hover:text-[#FAF6EE] hover:bg-white/[0.08] cursor-pointer shrink-0">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
           </button>
         </div>
@@ -396,8 +396,8 @@ Object.assign(window.app, {
       const chips = ['ALL', ...new Set(this.state.quizzes.map(q => q.badge).filter(Boolean))];
       tagsContainer.innerHTML = chips.map(tag => {
         const active = this.state.homeTagFilter === tag;
-        const label = tag === 'ALL' ? 'Все темы' : this.escapeHtml(tag);
-        return `<button type="button" onclick="app.setHomeTagFilter('${this.escapeHtml(tag)}')" class="cozy-tap min-h-[38px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${active ? 'bg-[#E6B85C] text-[#131C18]' : 'bg-white/[0.05] hover:bg-white/[0.09] text-[#B5C4BC] hover:text-[#F4F1EA]'}">${label}</button>`;
+        const label = tag === 'ALL' ? '🎄 Все темы' : this.escapeHtml(tag);
+        return `<button type="button" onclick="app.setHomeTagFilter('${this.escapeHtml(tag)}')" class="cozy-tap min-h-[38px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${active ? 'bg-[#F0BC52] text-[#18130B]' : 'bg-white/[0.06] hover:bg-white/[0.11] text-[#C4D2C9] hover:text-[#FAF6EE]'}">${label}</button>`;
       }).join('');
     }
 
@@ -500,17 +500,17 @@ Object.assign(window.app, {
       const hasTimer = typeof entry.durationSec === 'number' && Number.isFinite(entry.durationSec);
       const hasPoints = typeof entry.points === 'number' && Number.isFinite(entry.points) && entry.points > 0;
       return `
-        <div class="flex items-center justify-between gap-2.5 px-3.5 sm:px-4 py-3 rounded-xl ${isMe ? 'bg-[#E6B85C]/12' : 'bg-[#0F1B17]'}">
+        <div class="flex items-center justify-between gap-2.5 px-3.5 sm:px-4 py-3 rounded-xl ${isMe ? 'bg-[#F0BC52]/14 border border-[#F0BC52]/35' : 'bg-[#0E1E17]'}">
           <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <span class="text-base font-medium w-7 text-center shrink-0 tabular-nums">${this.getPositionBadge(entry.position)}</span>
             <div class="min-w-0 flex-1">
-              <span class="block font-medium text-sm sm:text-base truncate ${isMe ? 'text-[#F0C671]' : 'text-[#F4F1EA]'}">${this.escapeHtml(entry.name)}${isMe ? ' (Вы)' : ''}</span>
-              <span class="block text-xs text-[#82968C]">${this.escapeHtml(entry.date || 'Недавно')}</span>
+              <span class="block font-medium text-sm sm:text-base truncate ${isMe ? 'text-[#F7CB6E]' : 'text-[#FAF6EE]'}">${this.escapeHtml(entry.name)}${isMe ? ' (Вы)' : ''}</span>
+              <span class="block text-xs text-[#8AA093]">${this.escapeHtml(entry.date || 'Недавно')}</span>
             </div>
           </div>
           <div class="text-right shrink-0 flex items-center gap-3 justify-end tabular-nums text-xs sm:text-sm">
-            ${hasPoints ? `<span class="font-mono font-medium text-[#E6B85C] whitespace-nowrap">${Math.round(entry.points)}</span>` : ''}
-            ${hasTimer ? `<span class="font-mono text-[#8EC5EC] whitespace-nowrap">${entry.durationSec.toFixed(1)}с</span>` : ''}
+            ${hasPoints ? `<span class="font-mono font-medium text-[#F7CB6E] whitespace-nowrap">⭐ ${Math.round(entry.points)}</span>` : ''}
+            ${hasTimer ? `<span class="font-mono text-[#8EC5EC] whitespace-nowrap">⚡ ${entry.durationSec.toFixed(1)}с</span>` : ''}
             <span class="font-medium text-emerald-300 whitespace-nowrap">${Number(entry.score)}/${Number(entry.total)}</span>
           </div>
         </div>
@@ -523,12 +523,12 @@ Object.assign(window.app, {
     const pointsEl = document.getElementById('quiz-points-live');
     const streakEl = document.getElementById('quiz-streak-live');
     if (pointsEl) {
-      pointsEl.textContent = `${rs ? rs.totalPoints : 0} очков`;
+      pointsEl.textContent = `⭐ ${rs ? rs.totalPoints : 0}`;
     }
     if (streakEl) {
       const streak = rs ? rs.currentStreak : 0;
       if (streak >= 2) {
-        streakEl.textContent = `Серия ×${streak}`;
+        streakEl.textContent = `🔥 ×${streak}`;
         streakEl.classList.remove('hidden');
       } else {
         streakEl.classList.add('hidden');

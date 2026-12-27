@@ -265,11 +265,10 @@ Object.assign(window.app, {
     }
 
     if (!inviteBtn) return;
-    const ticketIcon = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4V9z"/><path d="M13 7v10" stroke-dasharray="2 2"/></svg>';
     if (unusedSess) {
-      inviteBtn.innerHTML = `${ticketIcon}<span class="sm:hidden">Свой</span><span class="hidden sm:inline">Создать квиз</span>`;
+      inviteBtn.innerHTML = '<span class="sm:hidden">🎄 Свой</span><span class="hidden sm:inline">🎄 Создать квиз</span>';
     } else {
-      inviteBtn.innerHTML = `${ticketIcon}<span class="sm:hidden">Код</span><span class="hidden sm:inline">Ввести код</span>`;
+      inviteBtn.innerHTML = '<span class="sm:hidden">🎟️ Код</span><span class="hidden sm:inline">🎟️ Ввести код</span>';
     }
   },
 

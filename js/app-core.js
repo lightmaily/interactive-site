@@ -279,7 +279,22 @@ window.app = {
   },
 
   createParticles() {
-    return;
+    const container = document.getElementById('particles-container');
+    if (!container) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const symbols = ['❄️', '·'];
+    const count = window.innerWidth < 640 ? 8 : 14;
+
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'particle';
+      el.textContent = symbols[i % 2 === 0 ? 0 : 1];
+      el.style.left = `${Math.random() * 92 + 4}%`;
+      el.style.fontSize = `${Math.random() * 8 + 11}px`;
+      el.style.animationDuration = `${Math.random() * 10 + 14}s`;
+      el.style.animationDelay = `${Math.random() * 10}s`;
+      container.appendChild(el);
+    }
   },
 
   loadData() {
@@ -481,10 +496,10 @@ window.app = {
   },
 
   updateNavActiveState(viewId) {
-    const activeAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#E6B85C]/15 text-[#F0C671] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
-    const idleAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-transparent text-[#B5C4BC] hover:text-[#F4F1EA] hover:bg-white/[0.05] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
-    const activeSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#6CA9D6]/20 text-[#B8DCF5] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
-    const idleSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#6CA9D6]/10 text-[#8EC5EC] hover:bg-[#6CA9D6]/18 font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
+    const activeAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3.5 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#F0BC52]/18 border border-[#F0BC52]/35 text-[#F7CB6E] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
+    const idleAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3.5 lg:py-1.5 rounded-2xl lg:rounded-full bg-transparent border border-transparent text-[#C4D2C9] hover:text-[#FAF6EE] hover:bg-white/[0.06] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
+    const activeSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3.5 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#6CA9D6]/22 border border-[#6CA9D6]/40 text-[#B8DCF5] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
+    const idleSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3.5 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#6CA9D6]/12 border border-[#6CA9D6]/25 text-[#8EC5EC] hover:bg-[#6CA9D6]/20 font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
 
     const homeBtn = document.getElementById('nav-home-btn');
     const quizzesBtn = document.getElementById('nav-quizzes-btn');
@@ -716,7 +731,7 @@ window.app = {
     if (isRealGift) {
       btn.className = 'gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-xl bg-[#6CA9D6]/18 border border-[#6CA9D6]/55 text-left cursor-pointer';
     } else {
-      btn.className = 'gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#E6B85C]/15 border border-[#E6B85C]/45 text-[#F4F1EA] text-xs sm:text-sm font-medium text-center cursor-pointer';
+      btn.className = 'gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#F0BC52]/18 border border-[#F0BC52]/50 text-[#FAF6EE] text-xs sm:text-sm font-medium text-center cursor-pointer';
     }
     document.getElementById('selected-gift').value = btn.dataset.gift;
     const typeInput = document.getElementById('selected-gift-type');
@@ -783,9 +798,9 @@ window.app = {
     document.querySelectorAll('.rating-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.rating-btn').forEach(b => {
-          b.className = 'rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#0F1B17] border border-white/[0.10] hover:border-white/[0.2] text-[#B5C4BC] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer';
+          b.className = 'rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#0E1E17] border border-white/[0.10] hover:border-white/[0.2] text-[#C4D2C9] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer';
         });
-        btn.className = 'rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#E6B85C]/15 border border-[#E6B85C]/45 text-[#E6B85C] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer';
+        btn.className = 'rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#F0BC52]/18 border border-[#F0BC52]/50 text-[#F7CB6E] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer';
         document.getElementById('selected-rating').value = btn.dataset.rating;
         this.triggerHaptic('selection');
       });
