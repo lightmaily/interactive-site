@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Уютные интерактивы</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23291810'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E%F0%9F%8D%82%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230D1714'/%3E%3Cpath d='M32 12L18 32h9l-7 13h24l-7-13h9L32 12z' fill='%23E6B85C'/%3E%3Crect x='29' y='45' width='6' height='7' rx='1' fill='%2382968C'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -12,16 +12,16 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/style.css" />
 </head>
-<body class="min-h-screen text-amber-50 selection:bg-amber-400/30">
+<body class="min-h-screen text-[#F4F1EA] selection:bg-[#E6B85C]/25">
   <div id="particles-container" class="pointer-events-none fixed inset-0 overflow-hidden z-0"></div>
 
   <div
     id="toast"
     role="status"
     aria-live="polite"
-    class="fixed top-3 left-3 right-3 sm:left-auto sm:top-5 sm:right-5 sm:max-w-sm z-50 flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-[#1a120e]/95 backdrop-blur-xl border border-amber-300/25 text-amber-50 text-xs sm:text-sm shadow-2xl transition-all duration-300 -translate-y-4 opacity-0 pointer-events-none"
+    class="fixed top-3 left-3 right-3 sm:left-auto sm:top-5 sm:right-5 sm:max-w-sm z-50 flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#182924] border border-[#E6B85C]/25 text-[#F4F1EA] text-xs sm:text-sm shadow-xl transition-all duration-300 -translate-y-4 opacity-0 pointer-events-none"
   >
-    <span id="toast-icon" class="text-base shrink-0">✨</span>
+    <span id="toast-icon" class="hidden text-base shrink-0"></span>
     <span id="toast-message" class="min-w-0 break-words font-medium leading-snug"></span>
   </div>
 
@@ -76,12 +76,12 @@
     <div class="mobile-sheet-card cozy-card-hero rounded-t-3xl sm:rounded-3xl p-5 sm:p-7 w-full max-w-md space-y-4">
       <div class="w-10 h-1 rounded-full bg-amber-100/20 mx-auto sm:hidden" aria-hidden="true"></div>
       <div class="flex items-center justify-between gap-2">
-        <h2 class="font-serif text-xl font-bold text-amber-100">🎟️ Вход по инвайт-коду</h2>
+        <h2 class="font-serif text-xl font-bold text-[#F4F1EA]">Вход по инвайт-коду</h2>
         <button
           type="button"
           onclick="app.closeInviteModal()"
           aria-label="Закрыть"
-          class="cozy-tap min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-2xl text-amber-100/65 hover:text-amber-100 hover:bg-amber-200/10 text-lg cursor-pointer"
+          class="cozy-tap min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-2xl text-[#B5C4BC] hover:text-[#F4F1EA] hover:bg-white/[0.06] text-lg cursor-pointer"
         >
           ✕
         </button>
@@ -131,12 +131,12 @@
     class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-md flex items-stretch sm:items-center justify-center p-0 sm:p-4"
   >
     <div class="cozy-card flex flex-col w-full h-[100dvh] sm:h-auto sm:max-h-[90vh] sm:max-w-3xl rounded-none sm:rounded-3xl overflow-hidden">
-      <div class="shrink-0 flex items-center justify-between gap-3 px-4 py-3.5 sm:px-7 sm:py-5 border-b border-amber-200/10 bg-[#17100d]/95">
+      <div class="shrink-0 flex items-center justify-between gap-3 px-4 py-3.5 sm:px-7 sm:py-5 border-b border-white/[0.10] bg-[#14221E]">
         <div class="min-w-0">
-          <span id="creator-mode-badge" class="cozy-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold">
-            🎟️ Инвайт-режим
+          <span id="creator-mode-badge" class="cozy-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium">
+            Инвайт-режим
           </span>
-          <h2 id="creator-modal-title" class="font-serif text-lg sm:text-2xl font-bold text-amber-50 mt-1.5 truncate">
+          <h2 id="creator-modal-title" class="font-serif text-lg sm:text-2xl font-bold text-[#F4F1EA] mt-1.5 truncate">
             Создать свой интерактив
           </h2>
         </div>
@@ -152,13 +152,13 @@
       <form id="owner-quiz-form" class="flex-1 min-h-0 flex flex-col">
         <div id="creator-modal-body" class="modal-sheet-body flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 py-4 sm:px-7 sm:py-5 space-y-4">
           <div id="creator-draft-banner" class="hidden flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-emerald-500/12 border border-emerald-400/30 text-xs text-emerald-100">
-            <span id="creator-draft-banner-text" class="min-w-0">💾 Черновик автоматически сохраняется</span>
+            <span id="creator-draft-banner-text" class="min-w-0">Черновик автоматически сохраняется</span>
             <button
               type="button"
               onclick="app.discardActiveCreatorDraft()"
-              class="cozy-tap px-2.5 py-1 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 font-semibold cursor-pointer shrink-0"
+              class="cozy-tap px-2.5 py-1 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 font-medium cursor-pointer shrink-0"
             >
-              🗑️ Сбросить черновик
+              Сбросить черновик
             </button>
           </div>
           <div id="creator-templates-bar" class="cozy-surface-inset p-3.5 rounded-2xl space-y-2">
@@ -462,33 +462,37 @@
           id="nav-home-btn"
           type="button"
           onclick="app.showHome()"
-          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-amber-400/12 hover:bg-amber-400/20 border border-amber-300/15 text-amber-200 font-semibold cursor-pointer whitespace-nowrap truncate"
+          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#E6B85C]/15 text-[#F0C671] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate"
         >
-          🏠 Главная
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+          <span>Главная</span>
         </button>
         <button
           id="nav-quizzes-btn"
           type="button"
           onclick="app.goToQuizzes()"
-          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-white/[0.03] lg:bg-transparent border border-transparent text-amber-100/80 hover:text-amber-100 hover:bg-white/[0.06] font-medium cursor-pointer whitespace-nowrap truncate"
+          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-transparent text-[#B5C4BC] hover:text-[#F4F1EA] hover:bg-white/[0.05] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate"
         >
-          🍂 Квизы
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Квизы</span>
         </button>
         <button
           id="nav-my-quizzes-btn"
           type="button"
           onclick="app.showMyQuizzes()"
-          class="hidden cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-sky-400/10 hover:bg-sky-400/18 border border-sky-300/20 text-sky-200 font-semibold cursor-pointer whitespace-nowrap truncate"
+          class="hidden cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#6CA9D6]/12 text-[#8EC5EC] hover:bg-[#6CA9D6]/20 font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate"
         >
-          <span class="sm:hidden">🗂️ Мои</span><span class="hidden sm:inline">🗂️ Мои квизы</span>
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+          <span class="sm:hidden">Мои</span><span class="hidden sm:inline">Мои квизы</span>
         </button>
         <button
           id="nav-invite-action-btn"
           type="button"
           onclick="app.handleInviteNavClick()"
-          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-emerald-400/10 hover:bg-emerald-400/18 border border-emerald-300/18 text-emerald-300 font-semibold cursor-pointer whitespace-nowrap truncate"
+          class="cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-white/[0.04] hover:bg-white/[0.08] text-[#B5C4BC] hover:text-[#F4F1EA] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate"
         >
-          <span class="sm:hidden">🎟️ Код</span><span class="hidden sm:inline">🎟️ Ввести код</span>
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4V9z"/><path d="M13 7v10" stroke-dasharray="2 2"/></svg>
+          <span class="sm:hidden">Код</span><span class="hidden sm:inline">Ввести код</span>
         </button>
       </div>
       <div class="site-nav-social hidden lg:flex items-center gap-1.5 text-xs shrink-0">
@@ -498,9 +502,9 @@
           rel="noopener noreferrer"
           title="Telegram @im_iakovan"
           aria-label="Telegram @im_iakovan"
-          class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-amber-200/10 text-amber-100/85 hover:text-amber-100 transition"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.09] text-[#B5C4BC] hover:text-[#F4F1EA] transition"
         >
-          <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
           </svg>
         </a>
@@ -510,9 +514,9 @@
           rel="noopener noreferrer"
           title="Instagram @im_iakovan"
           aria-label="Instagram @im_iakovan"
-          class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-amber-200/10 text-amber-100/85 hover:text-amber-100 transition"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.09] text-[#B5C4BC] hover:text-[#F4F1EA] transition"
         >
-          <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
             <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
             <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
@@ -524,9 +528,9 @@
           rel="noopener noreferrer"
           title="Telegram-канал t.me/iakov_ann"
           aria-label="Telegram-канал t.me/iakov_ann"
-          class="cozy-btn inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap"
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] text-[#F4F1EA] font-medium transition whitespace-nowrap"
         >
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 11a9 9 0 0 1 9 9"></path>
             <path d="M4 4a16 16 0 0 1 16 16"></path>
             <circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"></circle>
@@ -536,26 +540,29 @@
       </div>
     </nav>
 
-    <!-- Minimal Warm Header -->
-    <header class="site-header flex items-center justify-between gap-3 sm:gap-4 pb-3.5 sm:pb-6 mb-4 sm:mb-7 border-b border-amber-200/10">
+    <!-- Minimal New Year's Header -->
+    <header class="site-header flex items-center justify-between gap-3 sm:gap-4 pb-3.5 sm:pb-6 mb-4 sm:mb-7 border-b border-white/[0.10]">
       <div class="flex items-center gap-3 min-w-0 flex-1">
         <button
           type="button"
           onclick="app.showHome()"
           title="На главную"
-          class="site-header-logo cozy-tap w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-400/20 via-amber-500/10 to-transparent border border-amber-300/25 shadow-lg shadow-amber-950/30 flex items-center justify-center text-2xl cursor-pointer select-none shrink-0"
+          aria-label="На главную"
+          class="site-header-logo cozy-tap w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#14221E] border border-white/[0.10] text-[#E6B85C] flex items-center justify-center cursor-pointer select-none shrink-0"
         >
-          🍂
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3L6 11h4l-5 7h14l-5-7h4L12 3z"/>
+            <path d="M12 18v3"/>
+          </svg>
         </button>
         <div class="min-w-0">
           <button
             type="button"
             onclick="app.showHome()"
-            class="site-header-title block max-w-full truncate text-left font-serif text-lg sm:text-[1.75rem] leading-tight font-bold text-amber-50 hover:text-amber-200 transition cursor-pointer"
+            class="site-header-title block max-w-full truncate text-left font-serif text-lg sm:text-2xl leading-tight font-bold text-[#F4F1EA] hover:text-[#E6B85C] transition cursor-pointer"
           >
             Уютные интерактивы
           </button>
-          <p class="hidden sm:block text-xs text-amber-100/55 mt-0.5 tracking-wide">Тёплые квизы, гирлянды и таблица лидеров</p>
         </div>
       </div>
 
@@ -566,9 +573,9 @@
           onclick="app.toggleCozyMusic()"
           title="Включить фоновую музыку"
           aria-label="Переключить фоновую музыку"
-          class="cozy-tap cozy-btn-soft min-w-[42px] min-h-[42px] inline-flex items-center justify-center rounded-full text-sm cursor-pointer shrink-0 opacity-60"
+          class="cozy-tap cozy-btn-soft min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-full text-[#B5C4BC] cursor-pointer shrink-0 opacity-70"
         >
-          🔕
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M3 3l18 18"/></svg>
         </button>
         <button
           id="header-sound-btn"
@@ -576,9 +583,9 @@
           onclick="app.toggleCozySound()"
           title="Звуковые эффекты: вкл"
           aria-label="Переключить звук"
-          class="cozy-tap cozy-btn-soft min-w-[42px] min-h-[42px] inline-flex items-center justify-center rounded-full text-sm cursor-pointer shrink-0"
+          class="cozy-tap cozy-btn-soft min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-full text-[#F4F1EA] cursor-pointer shrink-0"
         >
-          🔊
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
         <a
           id="header-admin-btn"
@@ -586,99 +593,94 @@
           onclick="return app.openAdminOverlay(event)"
           title="Админ-панель"
           aria-label="Админ-панель"
-          class="hidden cozy-tap min-w-[44px] min-h-[44px] sm:min-w-[42px] sm:min-h-[42px] inline-flex items-center justify-center rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/35 text-amber-200 text-base cursor-pointer shrink-0"
+          class="hidden cozy-tap cozy-btn-soft min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-full text-[#E6B85C] cursor-pointer shrink-0"
         >
-          ⚙️
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </a>
         <button
           type="button"
           onclick="app.openNameModal()"
-          class="site-header-player cozy-tap cozy-btn-soft inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[42px] px-3.5 py-2 rounded-full text-xs sm:text-sm text-amber-100 cursor-pointer shrink-0 max-w-[44vw] sm:max-w-none"
+          class="site-header-player cozy-tap cozy-btn-soft inline-flex items-center gap-1.5 min-h-[42px] sm:min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm text-[#F4F1EA] cursor-pointer shrink-0 max-w-[44vw] sm:max-w-none"
         >
-          <span class="w-2 h-2 rounded-full bg-amber-400/90 shrink-0" aria-hidden="true"></span>
-          <span class="hidden sm:inline text-amber-100/60">Игрок:</span>
-          <strong id="current-user-display" class="text-amber-200 font-semibold truncate">Гость</strong>
-          <span class="text-amber-200/70 text-xs shrink-0">✏️</span>
+          <span class="hidden sm:inline text-[#82968C]">Игрок:</span>
+          <strong id="current-user-display" class="text-[#F4F1EA] font-medium truncate">Гость</strong>
+          <svg class="w-3.5 h-3.5 text-[#82968C] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
         </button>
       </div>
     </header>
 
     <!-- HOME VIEW (/) -->
-    <section id="view-home" class="space-y-5 sm:space-y-6">
-      <div class="cozy-card-hero rounded-3xl p-5 sm:p-8 space-y-5">
+    <section id="view-home" class="space-y-6 sm:space-y-8">
+      <div class="cozy-card-hero rounded-2xl p-6 sm:p-9 space-y-5">
         <div class="space-y-2.5">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/12 border border-amber-300/20 text-xs font-semibold text-amber-200">
-            <span>✨ Уютные квизы и праздничная гирлянда</span>
-          </div>
-          <h1 class="font-serif text-2xl sm:text-4xl font-bold text-amber-50 leading-tight">
-            Зажги гирлянду и проверь себя в тёплых интерактивах
+          <h1 class="font-serif text-2xl sm:text-4xl font-bold text-[#F4F1EA] leading-tight">
+            Новогодние квизы и гирлянда
           </h1>
-          <p class="text-xs sm:text-base text-amber-100/70 max-w-2xl leading-relaxed">
-            Проходи авторские квизы в спокойном темпе или на скорость, соревнуйся в таблице лидеров, делись открыткой с результатом и отправляй подарки авторам.
+          <p class="text-sm sm:text-base text-[#B5C4BC] leading-relaxed">
+            Проходите квизы, зажигайте огни на гирлянде и соревнуйтесь в таблице лидеров.
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+        <div class="flex flex-wrap items-center gap-3 pt-1">
           <button
             type="button"
             onclick="app.goToQuizzes()"
-            class="cozy-btn min-h-[50px] px-6 py-3 rounded-2xl text-sm font-extrabold cursor-pointer"
+            class="cozy-btn min-h-[46px] px-6 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
           >
-            🍂 Открыть все квизы →
+            Открыть квизы
           </button>
           <button
             type="button"
             onclick="app.handleInviteNavClick()"
-            class="cozy-tap cozy-btn-soft min-h-[50px] px-5 py-3 rounded-2xl text-sm font-semibold text-emerald-200 cursor-pointer"
+            class="cozy-tap cozy-btn-soft min-h-[46px] px-5 py-2.5 rounded-xl text-sm font-medium cursor-pointer"
           >
-            🎟️ Создать свой по коду
+            Ввести инвайт-код
           </button>
         </div>
       </div>
 
-      <div class="space-y-3.5">
-        <div class="flex items-center justify-between gap-2 px-1">
-          <h2 class="font-serif text-lg sm:text-xl font-bold text-amber-50">✨ Свежие интерактивы</h2>
+      <div class="space-y-4">
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <h2 class="font-serif text-lg sm:text-xl font-bold text-[#F4F1EA]">Свежие квизы</h2>
           <button
             type="button"
             onclick="app.goToQuizzes()"
-            class="cozy-tap text-xs sm:text-sm font-semibold text-amber-300 hover:text-amber-200 cursor-pointer"
+            class="cozy-tap text-xs sm:text-sm font-medium text-[#E6B85C] hover:text-[#F0C671] cursor-pointer"
           >
-            Все квизы (<span id="home-quizzes-total">0</span>) →
+            Все квизы (<span id="home-quizzes-total" class="tabular-nums">0</span>) →
           </button>
         </div>
         <div id="home-featured-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5"></div>
       </div>
 
-      <!-- Understated Mobile/Tablet Author Card (when top social bar is hidden) -->
-      <footer class="lg:hidden cozy-card rounded-3xl p-4 space-y-3">
-        <div class="text-xs font-semibold text-amber-100/60 tracking-wide">✨ Автор и уютный канал</div>
+      <footer class="lg:hidden cozy-card rounded-2xl p-4 space-y-3">
+        <div class="text-xs font-medium text-[#82968C]">Автор и канал</div>
         <div class="grid grid-cols-3 gap-2 text-xs">
           <a
             href="https://t.me/im_iakovan"
             target="_blank"
             rel="noopener noreferrer"
-            class="cozy-tap cozy-btn-soft min-h-[46px] inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-2xl font-semibold"
+            class="cozy-tap cozy-btn-soft min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl font-medium"
           >
-            <span>✈️</span>
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
             <span>Telegram</span>
           </a>
           <a
             href="https://instagram.com/im_iakovan"
             target="_blank"
             rel="noopener noreferrer"
-            class="cozy-tap cozy-btn-soft min-h-[46px] inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-2xl font-semibold"
+            class="cozy-tap cozy-btn-soft min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl font-medium"
           >
-            <span>📷</span>
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
             <span>Insta</span>
           </a>
           <a
             href="https://t.me/iakov_ann"
             target="_blank"
             rel="noopener noreferrer"
-            class="cozy-btn min-h-[46px] inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-2xl font-bold"
+            class="cozy-tap cozy-btn-soft min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl font-medium"
           >
-            <span>📻</span>
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"></circle></svg>
             <span>Канал</span>
           </a>
         </div>
@@ -686,42 +688,37 @@
     </section>
 
     <!-- QUIZZES CATALOG VIEW (/quizzes) -->
-    <section id="view-quizzes" class="hidden space-y-4 sm:space-y-6">
+    <section id="view-quizzes" class="hidden space-y-5 sm:space-y-6">
       <div class="flex items-center justify-between gap-2.5">
-        <div class="min-w-0">
-          <h2 class="font-serif text-xl sm:text-2xl font-bold text-amber-50 truncate">
-            <span class="sm:hidden">Все интерактивы</span><span class="hidden sm:inline">Доступные интерактивы</span>
-          </h2>
-        </div>
+        <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#F4F1EA] truncate">Все квизы</h2>
         <button
           type="button"
           onclick="app.refreshQuizzesCatalog()"
           aria-label="Обновить список"
-          class="cozy-tap cozy-btn-soft min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer shrink-0"
+          class="cozy-tap cozy-btn-soft min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer shrink-0"
         >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
           <span>Обновить</span>
-          <span class="text-amber-300">↻</span>
         </button>
       </div>
 
-      <!-- Minimal Search & Topic Pills -->
-      <div class="cozy-card rounded-3xl p-3 sm:p-4 space-y-3">
+      <div class="cozy-card rounded-2xl p-3 sm:p-4 space-y-3">
         <div class="flex items-center gap-2">
           <div class="relative flex-1 min-w-0">
-            <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-200/45 text-sm" aria-hidden="true">🔍</span>
+            <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#82968C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
             <input
               id="home-search-input"
               type="search"
               enterkeyhint="search"
               placeholder="Поиск по названию или автору..."
               oninput="app.setHomeSearch(this.value)"
-              class="cozy-input w-full min-h-[48px] pl-10 pr-3.5 py-2.5 rounded-2xl text-base sm:text-sm"
+              class="cozy-input w-full min-h-[44px] pl-10 pr-3.5 py-2 rounded-xl text-base sm:text-sm"
             />
           </div>
           <button
             type="button"
             onclick="app.resetHomeFilters()"
-            class="cozy-tap cozy-btn-soft min-h-[48px] px-4 py-2.5 rounded-2xl text-xs font-semibold cursor-pointer shrink-0"
+            class="cozy-tap cozy-btn-soft min-h-[44px] px-4 py-2 rounded-xl text-xs font-medium cursor-pointer shrink-0"
           >
             Сбросить
           </button>
@@ -733,114 +730,118 @@
     </section>
 
     <!-- LOBBY VIEW -->
-    <section id="view-lobby" class="hidden space-y-4 sm:space-y-6">
+    <section id="view-lobby" class="hidden space-y-5 sm:space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onclick="app.showHome()"
-          class="cozy-tap cozy-btn-soft inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full text-xs sm:text-sm font-semibold cursor-pointer"
+          class="cozy-tap cozy-btn-soft inline-flex items-center gap-2 min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium cursor-pointer"
         >
-          <span class="sm:hidden">← Все квизы</span>
-          <span class="hidden sm:inline">← Вернуться ко всем интерактивам</span>
+          <span>← Все квизы</span>
         </button>
 
         <button
           id="lobby-edit-owner-btn"
           type="button"
           onclick="app.openEditOwnedQuiz()"
-          class="cozy-tap hidden inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-emerald-400/15 hover:bg-emerald-400/25 border border-emerald-300/35 text-xs sm:text-sm text-emerald-300 font-semibold cursor-pointer"
+          class="cozy-tap hidden inline-flex items-center gap-1.5 min-h-[40px] px-4 py-1.5 rounded-full bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-400/30 text-xs sm:text-sm text-emerald-200 font-medium cursor-pointer"
         >
-          <span>✏️ Редактировать</span>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span>Редактировать</span>
         </button>
       </div>
 
-      <div class="cozy-card-hero rounded-3xl p-5 sm:p-8 space-y-5">
+      <div class="cozy-card-hero rounded-2xl p-5 sm:p-8 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span id="lobby-badge" class="cozy-badge px-3 py-1 rounded-full text-xs font-semibold"></span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span id="lobby-timer-badge" class="hidden px-2.5 py-1 rounded-full bg-amber-400/12 border border-amber-300/25 text-xs font-semibold text-amber-200"></span>
-            <span id="lobby-questions-count" class="px-2.5 py-1 rounded-full bg-white/[0.04] border border-amber-200/10 text-xs font-medium text-amber-100/70"></span>
+          <span id="lobby-badge" class="cozy-badge px-2.5 py-1 rounded-full text-xs font-medium"></span>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-[#B5C4BC] tabular-nums">
+            <span id="lobby-timer-badge" class="hidden font-medium text-[#E6B85C]"></span>
+            <span id="lobby-questions-count" class="font-medium"></span>
           </div>
         </div>
 
-        <div class="space-y-2.5">
-          <h2 id="lobby-title" class="font-serif text-2xl sm:text-3xl leading-snug font-bold text-amber-50"></h2>
-          <div id="lobby-desc" class="text-sm text-amber-100/75 leading-relaxed"></div>
+        <div class="space-y-2">
+          <h2 id="lobby-title" class="font-serif text-2xl sm:text-3xl leading-snug font-bold text-[#F4F1EA]"></h2>
+          <div id="lobby-desc" class="text-sm text-[#B5C4BC] leading-relaxed"></div>
         </div>
 
         <div class="pt-1 space-y-2.5">
-          <span class="block text-xs font-semibold uppercase tracking-wider text-amber-100/50">Режим прохождения</span>
+          <span class="block text-xs font-medium text-[#82968C]">Режим прохождения</span>
           <div class="grid grid-cols-2 gap-2.5 max-w-xl">
             <button
               id="mode-btn-relaxed"
               type="button"
               onclick="app.setPlayMode('relaxed')"
-              class="cozy-tap min-h-[76px] p-3.5 rounded-2xl bg-amber-400/14 border border-amber-300/40 text-left cursor-pointer"
+              class="cozy-tap min-h-[72px] p-3.5 rounded-xl bg-[#E6B85C]/12 border border-[#E6B85C]/45 text-left cursor-pointer"
             >
-              <div class="text-sm font-bold text-amber-200">☕ Без спешки</div>
-              <div class="text-[11px] leading-snug text-amber-100/65 mt-1">Уютный темп без таймера</div>
+              <div class="flex items-center gap-1.5 text-sm font-semibold text-[#F4F1EA]">
+                <svg class="w-4 h-4 text-[#E6B85C] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><path d="M6 2v3M10 2v3M14 2v3"/></svg>
+                <span>Без спешки</span>
+              </div>
+              <div class="text-xs leading-snug text-[#B5C4BC] mt-1">Спокойный темп без таймера</div>
             </button>
             <button
               id="mode-btn-speed"
               type="button"
               onclick="app.setPlayMode('speed')"
-              class="cozy-tap min-h-[76px] p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.07] hover:border-amber-200/20 text-left cursor-pointer"
+              class="cozy-tap min-h-[72px] p-3.5 rounded-xl bg-[#0F1B17] border border-white/[0.10] hover:border-white/[0.18] text-left cursor-pointer"
             >
-              <div class="text-sm font-bold text-sky-300">⚡ На скорость</div>
-              <div class="text-[11px] leading-snug text-amber-100/65 mt-1">Время идёт в рейтинг</div>
+              <div class="flex items-center gap-1.5 text-sm font-semibold text-[#F4F1EA]">
+                <svg class="w-4 h-4 text-[#6CA9D6] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+                <span>На скорость</span>
+              </div>
+              <div class="text-xs leading-snug text-[#B5C4BC] mt-1">Время идёт в рейтинг</div>
             </button>
           </div>
         </div>
 
-        <div id="lobby-challenge-banner" class="hidden px-4 py-3 rounded-2xl bg-orange-500/15 border border-orange-400/35 text-xs sm:text-sm text-orange-100 font-medium leading-relaxed"></div>
+        <div id="lobby-challenge-banner" class="hidden px-4 py-3 rounded-xl bg-[#E6B85C]/12 border border-[#E6B85C]/30 text-xs sm:text-sm text-[#F4F1EA] font-medium leading-relaxed"></div>
 
         <div class="pt-2 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
           <button
             type="button"
             onclick="app.startQuiz()"
-            class="cozy-btn w-full sm:w-auto min-h-[54px] font-extrabold px-7 py-3.5 rounded-2xl text-base sm:text-sm tracking-tight cursor-pointer"
+            class="cozy-btn w-full sm:w-auto min-h-[48px] font-semibold px-7 py-2.5 rounded-xl text-sm cursor-pointer"
           >
-            Начать путешествие →
+            Начать квиз
           </button>
           <div class="grid grid-cols-2 sm:flex sm:items-center gap-2.5">
             <button
               type="button"
               onclick="app.shareQuizTelegram()"
-              class="cozy-tap inline-flex items-center justify-center gap-1.5 min-h-[48px] px-4 py-2.5 rounded-2xl bg-sky-400/12 hover:bg-sky-400/20 border border-sky-300/25 text-xs sm:text-sm text-sky-200 font-semibold cursor-pointer"
+              class="cozy-tap cozy-btn-soft inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer"
             >
+              <svg class="w-4 h-4 text-[#6CA9D6]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
               <span>Поделиться</span>
-              <span>✈️</span>
             </button>
             <button
               type="button"
               onclick="app.copyQuizLink()"
-              class="cozy-tap cozy-btn-soft inline-flex items-center justify-center gap-1.5 min-h-[48px] px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold cursor-pointer"
+              class="cozy-tap cozy-btn-soft inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer"
             >
+              <svg class="w-4 h-4 text-[#B5C4BC]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               <span>Ссылка</span>
-              <span>🔗</span>
             </button>
           </div>
         </div>
       </div>
 
-      <div class="cozy-card rounded-3xl p-4 sm:p-6 space-y-3.5">
-        <h3 class="font-serif text-lg sm:text-xl font-bold text-amber-100">🏆 Таблица лидеров</h3>
+      <div class="cozy-card rounded-2xl p-4 sm:p-6 space-y-3.5">
+        <h3 class="font-serif text-lg sm:text-xl font-bold text-[#F4F1EA]">Таблица лидеров</h3>
         <div id="lobby-leaderboard" class="space-y-2"></div>
       </div>
     </section>
 
     <!-- ACTIVE QUIZ VIEW -->
-    <section id="view-quiz" class="hidden space-y-3 sm:space-y-5">
-      <div class="garland-card cozy-card rounded-3xl px-3.5 py-2.5 sm:px-5 sm:py-4 space-y-2 sm:space-y-2.5">
+    <section id="view-quiz" class="hidden space-y-4 sm:space-y-5">
+      <div class="garland-card cozy-card rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <h3 class="font-serif text-sm sm:text-base font-bold text-amber-100 whitespace-nowrap">
-              ✨ <span class="sm:hidden">Гирлянда</span><span class="hidden sm:inline">Праздничная гирлянда</span>
-            </h3>
+          <div class="flex items-center gap-2.5 min-w-0">
+            <h3 class="font-serif text-sm sm:text-base font-bold text-[#F4F1EA] whitespace-nowrap">Гирлянда</h3>
             <span
               id="garland-counter"
               aria-live="polite"
-              class="cozy-badge px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap"
+              class="cozy-badge px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap tabular-nums"
             >
               Зажжено: 0 из 10
             </span>
@@ -848,10 +849,9 @@
           <button
             type="button"
             onclick="app.showHome()"
-            class="cozy-tap min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-full text-xs font-semibold text-amber-100/70 hover:text-amber-100 hover:bg-white/[0.06] cursor-pointer whitespace-nowrap shrink-0"
+            class="cozy-tap min-h-[36px] px-3 py-1 rounded-full text-xs font-medium text-[#B5C4BC] hover:text-[#F4F1EA] hover:bg-white/[0.06] cursor-pointer whitespace-nowrap shrink-0"
           >
-            <span class="sm:hidden">✕ Выйти</span>
-            <span class="hidden sm:inline">Выйти на главную</span>
+            Выйти
           </button>
         </div>
 
@@ -863,30 +863,30 @@
         ></div>
       </div>
 
-      <div class="quiz-question-card cozy-card-hero rounded-3xl p-4 sm:p-7 space-y-3.5 sm:space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span id="quiz-progress-text" class="px-3 py-1 rounded-full bg-white/[0.05] border border-amber-200/12 font-semibold text-amber-200 whitespace-nowrap"></span>
-            <span id="quiz-streak-live" class="hidden px-2.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/35 text-orange-200 font-bold whitespace-nowrap">🔥 ×2</span>
+      <div class="quiz-question-card cozy-card-hero rounded-2xl p-4 sm:p-7 space-y-4 sm:space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm tabular-nums">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="quiz-progress-text" class="px-2.5 py-1 rounded-full bg-white/[0.05] font-medium text-[#F4F1EA] whitespace-nowrap"></span>
+            <span id="quiz-streak-live" class="hidden px-2.5 py-1 rounded-full bg-[#E6B85C]/15 text-[#E6B85C] font-medium whitespace-nowrap">Серия ×2</span>
           </div>
-          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <span id="quiz-timer-live" class="hidden px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-200 font-mono font-bold">⏱️ 0.0с</span>
-            <span id="quiz-points-live" class="px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 font-bold whitespace-nowrap">✨ 0</span>
-            <span id="quiz-score-live" class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-bold whitespace-nowrap"></span>
+          <div class="flex items-center gap-3 shrink-0 text-[#B5C4BC]">
+            <span id="quiz-timer-live" class="hidden font-mono font-medium text-[#8EC5EC]">0.0с</span>
+            <span id="quiz-points-live" class="font-medium text-[#E6B85C] whitespace-nowrap">0 очков</span>
+            <span id="quiz-score-live" class="font-medium text-emerald-300 whitespace-nowrap"></span>
           </div>
         </div>
 
         <div id="question-timer-wrap" class="hidden space-y-1.5">
-          <div class="flex items-center justify-between text-[11px] sm:text-xs font-semibold">
-            <span id="question-timer-status" class="text-amber-100/75">⏳ Время на вопрос</span>
-            <span id="question-timer-label" class="font-mono font-bold text-amber-200">20.0с</span>
+          <div class="flex items-center justify-between text-xs font-medium tabular-nums">
+            <span id="question-timer-status" class="text-[#B5C4BC]">Время на вопрос</span>
+            <span id="question-timer-label" class="font-mono text-[#F4F1EA]">20.0с</span>
           </div>
-          <div class="quiz-timer-track w-full h-2 rounded-full bg-white/[0.07] overflow-hidden">
+          <div class="quiz-timer-track w-full h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
             <div id="question-timer-bar" class="quiz-timer-fill h-full rounded-full" style="width: 100%"></div>
           </div>
         </div>
 
-        <div id="question-image-wrap" class="hidden overflow-hidden rounded-2xl border border-amber-200/15 bg-black/25">
+        <div id="question-image-wrap" class="hidden overflow-hidden rounded-xl bg-[#0F1B17]">
           <img
             id="question-image"
             src=""
@@ -895,22 +895,19 @@
             class="w-full max-h-64 sm:max-h-80 object-contain mx-auto"
           />
         </div>
-        <h2 id="question-text" class="font-serif text-lg sm:text-2xl leading-snug font-bold text-amber-50"></h2>
+        <h2 id="question-text" class="font-serif text-lg sm:text-2xl leading-snug font-bold text-[#F4F1EA]"></h2>
         <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-0.5"></div>
-        <div id="quiz-bonus-feedback" aria-live="polite" class="hidden text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-2xl text-center"></div>
-        <div id="question-explanation-box" class="hidden rounded-2xl p-3.5 sm:p-4 bg-amber-400/10 border border-amber-300/30 space-y-2.5">
-          <div class="flex items-start gap-2.5">
-            <span class="text-base shrink-0">💬</span>
-            <div class="min-w-0 space-y-0.5">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300/90">Факт от автора</div>
-              <p id="question-explanation-text" class="text-xs sm:text-sm text-amber-50/95 leading-relaxed break-words"></p>
-            </div>
+        <div id="quiz-bonus-feedback" aria-live="polite" class="hidden text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl text-center"></div>
+        <div id="question-explanation-box" class="hidden rounded-xl p-4 bg-[#0F1B17] space-y-2.5">
+          <div class="min-w-0 space-y-1">
+            <div class="text-xs font-medium text-[#E6B85C]">Комментарий автора</div>
+            <p id="question-explanation-text" class="text-xs sm:text-sm text-[#F4F1EA]/90 leading-relaxed break-words"></p>
           </div>
           <div class="flex justify-end">
             <button
               type="button"
               onclick="app.advanceToNextQuestionNow()"
-              class="cozy-tap min-h-[40px] px-4 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 text-xs font-bold cursor-pointer"
+              class="cozy-tap cozy-btn-soft min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-medium cursor-pointer"
             >
               Дальше →
             </button>
@@ -918,89 +915,89 @@
         </div>
       </div>
 
-      <div class="cozy-card rounded-3xl p-4 sm:p-5 space-y-3">
-        <h3 class="font-serif text-base sm:text-lg font-bold text-amber-100">🏆 Лидеры в реальном времени</h3>
+      <div class="cozy-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <h3 class="font-serif text-base sm:text-lg font-bold text-[#F4F1EA]">Лидеры</h3>
         <div id="quiz-live-leaderboard" class="space-y-2"></div>
       </div>
     </section>
 
     <!-- RESULTS VIEW -->
-    <section id="view-results" class="hidden space-y-4 sm:space-y-6">
-      <div class="cozy-card-hero rounded-3xl p-5 sm:p-9 text-center space-y-4">
-        <div id="result-emoji" class="text-5xl sm:text-6xl">🎄</div>
-        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-amber-50 leading-tight">
-          Итог для <span id="result-username" class="text-amber-300"></span>
+    <section id="view-results" class="hidden space-y-5 sm:space-y-6">
+      <div class="cozy-card-hero rounded-2xl p-6 sm:p-9 text-center space-y-4">
+        <div id="result-emoji" class="text-5xl">🎄</div>
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[#F4F1EA] leading-tight">
+          Итог для <span id="result-username" class="text-[#E6B85C]"></span>
         </h2>
-        <p class="text-base sm:text-xl font-bold text-amber-100">
+        <p class="text-base sm:text-xl font-semibold text-[#F4F1EA] tabular-nums">
           Верных ответов: <span id="result-score" class="text-emerald-300"></span> из <span id="result-total"></span>
         </p>
-        <p id="garland-conclusion-text" class="text-sm text-amber-100/75 max-w-2xl mx-auto leading-relaxed"></p>
+        <p id="garland-conclusion-text" class="text-sm text-[#B5C4BC] max-w-2xl mx-auto leading-relaxed"></p>
 
-        <div class="flex flex-wrap justify-center gap-2 sm:gap-3 pt-1 text-xs">
-          <span class="cozy-badge px-3.5 py-1.5 rounded-full font-semibold">
+        <div class="flex flex-wrap justify-center gap-2 pt-1 text-xs tabular-nums">
+          <span class="cozy-badge px-3 py-1.5 rounded-full font-medium">
             Зажжено лампочек: <strong id="summary-lit-count"></strong>
           </span>
-          <span class="px-3.5 py-1.5 rounded-full bg-rose-500/12 border border-rose-400/25 text-rose-200 font-semibold">
+          <span class="px-3 py-1.5 rounded-full bg-rose-500/12 text-rose-200 font-medium">
             Ошибок: <strong id="summary-mistakes-count"></strong>
           </span>
-          <span id="result-timeout-badge" class="hidden px-3.5 py-1.5 rounded-full bg-amber-500/12 border border-amber-400/25 text-amber-200 font-semibold">
+          <span id="result-timeout-badge" class="hidden px-3 py-1.5 rounded-full bg-white/[0.06] text-[#B5C4BC] font-medium">
             Вышло время: <strong id="summary-timeout-count">0</strong>
           </span>
         </div>
 
-        <div id="result-score-breakdown" class="cozy-surface-inset rounded-2xl p-3.5 sm:p-4 max-w-xl mx-auto text-left space-y-2.5">
-          <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-200/10">
-            <span class="text-xs sm:text-sm font-semibold text-amber-100/80">✨ Итоговые очки</span>
-            <strong id="result-total-points" class="font-mono text-lg sm:text-xl font-extrabold text-amber-300">0</strong>
+        <div id="result-score-breakdown" class="cozy-surface-inset rounded-xl p-4 max-w-xl mx-auto text-left space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
+            <span class="text-xs sm:text-sm font-medium text-[#B5C4BC]">Итоговые очки</span>
+            <strong id="result-total-points" class="font-mono tabular-nums text-lg sm:text-xl font-bold text-[#E6B85C]">0</strong>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div class="rounded-xl bg-white/[0.03] border border-amber-200/10 px-2.5 py-2">
-              <div class="text-amber-100/55 text-[11px]">Базовые</div>
-              <div id="result-base-points" class="font-mono font-bold text-amber-100 mt-0.5">+0</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
+            <div>
+              <div class="text-[#82968C]">Базовые</div>
+              <div id="result-base-points" class="font-mono font-semibold text-[#F4F1EA] mt-0.5">+0</div>
             </div>
-            <div class="rounded-xl bg-sky-500/[0.07] border border-sky-400/20 px-2.5 py-2">
-              <div class="text-sky-200/70 text-[11px]">⚡ Скорость</div>
-              <div id="result-speed-bonus" class="font-mono font-bold text-sky-200 mt-0.5">+0</div>
+            <div>
+              <div class="text-[#82968C]">Скорость</div>
+              <div id="result-speed-bonus" class="font-mono font-semibold text-[#8EC5EC] mt-0.5">+0</div>
             </div>
-            <div class="rounded-xl bg-orange-500/[0.08] border border-orange-400/25 px-2.5 py-2">
-              <div class="text-orange-200/75 text-[11px]">🔥 Серия</div>
-              <div id="result-streak-bonus" class="font-mono font-bold text-orange-200 mt-0.5">+0</div>
+            <div>
+              <div class="text-[#82968C]">Серия</div>
+              <div id="result-streak-bonus" class="font-mono font-semibold text-[#E6B85C] mt-0.5">+0</div>
             </div>
-            <div class="rounded-xl bg-emerald-500/[0.07] border border-emerald-400/20 px-2.5 py-2">
-              <div class="text-emerald-200/75 text-[11px]">Макс. комбо</div>
-              <div id="result-max-streak" class="font-mono font-bold text-emerald-200 mt-0.5">×0</div>
+            <div>
+              <div class="text-[#82968C]">Макс. комбо</div>
+              <div id="result-max-streak" class="font-mono font-semibold text-emerald-300 mt-0.5">×0</div>
             </div>
           </div>
         </div>
 
-        <div class="pt-3 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:justify-center sm:gap-3">
-          <button
-            type="button"
-            onclick="app.challengeFriendTelegram()"
-            class="cozy-tap w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/45 text-orange-100 font-extrabold text-sm cursor-pointer"
-          >
-            <span>⚔️ Бросить вызов другу</span>
-          </button>
+        <div class="pt-3 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:justify-center sm:gap-2.5">
           <button
             type="button"
             onclick="app.downloadGarlandCard()"
-            class="cozy-btn w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center font-extrabold px-6 py-3 rounded-2xl text-sm cursor-pointer"
+            class="cozy-btn w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center font-semibold px-6 py-2.5 rounded-xl text-sm cursor-pointer"
           >
             Скачать открытку (PNG)
           </button>
-          <div class="grid grid-cols-2 sm:flex sm:gap-3 gap-2.5">
+          <button
+            type="button"
+            onclick="app.challengeFriendTelegram()"
+            class="cozy-tap cozy-btn-soft w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm cursor-pointer"
+          >
+            <span>Бросить вызов другу</span>
+          </button>
+          <div class="grid grid-cols-2 sm:flex sm:gap-2.5 gap-2.5">
             <button
               type="button"
               onclick="app.shareQuizTelegram()"
-              class="cozy-tap min-h-[48px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-sky-400/12 hover:bg-sky-400/20 border border-sky-300/25 text-sky-200 text-sm font-semibold cursor-pointer"
+              class="cozy-tap cozy-btn-soft min-h-[46px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium cursor-pointer"
             >
+              <svg class="w-4 h-4 text-[#6CA9D6]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
               <span>Поделиться</span>
-              <span>✈️</span>
             </button>
             <button
               type="button"
               onclick="app.showHome()"
-              class="cozy-tap cozy-btn-soft min-h-[48px] inline-flex items-center justify-center px-4 py-2.5 rounded-2xl text-sm font-semibold cursor-pointer"
+              class="cozy-tap cozy-btn-soft min-h-[46px] inline-flex items-center justify-center px-4 py-2 rounded-xl text-sm font-medium cursor-pointer"
             >
               На главную
             </button>
@@ -1008,76 +1005,72 @@
         </div>
       </div>
 
-      <div class="cozy-card rounded-3xl p-4 sm:p-6 space-y-3">
-        <h3 class="font-serif text-lg font-bold text-amber-100">✨ Итоговая гирлянда</h3>
-        <div id="final-garland-preview" class="relative w-full rounded-2xl overflow-hidden"></div>
+      <div class="cozy-card rounded-2xl p-4 sm:p-6 space-y-3">
+        <h3 class="font-serif text-lg font-bold text-[#F4F1EA]">Итоговая гирлянда</h3>
+        <div id="final-garland-preview" class="relative w-full rounded-xl overflow-hidden"></div>
       </div>
 
-      <div class="cozy-card rounded-3xl p-4 sm:p-6 space-y-3">
-        <h3 class="font-serif text-lg font-bold text-amber-100">🏆 Таблица лидеров</h3>
+      <div class="cozy-card rounded-2xl p-4 sm:p-6 space-y-3">
+        <h3 class="font-serif text-lg font-bold text-[#F4F1EA]">Таблица лидеров</h3>
         <div id="results-leaderboard" class="space-y-2"></div>
       </div>
 
-      <div class="cozy-card rounded-3xl p-5 sm:p-7 space-y-4">
-        <h3 class="font-serif text-lg sm:text-xl font-bold text-amber-100">🎁 Оставить оценку и тёплое пожелание</h3>
+      <div class="cozy-card rounded-2xl p-5 sm:p-7 space-y-4">
+        <h3 class="font-serif text-lg sm:text-xl font-bold text-[#F4F1EA]">Оценка и подарок автору</h3>
         <form id="gift-form" class="space-y-4">
           <div>
-            <label class="block text-xs font-medium text-amber-100/65 mb-2">Оценка интерактива</label>
+            <label class="block text-xs font-medium text-[#82968C] mb-2">Оценка квиза</label>
             <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
-              <button type="button" data-rating="1" class="rating-btn cozy-tap min-h-[48px] py-2 px-1 rounded-2xl bg-white/[0.04] border border-white/[0.07] hover:border-amber-200/25 text-xs sm:text-base font-medium cursor-pointer">1 ⭐</button>
-              <button type="button" data-rating="2" class="rating-btn cozy-tap min-h-[48px] py-2 px-1 rounded-2xl bg-white/[0.04] border border-white/[0.07] hover:border-amber-200/25 text-xs sm:text-base font-medium cursor-pointer">2 ⭐</button>
-              <button type="button" data-rating="3" class="rating-btn cozy-tap min-h-[48px] py-2 px-1 rounded-2xl bg-white/[0.04] border border-white/[0.07] hover:border-amber-200/25 text-xs sm:text-base font-medium cursor-pointer">3 ⭐</button>
-              <button type="button" data-rating="4" class="rating-btn cozy-tap min-h-[48px] py-2 px-1 rounded-2xl bg-white/[0.04] border border-white/[0.07] hover:border-amber-200/25 text-xs sm:text-base font-medium cursor-pointer">4 ⭐</button>
-              <button type="button" data-rating="5" class="rating-btn cozy-tap min-h-[48px] py-2 px-1 rounded-2xl bg-amber-400/16 border border-amber-300/45 text-amber-100 text-xs sm:text-base font-bold cursor-pointer">5 ⭐</button>
+              <button type="button" data-rating="1" class="rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#0F1B17] border border-white/[0.10] hover:border-white/[0.2] text-[#B5C4BC] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer"><span>1</span><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></button>
+              <button type="button" data-rating="2" class="rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#0F1B17] border border-white/[0.10] hover:border-white/[0.2] text-[#B5C4BC] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer"><span>2</span><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></button>
+              <button type="button" data-rating="3" class="rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#0F1B17] border border-white/[0.10] hover:border-white/[0.2] text-[#B5C4BC] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer"><span>3</span><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></button>
+              <button type="button" data-rating="4" class="rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#0F1B17] border border-white/[0.10] hover:border-white/[0.2] text-[#B5C4BC] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer"><span>4</span><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></button>
+              <button type="button" data-rating="5" class="rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#E6B85C]/15 border border-[#E6B85C]/45 text-[#E6B85C] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer"><span>5</span><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></button>
             </div>
             <input id="selected-rating" type="hidden" value="5" />
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-amber-100/65 mb-2">Символический подарок</label>
+            <label class="block text-xs font-medium text-[#82968C] mb-2">Символический подарок</label>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <button type="button" data-gift="☕ Какао" class="gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-amber-400/16 border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-semibold text-center cursor-pointer">
+              <button type="button" data-gift="☕ Какао" class="gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#E6B85C]/15 border border-[#E6B85C]/45 text-[#F4F1EA] text-xs sm:text-sm font-medium text-center cursor-pointer">
                 ☕ Какао
               </button>
-              <button type="button" data-gift="🍷 Глинтвейн" class="gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer">
+              <button type="button" data-gift="🍷 Глинтвейн" class="gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#0F1B17] border border-white/[0.10] text-[#B5C4BC] text-xs sm:text-sm font-medium text-center cursor-pointer">
                 🍷 Глинтвейн
               </button>
-              <button type="button" data-gift="🧣 Плед" class="gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer">
+              <button type="button" data-gift="🧣 Плед" class="gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#0F1B17] border border-white/[0.10] text-[#B5C4BC] text-xs sm:text-sm font-medium text-center cursor-pointer">
                 🧣 Плед
               </button>
-              <button type="button" data-gift="🕯️ Ароматная свеча" class="gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer">
+              <button type="button" data-gift="🕯️ Ароматная свеча" class="gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#0F1B17] border border-white/[0.10] text-[#B5C4BC] text-xs sm:text-sm font-medium text-center cursor-pointer">
                 🕯️ Ароматная свеча
               </button>
-              <button type="button" data-gift="🍪 Имбирное печенье" class="gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer">
+              <button type="button" data-gift="🍪 Имбирное печенье" class="gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#0F1B17] border border-white/[0.10] text-[#B5C4BC] text-xs sm:text-sm font-medium text-center cursor-pointer">
                 🍪 Имбирное печенье
               </button>
-              <button type="button" data-gift="🎸 Новая струна" class="gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer">
+              <button type="button" data-gift="🎸 Новая струна" class="gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#0F1B17] border border-white/[0.10] text-[#B5C4BC] text-xs sm:text-sm font-medium text-center cursor-pointer">
                 🎸 Новая струна
               </button>
-              <button type="button" data-gift="✨ Звёздный фонарик" class="gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer">
+              <button type="button" data-gift="✨ Звёздный фонарик" class="gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#0F1B17] border border-white/[0.10] text-[#B5C4BC] text-xs sm:text-sm font-medium text-center cursor-pointer">
                 ✨ Звёздный фонарик
               </button>
-              <button type="button" data-gift="📖 Тёплая книга" class="gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer">
+              <button type="button" data-gift="📖 Тёплая книга" class="gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#0F1B17] border border-white/[0.10] text-[#B5C4BC] text-xs sm:text-sm font-medium text-center cursor-pointer">
                 📖 Тёплая книга
               </button>
-              <button type="button" data-gift="🎄 Мини-ёлочка" data-gift-type="symbolic" class="gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer">
+              <button type="button" data-gift="🎄 Мини-ёлочка" data-gift-type="symbolic" class="gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#0F1B17] border border-white/[0.10] text-[#B5C4BC] text-xs sm:text-sm font-medium text-center cursor-pointer">
                 🎄 Мини-ёлочка
               </button>
             </div>
 
-            <div id="telegram-gifts-section" class="hidden mt-3 pt-3 border-t border-amber-200/10 space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-300/85">✈️ Подарок в Telegram</span>
-                <span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-[10px] font-bold text-sky-200 whitespace-nowrap shrink-0">Telegram</span>
-              </div>
+            <div id="telegram-gifts-section" class="hidden mt-3 pt-3 border-t border-white/[0.08] space-y-2.5">
+              <div class="text-xs font-medium text-[#8EC5EC]">Подарок в Telegram</div>
               <div
                 id="telegram-gift-recipient-box"
-                class="flex items-center gap-2 px-3 py-2 rounded-xl bg-sky-500/[0.08] border border-sky-400/25 text-xs text-sky-100"
+                class="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0F1B17] text-xs text-[#B5C4BC]"
               >
-                <span class="shrink-0">👤</span>
                 <span class="min-w-0 break-words">
-                  <span class="text-sky-200/75">Кому уйдёт подарок:</span>
-                  <strong id="telegram-gift-recipient-label" class="text-sky-100 font-semibold"></strong>
+                  <span>Кому уйдёт подарок:</span>
+                  <strong id="telegram-gift-recipient-label" class="text-[#F4F1EA] font-medium"></strong>
                 </span>
               </div>
               <div id="telegram-gifts-container" class="space-y-2"></div>
@@ -1089,46 +1082,43 @@
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-amber-100/65 mb-1.5">Сообщение автору</label>
+            <label class="block text-xs font-medium text-[#82968C] mb-1.5">Сообщение автору</label>
             <textarea
               id="gift-message"
               rows="2"
               maxlength="500"
-              placeholder="Напиши пару слов..."
-              class="cozy-input w-full min-h-[88px] px-4 py-3 rounded-2xl text-base sm:text-sm"
+              placeholder="Напишите пару слов..."
+              class="cozy-input w-full min-h-[84px] px-4 py-3 rounded-xl text-base sm:text-sm"
             ></textarea>
           </div>
 
-          <div id="gift-status-banner" role="status" aria-live="polite" class="hidden text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl border"></div>
+          <div id="gift-status-banner" role="status" aria-live="polite" class="hidden text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border"></div>
 
           <div
             id="post-gift-bot-cta"
-            class="hidden rounded-2xl p-4 bg-sky-500/[0.09] border border-sky-400/25 space-y-2.5"
+            class="hidden rounded-xl p-4 bg-[#0F1B17] space-y-2.5"
           >
-            <div class="flex items-start gap-2.5">
-              <span class="text-lg shrink-0">✈️</span>
-              <div class="space-y-1 min-w-0">
-                <div class="text-xs sm:text-sm font-bold text-sky-100">Хочешь тоже создать свой интерактив?</div>
-                <p class="text-xs text-sky-100/75 leading-relaxed">
-                  Нажми <strong>/start</strong> в нашем Telegram-боте — когда активируешь промокод и сделаешь свой квиз, все отзывы и подарки от друзей будут приходить прямо тебе в Telegram.
-                </p>
-              </div>
+            <div class="space-y-1 min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-[#F4F1EA]">Хотите создать свой квиз?</div>
+              <p class="text-xs text-[#B5C4BC] leading-relaxed">
+                Запустите Telegram-бот командой <strong>/start</strong> — отзывы и подарки от друзей будут приходить вам в Telegram.
+              </p>
             </div>
             <button
               type="button"
               onclick="app.openTelegramBotStart()"
-              class="cozy-tap w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-300/40 text-sky-100 text-xs sm:text-sm font-bold cursor-pointer"
+              class="cozy-tap cozy-btn-soft w-full sm:w-auto min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer"
             >
-              ✈️ Нажать /start в боте
+              Открыть бота
             </button>
           </div>
 
           <button
             id="send-gift-btn"
             type="submit"
-            class="cozy-btn w-full sm:w-auto min-h-[52px] font-extrabold px-7 py-3 rounded-2xl text-sm cursor-pointer"
+            class="cozy-btn w-full sm:w-auto min-h-[48px] font-semibold px-7 py-2.5 rounded-xl text-sm cursor-pointer"
           >
-            <span>Отправить подарок</span> 🎁
+            Отправить подарок
           </button>
         </form>
       </div>
@@ -1136,43 +1126,40 @@
 
     <!-- VIEW 5: MY QUIZZES (OWNER DASHBOARD) -->
     <section id="view-my-quizzes" class="hidden space-y-5 sm:space-y-6">
-      <div class="cozy-card-hero rounded-3xl p-5 sm:p-7 space-y-4">
+      <div class="cozy-card-hero rounded-2xl p-5 sm:p-7 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="space-y-1">
-            <div class="inline-flex items-center gap-2 text-xs font-semibold text-sky-300/90 uppercase tracking-wider">
-              <span>🗂️ Кабинет автора</span>
-            </div>
-            <h1 class="font-serif text-2xl sm:text-3xl font-bold text-amber-50">Мои квизы</h1>
-            <p class="text-xs sm:text-sm text-amber-100/65 leading-relaxed">
-              Здесь собраны ваши интерактивы, активные промокоды и личный ящик отзывов от игроков.
+            <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#F4F1EA]">Мои квизы</h1>
+            <p class="text-xs sm:text-sm text-[#B5C4BC] leading-relaxed">
+              Ваши квизы, активные промокоды и отзывы от игроков.
             </p>
           </div>
           <button
             type="button"
             onclick="app.openInviteModal()"
-            class="cozy-btn min-h-[48px] px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer shrink-0"
+            class="cozy-btn min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer shrink-0"
           >
-            🎟️ Ввести ещё промокод
+            Ввести промокод
           </button>
         </div>
 
-        <div id="my-quizzes-account-banner" class="hidden text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl border"></div>
+        <div id="my-quizzes-account-banner" class="hidden text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border"></div>
       </div>
 
       <div id="my-unused-invites-section" class="hidden space-y-3">
-        <h2 class="font-serif text-lg font-bold text-emerald-200 px-1">✨ Готовые к созданию по промокоду</h2>
+        <h2 class="font-serif text-lg font-bold text-[#F4F1EA] px-0.5">Доступные по промокоду</h2>
         <div id="my-unused-invites-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </div>
 
       <div class="space-y-3">
-        <div class="flex items-center justify-between px-1">
-          <h2 class="font-serif text-lg font-bold text-amber-100">Созданные интерактивы</h2>
+        <div class="flex items-center justify-between px-0.5">
+          <h2 class="font-serif text-lg font-bold text-[#F4F1EA]">Созданные квизы</h2>
           <button
             type="button"
             onclick="app.fetchMyQuizzes({ showToastOnRefresh: true })"
-            class="cozy-tap text-xs text-amber-200/75 hover:text-amber-200 font-medium px-2.5 py-1.5 rounded-xl bg-white/[0.04] cursor-pointer"
+            class="cozy-tap cozy-btn-soft text-xs font-medium px-3 py-1.5 rounded-full cursor-pointer"
           >
-            🔄 Обновить
+            Обновить
           </button>
         </div>
         <div id="my-quizzes-list" class="grid grid-cols-1 gap-4"></div>
@@ -1183,7 +1170,7 @@
   <!-- Embedded Admin Panel Overlay (keeps background music playing with 0 ms interruption) -->
   <div
     id="admin-overlay"
-    class="hidden fixed inset-0 z-50 bg-[#0e0907]"
+    class="hidden fixed inset-0 z-50 bg-[#0D1714]"
     role="dialog"
     aria-modal="true"
     aria-label="Админ-панель"
@@ -1191,7 +1178,7 @@
     <iframe
       id="admin-overlay-frame"
       title="Админ-панель"
-      class="w-full h-full border-0 bg-[#0e0907]"
+      class="w-full h-full border-0 bg-[#0D1714]"
     ></iframe>
   </div>
 

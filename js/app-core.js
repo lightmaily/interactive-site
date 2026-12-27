@@ -185,9 +185,13 @@ window.app = {
     const isPlaying = window.CozySound ? window.CozySound.isMusicPlaying() : false;
     const enabled = window.CozySound ? window.CozySound.isMusicEnabled() : false;
     const active = enabled && isPlaying;
-    btn.textContent = active ? '🎵' : '🔕';
+    btn.innerHTML = active
+      ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+      : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M3 3l18 18"/></svg>';
     btn.title = active ? 'Фоновая музыка: играет (нажмите, чтобы выключить)' : 'Включить фоновую музыку';
-    btn.classList.toggle('opacity-60', !active);
+    btn.classList.toggle('opacity-70', !active);
+    btn.classList.toggle('text-[#E6B85C]', active);
+    btn.classList.toggle('text-[#B5C4BC]', !active);
   },
 
   toggleCozyMusic() {
@@ -196,20 +200,25 @@ window.app = {
     if (!window.CozySound.isMusicPlaying()) {
       window.CozySound.setMusicEnabled(true);
       this.syncMusicButton();
-      this.showToast('Фоновая музыка включена 🎵', '🎵');
+      this.showToast('Фоновая музыка включена');
       return;
     }
     window.CozySound.setMusicEnabled(false);
     this.syncMusicButton();
-    this.showToast('Фоновая музыка выключена', '🔕');
+    this.showToast('Фоновая музыка выключена');
   },
 
   syncSoundButton() {
     const btn = document.getElementById('header-sound-btn');
     if (!btn) return;
     const enabled = window.CozySound ? window.CozySound.isEnabled() : false;
-    btn.textContent = enabled ? '🔊' : '🔇';
+    btn.innerHTML = enabled
+      ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
+      : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6"/><path d="M17 9l6 6"/></svg>';
     btn.title = enabled ? 'Звуковые эффекты: вкл' : 'Звуковые эффекты: выкл';
+    btn.classList.toggle('opacity-70', !enabled);
+    btn.classList.toggle('text-[#F4F1EA]', enabled);
+    btn.classList.toggle('text-[#B5C4BC]', !enabled);
   },
 
   toggleCozySound() {
@@ -218,7 +227,7 @@ window.app = {
     window.CozySound.setEnabled(next);
     this.syncSoundButton();
     if (next) window.CozySound.playCorrect();
-    this.showToast(next ? 'Уютные звуки включены' : 'Звуки выключены', next ? '🔊' : '🔇');
+    this.showToast(next ? 'Звуки включены' : 'Звуки выключены');
   },
 
   openAdminOverlay(event) {
@@ -270,22 +279,7 @@ window.app = {
   },
 
   createParticles() {
-    const container = document.getElementById('particles-container');
-    if (!container) return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const symbols = ['🍂', '🍁', '❄️', '✨', '🍃'];
-    const count = window.innerWidth < 640 ? 8 : 20;
-
-    for (let i = 0; i < count; i++) {
-      const el = document.createElement('div');
-      el.className = 'particle';
-      el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
-      el.style.left = `${Math.random() * 92 + 4}%`;
-      el.style.fontSize = `${Math.random() * 10 + 12}px`;
-      el.style.animationDuration = `${Math.random() * 10 + 12}s`;
-      el.style.animationDelay = `${Math.random() * 10}s`;
-      container.appendChild(el);
-    }
+    return;
   },
 
   loadData() {
@@ -465,11 +459,20 @@ window.app = {
     return window.TelegramShell.triggerHaptic(this.getTelegramWebApp(), kind, value);
   },
 
-  showToast(message, icon = '✨') {
+  showToast(message, icon = '') {
     const toast = document.getElementById('toast');
     if (!toast) return;
     document.getElementById('toast-message').textContent = message;
-    document.getElementById('toast-icon').textContent = icon;
+    const iconEl = document.getElementById('toast-icon');
+    if (iconEl) {
+      if (icon) {
+        iconEl.textContent = icon;
+        iconEl.classList.remove('hidden');
+      } else {
+        iconEl.textContent = '';
+        iconEl.classList.add('hidden');
+      }
+    }
     toast.classList.remove('-translate-y-4', 'translate-x-full', 'opacity-0');
     clearTimeout(this.state.toastTimerId);
     this.state.toastTimerId = setTimeout(() => {
@@ -478,10 +481,10 @@ window.app = {
   },
 
   updateNavActiveState(viewId) {
-    const activeAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-amber-400/15 hover:bg-amber-400/22 border border-amber-300/25 text-amber-200 font-semibold cursor-pointer whitespace-nowrap truncate';
-    const idleAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-white/[0.03] lg:bg-transparent border border-transparent text-amber-100/80 hover:text-amber-100 hover:bg-white/[0.06] font-medium cursor-pointer whitespace-nowrap truncate';
-    const activeSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-sky-400/22 hover:bg-sky-400/28 border border-sky-300/40 text-sky-100 font-semibold cursor-pointer whitespace-nowrap truncate';
-    const idleSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-sky-400/10 hover:bg-sky-400/18 border border-sky-300/20 text-sky-200 font-semibold cursor-pointer whitespace-nowrap truncate';
+    const activeAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#E6B85C]/15 text-[#F0C671] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
+    const idleAmber = 'cozy-tap min-h-[48px] lg:min-h-0 px-2.5 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-transparent text-[#B5C4BC] hover:text-[#F4F1EA] hover:bg-white/[0.05] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
+    const activeSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#6CA9D6]/20 text-[#B8DCF5] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
+    const idleSky = 'cozy-tap min-h-[48px] lg:min-h-0 px-2 py-2 lg:px-3 lg:py-1.5 rounded-2xl lg:rounded-full bg-[#6CA9D6]/10 text-[#8EC5EC] hover:bg-[#6CA9D6]/18 font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate';
 
     const homeBtn = document.getElementById('nav-home-btn');
     const quizzesBtn = document.getElementById('nav-quizzes-btn');
@@ -680,10 +683,10 @@ window.app = {
           data-gift="${this.escapeHtml(gift.label)}"
           data-gift-type="${giftType}"
           data-gift-key="${this.escapeHtml(gift.key)}"
-          class="gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-2xl ${
+          class="gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-xl ${
             isSelected
-              ? 'bg-sky-400/20 border border-sky-300/65 shadow-lg shadow-sky-950/30'
-              : 'bg-sky-500/[0.08] border border-sky-400/25 hover:border-sky-300/50'
+              ? 'bg-[#6CA9D6]/18 border border-[#6CA9D6]/55'
+              : 'bg-[#0F1B17] border border-white/[0.10] hover:border-[#6CA9D6]/40'
           } text-left cursor-pointer"
         >
           <div class="flex items-center justify-between gap-2">
@@ -705,15 +708,15 @@ window.app = {
     document.querySelectorAll('.gift-choice-btn').forEach(b => {
       const bType = b.dataset.giftType || 'symbolic';
       if (bType === 'telegram_test_gift' || bType === 'telegram_gift') {
-        b.className = 'gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-2xl bg-sky-500/[0.08] border border-sky-400/25 hover:border-sky-300/50 text-left cursor-pointer';
+        b.className = 'gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-xl bg-[#0F1B17] border border-white/[0.10] hover:border-[#6CA9D6]/40 text-left cursor-pointer';
       } else {
-        b.className = 'gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] text-amber-100/80 text-xs sm:text-sm text-center cursor-pointer';
+        b.className = 'gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#0F1B17] border border-white/[0.10] text-[#B5C4BC] text-xs sm:text-sm font-medium text-center cursor-pointer';
       }
     });
     if (isRealGift) {
-      btn.className = 'gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-2xl bg-sky-400/20 border border-sky-300/65 shadow-lg shadow-sky-950/30 text-left cursor-pointer';
+      btn.className = 'gift-choice-btn cozy-tap w-full min-h-[54px] px-3.5 py-3 rounded-xl bg-[#6CA9D6]/18 border border-[#6CA9D6]/55 text-left cursor-pointer';
     } else {
-      btn.className = 'gift-choice-btn cozy-tap min-h-[48px] px-3 py-2.5 rounded-2xl bg-amber-400/16 border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-semibold text-center cursor-pointer';
+      btn.className = 'gift-choice-btn cozy-tap min-h-[44px] px-3 py-2 rounded-xl bg-[#E6B85C]/15 border border-[#E6B85C]/45 text-[#F4F1EA] text-xs sm:text-sm font-medium text-center cursor-pointer';
     }
     document.getElementById('selected-gift').value = btn.dataset.gift;
     const typeInput = document.getElementById('selected-gift-type');
@@ -780,9 +783,9 @@ window.app = {
     document.querySelectorAll('.rating-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.rating-btn').forEach(b => {
-          b.className = 'rating-btn cozy-tap min-h-[48px] py-2 px-1 rounded-2xl bg-white/[0.04] border border-white/[0.07] hover:border-amber-200/25 text-xs sm:text-base font-medium cursor-pointer';
+          b.className = 'rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#0F1B17] border border-white/[0.10] hover:border-white/[0.2] text-[#B5C4BC] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer';
         });
-        btn.className = 'rating-btn cozy-tap min-h-[48px] py-2 px-1 rounded-2xl bg-amber-400/16 border border-amber-300/45 text-amber-100 text-xs sm:text-base font-bold cursor-pointer';
+        btn.className = 'rating-btn cozy-tap min-h-[44px] py-2 px-1 rounded-xl bg-[#E6B85C]/15 border border-[#E6B85C]/45 text-[#E6B85C] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1 cursor-pointer';
         document.getElementById('selected-rating').value = btn.dataset.rating;
         this.triggerHaptic('selection');
       });

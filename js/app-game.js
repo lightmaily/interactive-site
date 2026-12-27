@@ -1,11 +1,11 @@
 const QUIZ_OPTION_BASE_CLASS =
-  'cozy-tap w-full min-h-[54px] sm:min-h-[58px] text-left px-4 py-3 sm:p-4 rounded-2xl border text-sm sm:text-base leading-snug flex items-center gap-3 transition-all duration-150';
+  'cozy-tap w-full min-h-[54px] sm:min-h-[58px] text-left px-4 py-3 sm:p-4 rounded-xl border text-sm sm:text-base leading-snug flex items-center gap-3 transition-colors duration-150';
 
 const QUIZ_OPTION_STATE_CLASSES = {
-  default: `${QUIZ_OPTION_BASE_CLASS} bg-white/[0.04] hover:bg-amber-300/[0.09] border-white/[0.08] hover:border-amber-200/25 text-amber-50 cursor-pointer`,
-  correct: `${QUIZ_OPTION_BASE_CLASS} bg-emerald-500/18 border-emerald-400/60 text-emerald-100 shadow-lg shadow-emerald-950/30`,
-  wrong: `${QUIZ_OPTION_BASE_CLASS} bg-rose-500/18 border-rose-400/60 text-rose-100 shake-fast`,
-  revealCorrect: `${QUIZ_OPTION_BASE_CLASS} bg-emerald-500/12 border-emerald-400/45 text-emerald-100`
+  default: `${QUIZ_OPTION_BASE_CLASS} bg-[#192A25] hover:bg-[#203630] border-white/[0.08] hover:border-[#E6B85C]/35 text-[#F4F1EA] cursor-pointer`,
+  correct: `${QUIZ_OPTION_BASE_CLASS} bg-emerald-500/15 border-emerald-400/55 text-emerald-100`,
+  wrong: `${QUIZ_OPTION_BASE_CLASS} bg-rose-500/15 border-rose-400/55 text-rose-100 shake-fast`,
+  revealCorrect: `${QUIZ_OPTION_BASE_CLASS} bg-emerald-500/10 border-emerald-400/40 text-emerald-100`
 };
 
 Object.assign(window.app, {
@@ -42,9 +42,9 @@ Object.assign(window.app, {
     const speedBtn = document.getElementById('mode-btn-speed');
     if (!relaxedBtn || !speedBtn) return;
 
-    const active = 'cozy-tap min-h-[76px] p-3.5 rounded-2xl bg-amber-400/14 border border-amber-300/40 text-left cursor-pointer';
-    const activeSpeed = 'cozy-tap min-h-[76px] p-3.5 rounded-2xl bg-sky-400/14 border border-sky-300/40 text-left cursor-pointer';
-    const idle = 'cozy-tap min-h-[76px] p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.07] hover:border-amber-200/20 text-left cursor-pointer';
+    const active = 'cozy-tap min-h-[72px] p-3.5 rounded-xl bg-[#E6B85C]/12 border border-[#E6B85C]/45 text-left cursor-pointer';
+    const activeSpeed = 'cozy-tap min-h-[72px] p-3.5 rounded-xl bg-[#6CA9D6]/14 border border-[#6CA9D6]/45 text-left cursor-pointer';
+    const idle = 'cozy-tap min-h-[72px] p-3.5 rounded-xl bg-[#0F1B17] border border-white/[0.10] hover:border-white/[0.18] text-left cursor-pointer';
 
     relaxedBtn.className = this.state.playMode === 'relaxed' ? active : idle;
     speedBtn.className = this.state.playMode === 'speed' ? activeSpeed : idle;
@@ -325,40 +325,42 @@ Object.assign(window.app, {
     const podiumParts = [1, 2, 3].map(pos => {
       const item = ranked.find(r => r.position === pos);
       if (!item) return '';
-      const timeTag = typeof item.durationSec === 'number' ? ` ⚡${item.durationSec.toFixed(1)}с` : '';
-      return `<span class="inline-flex items-center gap-1 whitespace-nowrap">${medals[pos - 1]} <strong class="text-amber-300">${this.escapeHtml(item.name)}</strong> (${item.score}/${item.total}${timeTag})</span>`;
+      const timeTag = typeof item.durationSec === 'number' ? ` ${item.durationSec.toFixed(1)}с` : '';
+      return `<span class="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">${medals[pos - 1]} <strong class="text-[#F4F1EA] font-medium">${this.escapeHtml(item.name)}</strong> <span class="text-[#82968C]">${item.score}/${item.total}${timeTag}</span></span>`;
     }).filter(Boolean);
 
     const topSummary = podiumParts.length
-      ? `<div class="flex flex-wrap items-center gap-x-3 gap-y-1">${podiumParts.join('<span class="text-amber-500/40">•</span>')}</div>`
-      : '✨ В таблице лидеров пока никого нет';
+      ? `<div class="flex flex-wrap items-center gap-x-3 gap-y-1">${podiumParts.join('')}</div>`
+      : 'В таблице лидеров пока никого нет';
 
     const meta = this.getQuizMeta(quiz);
     const timerSec = Number(quiz.timerSeconds) || 0;
     const card = document.createElement('div');
-    card.className = 'cozy-card cozy-quiz-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-4 group';
+    card.className = 'cozy-card cozy-quiz-card rounded-2xl p-5 flex flex-col justify-between gap-4 group cursor-pointer';
+    card.onclick = () => this.openLobby(quiz.id);
     card.innerHTML = `
       <div>
         <div class="flex items-center justify-between gap-2 mb-3">
-          <span class="cozy-badge px-3 py-1 rounded-full text-xs font-semibold truncate">${this.escapeHtml(quiz.badge)}</span>
-          <div class="flex items-center gap-1.5 shrink-0">
-            ${timerSec > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-400/12 border border-amber-300/25 text-[11px] font-semibold text-amber-200">⏳ ${timerSec}с</span>` : ''}
-            <span class="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-amber-200/10 text-[11px] font-medium text-amber-100/65">${quiz.questions.length} вопр.</span>
+          <span class="cozy-badge px-2.5 py-0.5 rounded-full text-xs font-medium truncate">${this.escapeHtml(quiz.badge)}</span>
+          <div class="flex items-center gap-2.5 text-xs text-[#82968C] tabular-nums shrink-0">
+            ${timerSec > 0 ? `<span class="text-[#E6B85C]">${timerSec}с</span>` : ''}
+            <span>${quiz.questions.length} вопр.</span>
           </div>
         </div>
-        <h3 class="font-serif text-xl sm:text-[1.4rem] leading-snug font-bold text-amber-50 group-hover:text-amber-200 transition mb-2">${this.escapeHtml(quiz.title)}</h3>
-        <p class="text-amber-100/65 text-sm mb-3 line-clamp-2 leading-relaxed">${this.escapeHtml(quiz.description)}</p>
-        <div class="text-[11px] text-amber-100/50 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span>✍️ <strong class="text-amber-100/80 font-medium">${this.escapeHtml(meta.author)}</strong></span>
-          <span>•</span>
-          <span>📅 ${this.escapeHtml(meta.createdAtText)}</span>
+        <h3 class="font-serif text-lg sm:text-xl leading-snug font-bold text-[#F4F1EA] group-hover:text-[#E6B85C] transition mb-1.5">${this.escapeHtml(quiz.title)}</h3>
+        <p class="text-[#B5C4BC] text-sm mb-3 line-clamp-2 leading-relaxed">${this.escapeHtml(quiz.description)}</p>
+        <div class="text-xs text-[#82968C] flex flex-wrap items-center gap-x-3 gap-y-0.5">
+          <span class="text-[#B5C4BC]">${this.escapeHtml(meta.author)}</span>
+          <span>${this.escapeHtml(meta.createdAtText)}</span>
         </div>
       </div>
-      <div class="space-y-3 pt-3 border-t border-amber-200/10">
-        <div class="cozy-surface-inset px-3.5 py-2.5 rounded-2xl text-xs text-amber-100/75 min-w-0">${topSummary}</div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="event.stopPropagation(); app.copyQuizLink('${this.escapeHtml(quiz.id)}')" title="Скопировать ссылку на интерактив в Telegram-боте" aria-label="Скопировать ссылку" class="cozy-tap cozy-btn-soft min-w-[48px] min-h-[48px] inline-flex items-center justify-center rounded-2xl text-sm cursor-pointer shrink-0">🔗</button>
-          <button type="button" onclick="app.openLobby('${this.escapeHtml(quiz.id)}')" class="cozy-btn flex-1 min-h-[48px] font-extrabold px-4 py-2.5 rounded-2xl text-sm cursor-pointer">Открыть →</button>
+      <div class="space-y-3">
+        <div class="cozy-surface-inset px-3 py-2 rounded-xl text-xs text-[#B5C4BC] min-w-0">${topSummary}</div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-sm font-medium text-[#E6B85C] group-hover:text-[#F0C671] transition">Открыть →</span>
+          <button type="button" onclick="event.stopPropagation(); app.copyQuizLink('${this.escapeHtml(quiz.id)}')" title="Скопировать ссылку на квиз" aria-label="Скопировать ссылку" class="cozy-tap min-w-[38px] min-h-[38px] inline-flex items-center justify-center rounded-xl text-[#82968C] hover:text-[#F4F1EA] hover:bg-white/[0.06] cursor-pointer shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
         </div>
       </div>
     `;
@@ -375,10 +377,9 @@ Object.assign(window.app, {
       const featured = this.state.quizzes.slice(0, 4);
       if (featured.length === 0) {
         featuredGrid.innerHTML = `
-          <div class="col-span-full cozy-card rounded-3xl p-8 text-center">
-            <div class="text-4xl mb-3">🕯️</div>
-            <h3 class="font-serif text-xl font-bold text-amber-200 mb-2">Интерактивы скоро появятся</h3>
-            <p class="text-amber-200/70 text-sm max-w-md mx-auto">Автор ещё готовит вопросы для этого вечера. Загляни чуть позже!</p>
+          <div class="col-span-full cozy-card rounded-2xl p-8 text-center">
+            <h3 class="font-serif text-xl font-bold text-[#F4F1EA] mb-2">Квизы скоро появятся</h3>
+            <p class="text-[#B5C4BC] text-sm max-w-md mx-auto">Автор ещё готовит вопросы. Загляните чуть позже.</p>
           </div>
         `;
       } else {
@@ -395,8 +396,8 @@ Object.assign(window.app, {
       const chips = ['ALL', ...new Set(this.state.quizzes.map(q => q.badge).filter(Boolean))];
       tagsContainer.innerHTML = chips.map(tag => {
         const active = this.state.homeTagFilter === tag;
-        const label = tag === 'ALL' ? '✨ Все темы' : this.escapeHtml(tag);
-        return `<button type="button" onclick="app.setHomeTagFilter('${this.escapeHtml(tag)}')" class="cozy-tap min-h-[40px] sm:min-h-0 px-4 py-2 sm:py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer ${active ? 'bg-amber-400/90 text-stone-950 font-semibold shadow-sm' : 'bg-white/[0.05] hover:bg-white/[0.09] border border-transparent text-amber-100/75 font-medium'}">${label}</button>`;
+        const label = tag === 'ALL' ? 'Все темы' : this.escapeHtml(tag);
+        return `<button type="button" onclick="app.setHomeTagFilter('${this.escapeHtml(tag)}')" class="cozy-tap min-h-[38px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${active ? 'bg-[#E6B85C] text-[#131C18]' : 'bg-white/[0.05] hover:bg-white/[0.09] text-[#B5C4BC] hover:text-[#F4F1EA]'}">${label}</button>`;
       }).join('');
     }
 
@@ -410,10 +411,9 @@ Object.assign(window.app, {
 
     if (visible.length === 0) {
       grid.innerHTML = `
-        <div class="col-span-full cozy-card rounded-3xl p-8 text-center">
-          <div class="text-4xl mb-3">🕯️</div>
-          <h3 class="font-serif text-2xl font-bold text-amber-200 mb-2">${this.state.quizzes.length === 0 ? 'Интерактивы скоро появятся' : 'Ничего не найдено'}</h3>
-          <p class="text-amber-200/70 text-sm max-w-md mx-auto">${this.state.quizzes.length === 0 ? 'Автор ещё готовит вопросы для этого вечера. Загляни чуть позже!' : 'Попробуйте изменить поисковый запрос или сбросить фильтр по тегам.'}</p>
+        <div class="col-span-full cozy-card rounded-2xl p-8 text-center">
+          <h3 class="font-serif text-xl font-bold text-[#F4F1EA] mb-2">${this.state.quizzes.length === 0 ? 'Квизы скоро появятся' : 'Ничего не найдено'}</h3>
+          <p class="text-[#B5C4BC] text-sm max-w-md mx-auto">${this.state.quizzes.length === 0 ? 'Автор ещё готовит вопросы. Загляните чуть позже.' : 'Попробуйте изменить запрос или сбросить фильтр.'}</p>
         </div>
       `;
       return;
@@ -491,7 +491,7 @@ Object.assign(window.app, {
 
     const list = this.getRankedLeaderboard(quizId);
     if (list.length === 0) {
-      container.innerHTML = `<div class="cozy-surface-inset text-center py-7 px-4 rounded-2xl text-amber-100/65 text-sm">В таблице лидеров этого интерактива пока никого нет. Пройди его первым, чтобы занять первое место! 🎄</div>`;
+      container.innerHTML = `<div class="cozy-surface-inset text-center py-7 px-4 rounded-xl text-[#B5C4BC] text-sm">В таблице лидеров пока никого нет. Пройдите квиз первым.</div>`;
       return;
     }
 
@@ -500,18 +500,18 @@ Object.assign(window.app, {
       const hasTimer = typeof entry.durationSec === 'number' && Number.isFinite(entry.durationSec);
       const hasPoints = typeof entry.points === 'number' && Number.isFinite(entry.points) && entry.points > 0;
       return `
-        <div class="flex items-center justify-between gap-2.5 px-3.5 sm:px-4 py-3 rounded-2xl ${isMe ? 'bg-amber-400/14 border border-amber-300/45' : 'bg-[#16100d]/80 border border-amber-200/10'}">
+        <div class="flex items-center justify-between gap-2.5 px-3.5 sm:px-4 py-3 rounded-xl ${isMe ? 'bg-[#E6B85C]/12' : 'bg-[#0F1B17]'}">
           <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-            <span class="text-base sm:text-lg font-bold w-7 sm:w-8 text-center shrink-0">${this.getPositionBadge(entry.position)}</span>
+            <span class="text-base font-medium w-7 text-center shrink-0 tabular-nums">${this.getPositionBadge(entry.position)}</span>
             <div class="min-w-0 flex-1">
-              <span class="block font-semibold text-sm sm:text-base truncate ${isMe ? 'text-amber-200' : 'text-amber-50'}">${this.escapeHtml(entry.name)}${isMe ? ' (Ты)' : ''}</span>
-              <span class="block text-[11px] text-amber-100/45">${this.escapeHtml(entry.date || 'Недавно')}</span>
+              <span class="block font-medium text-sm sm:text-base truncate ${isMe ? 'text-[#F0C671]' : 'text-[#F4F1EA]'}">${this.escapeHtml(entry.name)}${isMe ? ' (Вы)' : ''}</span>
+              <span class="block text-xs text-[#82968C]">${this.escapeHtml(entry.date || 'Недавно')}</span>
             </div>
           </div>
-          <div class="text-right shrink-0 flex items-center gap-1.5 flex-wrap justify-end">
-            ${hasPoints ? `<span class="inline-block px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 font-mono font-bold text-[11px] sm:text-xs whitespace-nowrap">✨ ${Math.round(entry.points)}</span>` : ''}
-            ${hasTimer ? `<span class="inline-block px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/25 text-sky-200 font-mono font-semibold text-[11px] sm:text-xs whitespace-nowrap">⚡ ${entry.durationSec.toFixed(1)}с</span>` : ''}
-            <span class="inline-block px-2.5 sm:px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-bold text-xs sm:text-sm whitespace-nowrap">${Number(entry.score)}/${Number(entry.total)}<span class="hidden sm:inline"> верных</span></span>
+          <div class="text-right shrink-0 flex items-center gap-3 justify-end tabular-nums text-xs sm:text-sm">
+            ${hasPoints ? `<span class="font-mono font-medium text-[#E6B85C] whitespace-nowrap">${Math.round(entry.points)}</span>` : ''}
+            ${hasTimer ? `<span class="font-mono text-[#8EC5EC] whitespace-nowrap">${entry.durationSec.toFixed(1)}с</span>` : ''}
+            <span class="font-medium text-emerald-300 whitespace-nowrap">${Number(entry.score)}/${Number(entry.total)}</span>
           </div>
         </div>
       `;
@@ -523,12 +523,12 @@ Object.assign(window.app, {
     const pointsEl = document.getElementById('quiz-points-live');
     const streakEl = document.getElementById('quiz-streak-live');
     if (pointsEl) {
-      pointsEl.textContent = `✨ ${rs ? rs.totalPoints : 0}`;
+      pointsEl.textContent = `${rs ? rs.totalPoints : 0} очков`;
     }
     if (streakEl) {
       const streak = rs ? rs.currentStreak : 0;
       if (streak >= 2) {
-        streakEl.textContent = `🔥 ×${streak}`;
+        streakEl.textContent = `Серия ×${streak}`;
         streakEl.classList.remove('hidden');
       } else {
         streakEl.classList.add('hidden');
@@ -540,21 +540,21 @@ Object.assign(window.app, {
     const el = document.getElementById('quiz-bonus-feedback');
     if (!el || !lastAnswer) return;
 
-    el.classList.remove('hidden', 'bonus-pop', 'bg-emerald-500/15', 'border-emerald-400/30', 'text-emerald-200', 'bg-rose-500/15', 'border-rose-400/30', 'text-rose-200', 'bg-amber-500/15', 'border-amber-400/30', 'text-amber-200');
+    el.classList.remove('hidden', 'bonus-pop', 'bg-emerald-500/15', 'border-emerald-400/30', 'text-emerald-200', 'bg-rose-500/15', 'border-rose-400/30', 'text-rose-200', 'bg-amber-500/15', 'border-amber-400/30', 'text-amber-200', 'bg-[#E6B85C]/12', 'text-[#E6B85C]');
     void el.offsetWidth;
 
     if (lastAnswer.isCorrect) {
       const parts = [`+${lastAnswer.basePoints} база`];
-      if (lastAnswer.speedBonus > 0) parts.push(`⚡ +${lastAnswer.speedBonus} скорость`);
-      if (lastAnswer.streakBonus > 0) parts.push(`🔥 Серия ×${lastAnswer.streak} (+${lastAnswer.streakBonus})`);
-      el.textContent = parts.join(' • ');
-      el.classList.add('border', 'bg-emerald-500/15', 'border-emerald-400/30', 'text-emerald-200', 'bonus-pop');
+      if (lastAnswer.speedBonus > 0) parts.push(`+${lastAnswer.speedBonus} скорость`);
+      if (lastAnswer.streakBonus > 0) parts.push(`серия ×${lastAnswer.streak} (+${lastAnswer.streakBonus})`);
+      el.textContent = parts.join('  ');
+      el.classList.add('bg-emerald-500/15', 'text-emerald-200', 'bonus-pop');
     } else if (lastAnswer.timedOut) {
-      el.textContent = '⏳ Время вышло — ответ не засчитан, серия сброшена';
-      el.classList.add('border', 'bg-amber-500/15', 'border-amber-400/30', 'text-amber-200', 'bonus-pop');
+      el.textContent = 'Время вышло — ответ не засчитан, серия сброшена';
+      el.classList.add('bg-[#E6B85C]/12', 'text-[#E6B85C]', 'bonus-pop');
     } else {
-      el.textContent = 'Серия сброшена — следующий вопрос впереди!';
-      el.classList.add('border', 'bg-rose-500/15', 'border-rose-400/30', 'text-rose-200', 'bonus-pop');
+      el.textContent = 'Серия сброшена — следующий вопрос впереди';
+      el.classList.add('bg-rose-500/15', 'text-rose-200', 'bonus-pop');
     }
   },
 
@@ -650,7 +650,7 @@ Object.assign(window.app, {
       const letter = OPTION_LETTERS[optIdx] || String(optIdx + 1);
       btn.type = 'button';
       btn.className = QUIZ_OPTION_STATE_CLASSES.default;
-      btn.innerHTML = `<span class="w-8 h-8 rounded-xl bg-amber-300/[0.09] flex items-center justify-center text-xs sm:text-sm font-bold text-amber-200/90 shrink-0">${letter}</span><span class="min-w-0 flex-1 break-words font-medium">${this.escapeHtml(optText)}</span>`;
+      btn.innerHTML = `<span class="w-7 h-7 rounded-lg bg-white/[0.06] flex items-center justify-center text-xs sm:text-sm font-medium text-[#B5C4BC] shrink-0">${letter}</span><span class="min-w-0 flex-1 break-words font-medium">${this.escapeHtml(optText)}</span>`;
       btn.onclick = () => this.handleAnswer(optIdx, btn);
       optionsContainer.appendChild(btn);
     });
